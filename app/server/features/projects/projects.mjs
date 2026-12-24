@@ -63,7 +63,7 @@ export function listProjects(brand) {
       list.push({
         brand: b,
         id,
-        name: id.replace(/^\d{4}-\d{2}-\d{2}-/, ""),
+        name: id.replace(/^\d{4}-\d{2}-\d{2}-/, "").replace(/-/g, " ").replace(/^./, (c) => c.toUpperCase()), // "Tired beans"
         format: p.format,
         engine: p.engine,
         status: p.status || "draft",

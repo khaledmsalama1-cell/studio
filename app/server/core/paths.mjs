@@ -6,7 +6,8 @@ export { relPath } from "../../../scripts/lib/util.mjs";
 
 export const APP = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 export const ROOT = path.resolve(APP, "..");
-export const DATA = path.join(APP, ".data");
+/** The app's own state. STUDIO_DATA moves it, so tests and a second copy keep theirs apart */
+export const DATA = process.env.STUDIO_DATA || path.join(APP, ".data");
 
 // Only these top-level folders are ever served or written through the API.
 const SERVABLE = ["brands", "projects", "research", "library"];

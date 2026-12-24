@@ -19,6 +19,7 @@ import { registerJobs } from "./features/jobs/routes.mjs";
 import { registerSettings } from "./features/settings/routes.mjs";
 import { registerFiles } from "./features/files/routes.mjs";
 import { MIME } from "./core/stream.mjs";
+import { watchFiles } from "./core/watch.mjs";
 import { registerLibrary } from "./features/library/routes.mjs";
 import { registerRegistry } from "./features/registry/routes.mjs";
 import { registerApps } from "./features/apps/routes.mjs";
@@ -64,6 +65,7 @@ app.get("*", (c) => {
   return new Response(fs.createReadStream(file), { headers: { "content-type": type, "cache-control": file.includes("/assets/") ? "public, max-age=31536000, immutable" : "no-cache" } });
 });
 
+watchFiles();
 serve({ fetch: app.fetch, hostname: "127.0.0.1", port: PORT }, () => {
   console.log(`Studio → http://127.0.0.1:${PORT}${DEV ? "  (API only; UI on :5173)" : ""}`);
 });

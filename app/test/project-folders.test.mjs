@@ -107,12 +107,12 @@ test("projects: one broken content.json doesn't take the list down", () => {
   fs.writeFileSync(at("2026-01-06-broken", "content.json"), "{ not json");
   make("2026-01-07-missing");
   fs.rmSync(at("2026-01-07-missing", "content.json"));
-  assert.ok(listProjects(brand).some((p) => p.name === "broken") && listProjects(brand).some((p) => p.name === "missing"));
+  assert.ok(listProjects(brand).some((p) => p.name === "Broken") && listProjects(brand).some((p) => p.name === "Missing"));
   assert.throws(() => getProjectDetail(brand, "2026-01-06-broken"), { status: 422 });
 });
 test("plan: dates are checked, and clearing one takes the project off the plan", () => {
   make("2026-01-08-dated");
-  const planned = () => listProjects(brand).find((p) => p.name === "dated");
+  const planned = () => listProjects(brand).find((p) => p.name === "Dated");
   setPublishAt(brand, "2026-01-08-dated", "2027-02-01T18:30");
   assert.equal(planned().publishAt, "2027-02-01T18:30");
   assert.ok(planned().fixes > 0);
