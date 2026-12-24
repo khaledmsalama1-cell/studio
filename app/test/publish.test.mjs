@@ -32,6 +32,13 @@ test("ready: scenes with sample text, avoided words, missing media or nothing on
   assert.match(texts((p) => (p.content.scenes[0] = { type: "media", src: "assets/x.jpg", say: "Your beans are stale." }))[0], /uses assets\/x\.jpg, which isn't in the project/);
   assert.match(texts((p) => (p.content.scenes[0].text = " "))[0], /Scene 1 is empty/);
 });
+test("ready: sample wording is fine for a number the brand can back up", () => {
+  const p = good();
+  p.samples.add("roast to door");
+  assert.deepEqual(checkProject(p), []);
+  p.content.scenes[1].value = "72h";
+  assert.match(checkProject(p)[0].text, /Scene 2 still has sample text/);
+});
 test("ready: long text and unproven numbers are tips, listed after fixes", () => {
   const p = good();
   p.content.scenes[0].text = "one two three four five six seven eight";

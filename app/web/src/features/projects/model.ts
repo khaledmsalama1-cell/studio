@@ -63,6 +63,8 @@ export const BLANK: Record<Scene["type"], Scene> = {
   cta: { type: "cta", text: "", button: "", say: "" },
 };
 
+export const TYPE_LABEL: Record<Scene["type"], string> = { hook: "Hook", point: "Point", list: "List", stat: "Big number", quote: "Quote", media: "Photo / video", cta: "Call to action" };
+
 export const words = (s?: string) => (s || "").trim().split(/\s+/).filter(Boolean).length;
 /** The pace the voices read at */
 export const WORDS_PER_SECOND = 2.8;
@@ -84,6 +86,13 @@ export const duplicateScene = (scenes: Scene[], i: number) => [...scenes.slice(0
 export const removeScene = (scenes: Scene[], i: number) => scenes.filter((_, j) => j !== i);
 /** A scene turned into another type, keeping its words */
 export const changeSceneType = (scene: Scene, type: Scene["type"]): Scene => ({ ...BLANK[type], text: scene.text, say: scene.say, sub: scene.sub });
+
+/** Asks for the judgement calls a checklist can't make: the hook, the wording, the look */
+export const reviewPrompt = (dir: string) => `Run the qa-reviewer agent on ${dir} and report PASS or the numbered fixes. Don't edit files.`;
+
+/** The date and time parts of "2026-12-28T18:00"; the time is optional */
+export const splitWhen = (when?: string | null) => ({ date: when?.slice(0, 10) || "", time: when?.slice(11, 16) || "" });
+export const joinWhen = (date: string, time: string) => (date && time ? `${date}T${time}` : date);
 
 /** A project's display name: its folder name without the date */
 export const projectName = (id: string) => id.replace(/^\d{4}-\d{2}-\d{2}-/, "");

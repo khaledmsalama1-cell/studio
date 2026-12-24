@@ -2,6 +2,7 @@
 // Scaffold a content project for a brand.
 //   npm run new -- --brand example-coffee --format reel --name fresh-beans [--engine hyperframes|remotion]
 //   npm run new -- --brand example-coffee --format post --name banner --width 1500 --height 500   # custom size
+//   npm run new -- --brand example-coffee --format reel --name launch --publish-at 2026-12-28T18:00   # on the posting plan
 //   npm run new -- --brand example-coffee --template reel-myth-fact.json --topic "fresh beans"     # from a studio-templates entry
 // Formats: reel, promo, landscape (video) · carousel, post, square, story (static PNG)
 import fs from "node:fs";
@@ -33,6 +34,9 @@ if (args.width || args.height) {
   if (!preset.static && preset.captions) preset.captions.top = Math.round(h * (w > h ? 0.74 : 0.52));
 }
 if (engine === "remotion" && preset.static) die("Remotion engine is for video formats (reel, promo, landscape).");
+
+const publishAt = args["publish-at"];
+if (publishAt && !/^\d{4}-\d{2}-\d{2}(T\d{2}:\d{2})?$/.test(publishAt)) die("--publish-at takes a date like 2026-12-28 or 2026-12-28T18:00");
 
 const date = today();
 const name = slugify(args.name || format);
@@ -75,6 +79,7 @@ writeJSON(path.join(dir, "project.json"), {
   logos,
   createdAt: date,
   status: "draft",
+  ...(publishAt ? { publishAt } : {}),
   ...(template ? { template: template.id } : {}),
 });
 

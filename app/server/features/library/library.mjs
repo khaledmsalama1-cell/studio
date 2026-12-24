@@ -118,7 +118,8 @@ export async function voiceSample({ provider, voiceId, text, modelId, settings }
   const line = String(text || "").trim().slice(0, 300) || "Here's how this voice sounds reading a line from your next reel.";
   const key = sampleKey({ provider, voiceId, line, modelId, settings });
   const out = path.join(SAMPLES, `${provider}-${voiceId.replace(/[^\w-]/g, "")}-${key}.mp3`);
-  if (fs.existsSync(out)) return { url: fileUrl(out), cached: true, chars: line.length };
+  // An empty file is a sample that was interrupted while it was being made
+  if (fs.existsSync(out) && fs.statSync(out).size) return { url: fileUrl(out), cached: true, chars: line.length };
   fs.mkdirSync(SAMPLES, { recursive: true });
 
   if (provider === "elevenlabs") {
@@ -133,10 +134,12 @@ export async function voiceSample({ provider, voiceId, text, modelId, settings }
     fs.writeFileSync(out, Buffer.from(await res.arrayBuffer()));
   } else if (provider === "kokoro") {
     const wav = out.replace(/\.mp3$/, ".wav");
+    const part = out.replace(/\.mp3$/, ".part.mp3"); // renamed when complete, so a half-written sample is never played
     const e = { ...process.env, ...(fs.existsSync(venvPython) ? { HYPERFRAMES_PYTHON: venvPython } : {}) };
     try {
       await run(...bin("npx", ["--yes", "hyperframes@0.9.81", "tts", line, "-o", wav, "-v", voiceId]), { cwd: ROOT, env: e, timeout: 180000 });
-      await run("ffmpeg", ["-y", "-loglevel", "error", "-i", wav, "-b:a", "160k", out]);
+      await run("ffmpeg", ["-y", "-loglevel", "error", "-i", wav, "-b:a", "160k", part]);
+      fs.renameSync(part, out);
     } catch (err) {
       const msg = String(err.stderr || err.message);
       throw Object.assign(new Error(/kokoro-onnx/.test(msg) ? "Kokoro isn't set up yet: run npm run setup:voice once" : msg.split("\n").find((l) => l.trim()) || "Kokoro failed"), { status: 500 });

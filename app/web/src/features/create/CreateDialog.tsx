@@ -29,13 +29,14 @@ const CATS: { id: Cat; label: string; icon: ReactNode }[] = [
 ];
 
 // ---------------------------------------------------------------- dialog
-export type CreateStart = { cat?: Cat; entry?: string; query?: string };
+/** Where Create opens, and what the new project starts with. `publishAt` puts it on the posting plan */
+export type CreateStart = { cat?: Cat; entry?: string; query?: string; brand?: string; publishAt?: string };
 
-export function CreateDialog({ open, onClose, defaultBrand, start }: { open: boolean; onClose: () => void; defaultBrand?: string; start?: CreateStart }) {
+export function CreateDialog({ open, onClose, start }: { open: boolean; onClose: () => void; start?: CreateStart }) {
   const ref = useRef<HTMLDialogElement>(null);
   const { data: meta } = useMeta();
   const { data: brands } = useBrands();
-  const [brandSlug, setBrandSlug] = useState(defaultBrand || "");
+  const [brandSlug, setBrandSlug] = useState("");
   const [cat, setCat] = useState<Cat>("for-you");
   const [query, setQuery] = useState("");
   const [picked, setPicked] = useState<Entry | null>(null);
@@ -47,7 +48,8 @@ export function CreateDialog({ open, onClose, defaultBrand, start }: { open: boo
     if (!d) return;
     if (open && !d.open) {
       d.showModal();
-      // Open where the caller pointed: a format's details, a category, or a search
+      // Open where the caller pointed: a brand, a format's details, a category, or a search
+      if (start?.brand) setBrandSlug(start.brand);
       setPicked(ENTRIES.find((e) => e.id === start?.entry) || null);
       setQuery(start?.query || "");
       setCat(start?.cat || "for-you");
@@ -57,8 +59,8 @@ export function CreateDialog({ open, onClose, defaultBrand, start }: { open: boo
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
   useEffect(() => {
-    if (!brandSlug && brands?.length) setBrandSlug(defaultBrand || brands[0].slug);
-  }, [brands, brandSlug, defaultBrand]);
+    if (!brandSlug && brands?.length) setBrandSlug(brands[0].slug);
+  }, [brands, brandSlug]);
 
   const brand = brands?.find((b) => b.slug === brandSlug) || brands?.[0];
   const presets = Object.fromEntries((meta?.formats || []).map((f) => [f.id, f]));
@@ -118,7 +120,7 @@ export function CreateDialog({ open, onClose, defaultBrand, start }: { open: boo
               {!brand ? (
                 <p className="text-ink-2">{brands ? "Add a brand first. Every project is styled from one." : "Loading…"}</p>
               ) : picked ? (
-                <Details entry={picked} brand={brand} brands={brands || []} setBrand={setBrandSlug} preset={presets[picked.preset]} custom={picked.id === "custom" ? custom : null} remotion={!!meta?.remotionInstalled} onBack={() => setPicked(null)} onDone={onClose} idea={query} />
+                <Details entry={picked} brand={brand} brands={brands || []} setBrand={setBrandSlug} preset={presets[picked.preset]} custom={picked.id === "custom" ? custom : null} remotion={!!meta?.remotionInstalled} onBack={() => setPicked(null)} onDone={onClose} idea={query} publishAt={start?.publishAt} />
               ) : cat === "custom" && !q ? (
                 <CustomSize brand={brand} value={custom} onChange={setCustom} onNext={() => setPicked({ ...ENTRIES.find((e) => e.preset === custom.kind)!, id: "custom", name: `Custom ${custom.w} × ${custom.h}`, preset: custom.kind })} />
               ) : cat === "idea" && !q ? (
@@ -207,7 +209,7 @@ function Tile({ entry, brand, preset, onPick }: { entry: Entry; brand: BrandSumm
       </div>
       <div className="mt-2.5 text-body font-medium">{entry.name}</div>
       <div className="text-meta text-ink-3">
-        {entry.note.replace(/.$/, "")} · <span className="whitespace-nowrap tabular-nums">{w} × {h}</span>
+        {entry.note} · <span className="whitespace-nowrap tabular-nums">{w} × {h}</span>
       </div>
     </button>
   );
@@ -235,8 +237,8 @@ function AskTile({ query, brand, onDone }: { query: string; brand: BrandSummary;
 }
 
 // ---------------------------------------------------------------- step 2: details
-function Details({ entry, brand, brands, setBrand, preset, custom, remotion, onBack, onDone, idea }: {
-  entry: Entry; brand: BrandSummary; brands: BrandSummary[]; setBrand: (s: string) => void; preset?: Meta["formats"][number]; custom: { w: number; h: number } | null; remotion: boolean; onBack: () => void; onDone: () => void; idea: string;
+function Details({ entry, brand, brands, setBrand, preset, custom, remotion, onBack, onDone, idea, publishAt }: {
+  entry: Entry; brand: BrandSummary; brands: BrandSummary[]; setBrand: (s: string) => void; preset?: Meta["formats"][number]; custom: { w: number; h: number } | null; remotion: boolean; onBack: () => void; onDone: () => void; idea: string; publishAt?: string;
 }) {
   const w = custom?.w || preset?.width || 1080;
   const h = custom?.h || preset?.height || 1920;
@@ -263,7 +265,7 @@ function Details({ entry, brand, brands, setBrand, preset, custom, remotion, onB
     setBusy(true);
     setError(null);
     try {
-      const r = await createProject({ brand: brand.slug, format: entry.preset, name: name || entry.name, engine: video ? engine : "hyperframes", ...(custom ? { width: w, height: h } : {}), ...(entry.template ? { template: entry.template, topic: about.trim() || undefined } : {}) });
+      const r = await createProject({ brand: brand.slug, format: entry.preset, name: name || entry.name, engine: video ? engine : "hyperframes", publishAt, ...(custom ? { width: w, height: h } : {}), ...(entry.template ? { template: entry.template, topic: about.trim() || undefined } : {}) });
       qc.invalidateQueries();
       if (about.trim())
         await run(() => askAgent({
@@ -297,6 +299,7 @@ function Details({ entry, brand, brands, setBrand, preset, custom, remotion, onB
             <p className="mt-1 text-body text-ink-2">
               {entry.note} · <span className="tabular-nums">{w} × {h}</span> · {video ? "video with voiceover and captions" : "exported as PNG"}
             </p>
+            {publishAt && <p className="mt-1 text-body text-ink-2">Goes on the plan for {new Date(`${publishAt}T00:00`).toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long" })}</p>}
           </div>
           <Field label="Name">
             <Input ref={nameRef} value={name} onChange={(e) => setName(e.target.value)} placeholder={entry.name} />

@@ -4,13 +4,14 @@ import { ArrowDownUp, Check, ChevronDown, Folder, LayoutGrid, List, Plus } from 
 import type { BrandSummary, ProjectSummary } from "@/shared/api/types";
 import { ago } from "@/shared/format";
 import { useJobs } from "@/app/Layout";
-import { SceneFrame, Stage } from "@/shared/scene/ScenePreview";
 import { ProjectTile } from "./ProjectTile";
-import { FORMAT_LABEL, STATIC } from "./model";
+import { ProjectFrame } from "./ProjectFrame";
+import { FORMAT_LABEL } from "./model";
 import { Badge, Button, Empty, PageHeader, SearchField, cx, statusLabel } from "@/shared/ui/ui";
 import { Popover, popItem } from "@/shared/ui/Popover";
 import { ScrollRow } from "@/shared/ui/ScrollRow";
 import { useBrands } from "@/features/brands/api";
+import { DeletedNotice, TrashButton } from "@/features/trash";
 import { useProjects } from "./api";
 import { countByBrand, DATES, filterProjects, recentProjects, SORTS, STATUSES, TYPES } from "./model";
 
@@ -46,8 +47,14 @@ export default function Projects() {
     <>
       <PageHeader
         title="Projects"
-        actions={<Button icon={<Plus className="size-4" />} onClick={() => openCreate({ brand: brand || undefined })}>New project</Button>}
+        actions={
+          <>
+            <TrashButton />
+            <Button icon={<Plus className="size-4" />} onClick={() => openCreate({ brand: brand || undefined })}>New project</Button>
+          </>
+        }
       />
+      <DeletedNotice />
       <section className="mb-10">
         <SearchField value={q} onChange={(v) => setParam("q", v)} placeholder="Search by name, brand or on-screen text" className="max-w-[560px]" />
         <div className="mt-4 flex flex-wrap items-center gap-2">
@@ -165,21 +172,12 @@ function ListView({ items, brands }: { items: ProjectSummary[]; brands: BrandSum
             const b = brands.find((x) => x.slug === p.brand);
             const w = p.width || 1080;
             const h = p.height || 1920;
-            const th = w > h ? 24 : 40;
             return (
               <tr key={p.brand + p.id} className="transition-colors duration-100 hover:bg-raised">
                 <td className="px-5 py-2.5">
                   <Link to={`/projects/${p.brand}/${p.id}`} className="flex items-center gap-3">
                     <span className="flex size-12 flex-none items-center justify-center rounded-md bg-ground">
-                      <span className="overflow-hidden rounded-[3px]" style={{ height: th, width: Math.round((th * w) / h) }}>
-                        {p.thumbnail ? (
-                          <img src={p.thumbnail} alt="" className="size-full object-cover" />
-                        ) : p.firstScene ? (
-                          <Stage width={w} height={h}>
-                            <SceneFrame scene={p.firstScene} colors={p.colors} fonts={p.fonts} width={w} height={h} index={0} total={p.scenes} isStatic={STATIC.has(p.format)} />
-                          </Stage>
-                        ) : null}
-                      </span>
+                      <ProjectFrame p={p} size={40} className="rounded-[3px]" />
                     </span>
                     <span className="truncate font-medium hover:text-cobalt">{p.name}</span>
                   </Link>

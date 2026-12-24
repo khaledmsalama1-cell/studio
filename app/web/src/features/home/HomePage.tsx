@@ -5,6 +5,7 @@ import type { BrandSummary } from "@/shared/api/types";
 import { ago, count, fmt } from "@/shared/format";
 import { useJobs, Section } from "@/app/Layout";
 import { ProjectTile } from "@/features/projects";
+import { NextUp } from "@/features/plan";
 import { StageWall } from "./StageWall";
 import { Button, Empty, cx } from "@/shared/ui/ui";
 import { ScrollRow } from "@/shared/ui/ScrollRow";
@@ -37,7 +38,7 @@ export default function Home() {
             {/* Tally light: lit while something renders, like a camera that's recording */}
             <span aria-hidden className={cx("size-2 rounded-full", data?.running.length ? "bg-signal shadow-[0_0_0_3px_rgb(245_197_24/0.18)]" : "bg-white/20")} />
             {data
-              ? `${data.brands.length} ${data.brands.length === 1 ? "brand" : "brands"}, ${data.projects.length} ${data.projects.length === 1 ? "project" : "projects"}${data.running.length ? `, ${data.running.length} running now` : ""}`
+              ? `${count(data.brands.length, "brand")}, ${count(data.projectCount, "project")}${data.running.length ? `, ${data.running.length} running now` : ""}`
               : "Opening the studio"}
           </p>
           <HomeSearch onCreate={(q) => openCreate({ query: q })} onAsk={(q) => nav("/claude", { state: { prompt: q } })} />
@@ -60,6 +61,12 @@ export default function Home() {
         <Shortcut label={`Ask ${who}`} onClick={() => nav("/claude")} icon={<MessageSquareText className="size-[22px]" strokeWidth={1.5} />} />
         </ScrollRow>
       </nav>
+
+      {!!data?.upcoming.length && (
+        <Section title="Next to post" actions={<Link to="/plan" className="text-body text-cobalt hover:underline">See the plan</Link>}>
+          <NextUp projects={data.upcoming} brandName={(slug) => data.brands.find((b) => b.slug === slug)?.name || slug} />
+        </Section>
+      )}
 
       <Section title="Continue working" actions={<Link to="/projects" className="text-body text-cobalt hover:underline">See all</Link>}>
         {data?.projects.length === 0 ? (

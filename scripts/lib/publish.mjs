@@ -73,15 +73,16 @@ export function checkProject({ project, content, brief = "", caption = "", capti
       if (!s.src) fix(`${n(i)} has no photo or video`, at);
       else if (!files.has(s.src)) fix(`${n(i)} uses ${s.src}, which isn't in the project`, at);
     } else if (!plainText(onScreen(s))) fix(`${n(i)} is empty`, at);
-    // The call to action is filled from the brand, so its sample wording is fine to keep
-    const sample = s.type === "cta" ? [] : [s.type !== "list" && s.text, s.type === "list" && s.items?.join("\n"), s.sub, s.author, s.say].filter((v) => v && samples.has(v));
+    const number = s.type === "stat" && s.value?.match(/\d[\d.,]*/)?.[0];
+    const proven = number && known.includes(number);
+    // The call to action is filled from the brand, and a number the brand can back up is real, sample or not
+    const sample = s.type === "cta" || proven ? [] : [s.type !== "list" && s.text, s.type === "list" && s.items?.join("\n"), s.sub, s.author, s.say].filter((v) => v && samples.has(v));
     if (sample.length) fix(`${n(i)} still has sample text: “${plainText(sample[0]).split("\n")[0]}”`, at);
     const bad = avoidedIn(`${onScreen(s)} ${s.say || ""}`.replace(/\*/g, ""), avoid);
     if (bad.length) fix(`${n(i)} says ${quote(bad)}, which the brand avoids`, at);
     const count = tokens(s.text).length;
     if (video && count > 7) tip(`${n(i)} shows ${count} words at once. Seven or fewer are easier to read`, at);
-    const number = s.type === "stat" && s.value?.match(/\d[\d.,]*/)?.[0];
-    if (number && !known.includes(number)) tip(`Check that “${s.value}” is true. It isn't in the brand profile or the brief`, at);
+    if (number && !proven) tip(`Check that “${s.value}” is true. It isn't in the brand profile or the brief`, at);
   });
 
   if (video) {

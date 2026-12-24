@@ -66,7 +66,16 @@ export type ProjectSummary = {
   thumbnail: string | null;
   outputs: number;
   updated: number;
+  /** When it's planned to go out, in local time: "2026-12-28" or "2026-12-28T18:00" */
+  publishAt: string | null;
+  postedAt: string | null;
+  /** For planned projects that aren't out yet: how many things are left to fix */
+  fixes: number | null;
 };
+/** Something between a project and posting. "fix" blocks, "tip" is worth a look; the rest says where to go */
+export type Check = { level: "fix" | "tip"; text: string; scene?: number; tab?: "caption"; step?: "voice" | "render" | "sync" };
+/** One platform's section of caption.md */
+export type PlatformPost = { platform: string | null; name: string; heading: string; title: string; text: string; length: number; max: number | null; titleMax: number | null; url: string | null };
 
 export type FileItem = { name: string; url: string; size: number; kind: "video" | "image" | "file"; mtime: number };
 
@@ -82,10 +91,15 @@ export type ProjectDetail = {
     static: boolean;
     logos: Record<string, string>;
     status: string;
+    publishAt?: string;
   };
   content: Content;
+  /** The version of content.json this is */
+  rev: string;
   brief: string;
   caption: string;
+  posts: PlatformPost[];
+  checks: Check[];
   captions: { source: string; script: string; words: { text: string; start: number; end: number }[] } | null;
   timing: { total: number; scenes: { type: string; start: number; duration: number }[] } | null;
   script: string;

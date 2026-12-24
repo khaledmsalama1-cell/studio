@@ -6,10 +6,12 @@ async function req<T>(method: string, url: string, body?: unknown): Promise<T> {
   else if (body !== undefined) {
     init.body = JSON.stringify(body);
     (init.headers as Record<string, string>)["content-type"] = "application/json";
+    // Lets a save finish while the page closes; browsers allow this for small bodies only
+    init.keepalive = method === "PUT" && (init.body as string).length < 60_000;
   }
   const res = await fetch(url, init);
   const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(data.error || `${res.status} ${res.statusText}`);
+  if (!res.ok) throw Object.assign(new Error(data.error || `${res.status} ${res.statusText}`), { status: res.status });
   return data as T;
 }
 

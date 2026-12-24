@@ -4,6 +4,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { BookOpen, Braces, FolderKanban, Globe, Image as ImageIcon, LayoutGrid, Mic, Palette, Play, Plus, Radar, Save, Shapes, Sparkles, Trash2, Type, Upload } from "lucide-react";
 import { ago, bytes, count, fmt } from "@/shared/format";
 import { useRun } from "@/shared/hooks/useRun";
+import { useUnsavedGuard } from "@/shared/hooks/useUnsavedGuard";
 import { PlayButton } from "@/features/library";
 import { useBrandFonts } from "@/shared/scene/ScenePreview";
 import { Button, Empty, ErrorNote, Field, Input, LinkButton, Panel, Select, Textarea, cx, navItem } from "@/shared/ui/ui";
@@ -12,7 +13,7 @@ import { Markdown } from "@/shared/ui/Markdown";
 import { ProjectTile } from "@/features/projects";
 import { PLATFORM_LABEL } from "@/features/research";
 import { askAgent } from "@/features/agents/api";
-import { extractBrandFromSite, saveBrand, uploadBrandAssets, uploadBrandLogo, useBrand, useBrands, useVoices } from "./api";
+import { deleteBrand, extractBrandFromSite, saveBrand, uploadBrandAssets, uploadBrandLogo, useBrand, useBrands, useVoices } from "./api";
 import { sampleVoice } from "@/features/library/api";
 import { useProjects } from "@/features/projects/api";
 import { useResearchList } from "@/features/research/api";
@@ -65,7 +66,8 @@ export default function BrandDetail() {
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [data]);
-  const dirty = draft && JSON.stringify(draft) !== original.current;
+  const dirty = !!draft && JSON.stringify(draft) !== original.current;
+  const unsavedGuard = useUnsavedGuard(dirty);
   useBrandFonts(draft?.visual?.fonts);
 
   const set = (path: string, value: unknown) =>
@@ -98,6 +100,7 @@ export default function BrandDetail() {
 
   return (
     <div className="grid gap-8 xl:grid-cols-[232px_minmax(0,1fr)]">
+      {unsavedGuard}
       {/* Brand Kit menu: switch brands, jump between assets */}
       <aside className="min-w-0 xl:sticky xl:top-0 xl:self-start">
         <Link to="/brands" className="mb-4 block text-caption text-ink-3 transition-colors duration-150 hover:text-ink">
@@ -167,7 +170,7 @@ export default function BrandDetail() {
         {section === "voice" && <VoiceTab draft={draft} set={set} />}
         {section === "media" && <MediaSection data={data} slug={slug} />}
         {section === "work" && <ResearchTab slug={slug} data={data} website={draft.website} />}
-        {section === "json" && <JsonTab draft={draft} setDraft={setDraft} />}
+        {section === "json" && <><JsonTab draft={draft} setDraft={setDraft} /><DeleteBrand slug={slug} name={draft.name} /></>}
       </div>
     </div>
   );
@@ -1009,6 +1012,31 @@ function ResearchTab({ slug, data, website }: { slug: string; data: BrandResp; w
         )}
       </div>
     </div>
+  );
+}
+
+/** Moves the brand to the trash. The server refuses while projects still use it */
+function DeleteBrand({ slug, name }: { slug: string; name: string }) {
+  const nav = useNavigate();
+  const qc = useQueryClient();
+  const [error, setError] = useState<unknown>(null);
+  const remove = async () => {
+    try {
+      const { key } = await deleteBrand(slug);
+      nav("/brands", { state: { deleted: { key, name } } });
+      qc.invalidateQueries();
+    } catch (e) {
+      setError(e);
+    }
+  };
+  return (
+    <Panel title="Delete this brand" className="mt-6">
+      <div className="flex flex-wrap items-center gap-4">
+        <p className="min-w-0 flex-1 text-body text-ink-2">Its profile, logos, media and research go to the trash, where you can restore them.</p>
+        <Button variant="danger" onClick={remove}>Delete brand</Button>
+      </div>
+      <div className="mt-3"><ErrorNote error={error} /></div>
+    </Panel>
   );
 }
 

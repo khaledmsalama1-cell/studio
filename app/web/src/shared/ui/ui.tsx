@@ -197,5 +197,5 @@ export function Badge({ status, children }: { status: string; children?: ReactNo
 
 export function ErrorNote({ error }: { error: unknown }) {
   if (!error) return null;
-  return <p className="rounded-lg bg-danger-soft px-3 py-2 text-caption text-danger">{error instanceof Error ? error.message : String(error)}</p>;
+  return <p role="alert" className="rounded-lg bg-danger-soft px-3 py-2 text-caption text-danger">{error instanceof Error ? error.message : String(error)}</p>;
 }

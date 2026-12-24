@@ -1,66 +1,42 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { Link, useParams } from "react-router";
 import { useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, ArrowRight, Check, Copy, Download, ExternalLink, Film, Hammer, Mic, Plus, ScanEye, Trash2, Upload } from "lucide-react";
-import type { JobSummary, ProjectDetail as PD, Scene } from "@/shared/api/types";
-import { bytes, count } from "@/shared/format";
+import { ArrowLeft, ArrowRight, Check as Tick, CircleAlert, Copy, Trash2 } from "lucide-react";
+import type { Check, Scene } from "@/shared/api/types";
+import { count } from "@/shared/format";
 import { useRun } from "@/shared/hooks/useRun";
-import { useJobs } from "@/app/Layout";
 import { SceneFrame, Stage } from "@/shared/scene/ScenePreview";
-import { JobLog } from "@/features/jobs";
-import { Markdown } from "@/shared/ui/Markdown";
-import { Badge, Button, Empty, ErrorNote, Field, Input, LinkButton, Panel, Select, Tabs, Textarea, cx, statusLabel } from "@/shared/ui/ui";
-import { Popover, popItem } from "@/shared/ui/Popover";
-import { askAgent } from "@/features/agents/api";
-import { runProjectStep, saveProjectContent, saveProjectText, setProjectStatus, uploadProjectAssets, useProject } from "./api";
-import { useSettings } from "@/features/settings/api";
-import { getJob } from "@/features/jobs/api";
-import { FORMAT_LABEL, STATUSES, addScene, changeSceneType, duplicateScene, findPreviewUrl, mainVideo, moveScene, patchScene, projectName, removeScene, speakingSeconds, totalWords, words, WORDS_PER_SECOND } from "./model";
+import { Button, ErrorNote, Panel, Select, Tabs, cx, statusLabel } from "@/shared/ui/ui";
+import { AGENT_SHORT, askAgent, useAgents } from "@/features/agents/api";
+import { runProjectStep, setProjectStatus } from "./api";
+import { useProjectEditor } from "./useProjectEditor";
+import { FORMAT_LABEL, STATUSES, TYPE_LABEL, addScene, duplicateScene, moveScene, patchScene, projectName, removeScene, reviewPrompt, totalWords } from "./model";
+import { AskTab } from "./AskTab";
+import { AssetsTab, AudioTab, FramesTab } from "./MediaTabs";
+import { Pipeline } from "./Pipeline";
+import { ProjectMenu } from "./ProjectMenu";
+import { PublishTab } from "./PublishTab";
+import { AddScene, SceneFields } from "./SceneFields";
+import { TextDoc } from "./TextDoc";
 
-const TYPE_LABEL: Record<Scene["type"], string> = { hook: "Hook", point: "Point", list: "List", stat: "Big number", quote: "Quote", media: "Photo / video", cta: "Call to action" };
-
-type Tab = "brief" | "caption" | "audio" | "assets" | "frames" | "outputs" | "claude";
+type Tab = "brief" | "caption" | "audio" | "assets" | "frames" | "publish" | "ask";
 
 export default function ProjectDetail() {
   const { brand = "", id = "" } = useParams();
+  // Keyed, so opening another project never carries over this one's edits
+  return <Editor key={`${brand}/${id}`} brand={brand} id={id} />;
+}
+
+function Editor({ brand, id }: { brand: string; id: string }) {
   const qc = useQueryClient();
-  const { data, error } = useProject(brand, id);
-  const [content, setContent] = useState<PD["content"] | null>(null);
-  const saved = useRef("");
+  const { data, error, content, setContent, dirty, saveError, save, conflict, resolve } = useProjectEditor(brand, id);
   const [sel, setSel] = useState(0);
   const [tab, setTab] = useState<Tab>("brief");
-  const [saveErr, setSaveErr] = useState<unknown>(null);
+  const steps = useRef<HTMLDivElement>(null);
+  const strip = useRef<HTMLDivElement>(null);
+  const tabs = useRef<HTMLDivElement>(null);
   const { run, running, error: runErr } = useRun();
-
-  useEffect(() => {
-    if (data && (!content || saved.current === JSON.stringify(content))) {
-      setContent(data.content);
-      saved.current = JSON.stringify(data.content);
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [data]);
-  const dirty = !!content && JSON.stringify(content) !== saved.current;
-
-  const save = async () => {
-    if (!content || !dirty) return true;
-    setSaveErr(null);
-    try {
-      await saveProjectContent(brand, id, content);
-      saved.current = JSON.stringify(content);
-      qc.invalidateQueries({ queryKey: ["projects"] });
-      return true;
-    } catch (e) {
-      setSaveErr(e);
-      return false;
-    }
-  };
-  // Autosave a second after edits stop, so jobs always see the latest scenes
-  useEffect(() => {
-    if (!dirty) return;
-    const t = setTimeout(save, 1200);
-    return () => clearTimeout(t);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [content]);
+  const who = AGENT_SHORT[useAgents().activeId];
 
   const action = async (name: string, body?: object) => {
     if (await save()) return run(() => runProjectStep(brand, id, name, body));
@@ -88,7 +64,17 @@ export default function ProjectDetail() {
   };
   const spokenWords = totalWords(scenes);
   const assetUrl = (src?: string) => (src ? data.assets.find((a) => a.path === src)?.url : null);
-  const video = mainVideo(data.outputs);
+  const fixes = data.checks.filter((c) => c.level === "fix").length;
+  const done = p.status === "posted" || p.status === "archived";
+  const show = (el: { current: HTMLElement | null }) => el.current?.scrollIntoView({ block: "start" });
+  /** Take the user to where a check is fixed */
+  const go = (c: Pick<Check, "scene" | "tab" | "step">) => {
+    if (c.step === "sync") return action("sync");
+    if (c.step) return show(steps);
+    if (c.tab) return setTab(c.tab);
+    setSel(c.scene || 0);
+    show(strip);
+  };
 
   const frame = (s: Scene, i: number) => (
     <SceneFrame scene={s} colors={p.brand.colors} fonts={p.brand.fonts} width={W} height={H} logo={logo} handle={p.brand.handle} brandName={p.brand.name} index={i} total={scenes.length} isStatic={isStatic} captions={capsOn} mediaUrl={assetUrl(s.src)} />
@@ -107,8 +93,13 @@ export default function ProjectDetail() {
             {data.timing && !isStatic && ` · ${data.timing.total.toFixed(1)}s`}
           </p>
         </div>
-        <div className="flex items-center gap-2">
-          <span className="text-caption text-ink-3">{dirty ? "Saving…" : "Saved"}</span>
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="mr-1 text-caption text-ink-3">{saveError || conflict ? "Not saved" : dirty ? "Saving…" : "Saved"}</span>
+          {!done && (
+            <Button variant="ghost" onClick={() => (setTab("publish"), show(tabs))} icon={fixes ? <CircleAlert className="size-[18px] text-danger" strokeWidth={1.5} /> : <Tick className="size-[18px] text-ok" strokeWidth={2} />}>
+              {fixes ? `${count(fixes, "thing")} to fix` : "Ready to post"}
+            </Button>
+          )}
           <Select
             value={p.status}
             onChange={async (e) => {
@@ -124,9 +115,18 @@ export default function ProjectDetail() {
               </option>
             ))}
           </Select>
+          <ProjectMenu brand={brand} id={id} leave={save} />
         </div>
       </div>
 
+      {conflict && (
+        <div role="alert" className="mb-6 flex flex-wrap items-center gap-3 rounded-[var(--radius-panel)] border border-line bg-signal-soft px-5 py-3 text-body">
+          <span className="min-w-0 flex-1">This project was changed somewhere else while you were editing, so your latest edits aren't saved</span>
+          <Button size="sm" onClick={() => resolve("theirs")}>Use the other version</Button>
+          <Button size="sm" onClick={() => resolve("mine")}>Keep my edits</Button>
+        </div>
+      )}
+      <div ref={steps} className="scroll-mt-6">
       <Pipeline
         isStatic={isStatic}
         engine={p.engine}
@@ -136,14 +136,15 @@ export default function ProjectDetail() {
         onVoice={(body) => action("voice", body)}
         onBuild={() => action("build")}
         onFrames={() => (setTab("frames"), action("snapshot"))}
-        onRender={(variants) => (setTab("outputs"), action("render", { variants }))}
+        onRender={(variants) => (setTab("publish"), action("render", { variants }))}
         onPreview={() => action("preview")}
         brandVoice={data.brandFile?.audio?.voices?.[content.voiceover?.voice || "narrator"]}
       />
-      <ErrorNote error={saveErr || runErr} />
+      </div>
+      <ErrorNote error={saveError || runErr} />
 
       {/* The film strip */}
-      <div className="mt-6 mb-6 flex gap-3 overflow-x-auto rounded-[var(--radius-panel)] bg-stage p-3" role="listbox" aria-label="Scenes">
+      <div ref={strip} className="mt-6 scroll-mt-6 mb-6 flex gap-3 overflow-x-auto rounded-[var(--radius-panel)] bg-stage p-3" role="listbox" aria-label="Scenes">
         {scenes.map((s, i) => {
           const t = data.timing?.scenes[i];
           return (
@@ -188,6 +189,7 @@ export default function ProjectDetail() {
         </div>
       )}
 
+      <div ref={tabs} className="scroll-mt-6">
       <Tabs
         value={tab}
         onChange={setTab}
@@ -197,519 +199,28 @@ export default function ProjectDetail() {
           ...(!isStatic ? [{ id: "audio" as Tab, label: "Voice & music" }] : []),
           { id: "assets", label: "Media", count: data.assets.filter((a) => !a.path.startsWith("assets/brand/")).length },
           { id: "frames", label: "Frames", count: data.snapshots.length || undefined },
-          { id: "outputs", label: "Exports", count: data.outputs.length || undefined },
-          { id: "claude", label: "Ask Claude" },
+          { id: "publish", label: "Publish", count: data.outputs.length || undefined },
+          { id: "ask", label: `Ask ${who}` },
         ]}
       />
+      </div>
       <div className="mt-6">
         {tab === "brief" && <TextDoc brand={brand} id={id} file="brief" initial={data.brief} />}
         {tab === "caption" && <TextDoc brand={brand} id={id} file="caption" initial={data.caption} />}
         {tab === "audio" && <AudioTab content={content} setContent={setContent} data={data} />}
         {tab === "assets" && <AssetsTab data={data} />}
         {tab === "frames" && <FramesTab data={data} busy={busy("snapshot")} onRun={() => action("snapshot")} />}
-        {tab === "outputs" && <OutputsTab data={data} video={video} />}
-        {tab === "claude" && <ProjectClaude data={data} save={save} />}
+        {tab === "publish" && (
+          <PublishTab
+            data={data}
+            go={go}
+            who={who}
+            reviewing={busy("claude")}
+            onReview={() => (setTab("ask"), run(() => askAgent({ prompt: reviewPrompt(data.dir), title: `Review · ${projectName(id)}`, meta }), { openDock: false }))}
+          />
+        )}
+        {tab === "ask" && <AskTab data={data} save={save} who={who} />}
       </div>
     </>
-  );
-}
-
-// ---------------------------------------------------------------- pipeline (a real sequence, so numbered)
-function Pipeline({ isStatic, engine, data, spokenWords, busy, onVoice, onBuild, onFrames, onRender, onPreview, brandVoice }: {
-  isStatic: boolean; engine: string; data: PD; spokenWords: number; busy: (k: string) => boolean;
-  onVoice: (b: object) => void; onBuild: () => void; onFrames: () => void; onRender: (v: string[]) => void; onPreview: () => Promise<JobSummary | null | undefined>; brandVoice?: { provider?: string; voice_id?: string };
-}) {
-  const [provider, setProvider] = useState(brandVoice?.provider || "elevenlabs");
-  const { data: settings } = useSettings({ staleTime: 60_000 });
-  const [variants, setVariants] = useState<string[]>([]);
-  useEffect(() => {
-    if (settings) setVariants(settings.studio.variants);
-  }, [settings]);
-  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
-  const hf = engine === "hyperframes";
-  const secs = spokenWords / WORDS_PER_SECOND;
-  const steps = [
-    !isStatic && {
-      key: "voice",
-      title: "Voiceover",
-      status: data.captions ? `${count(data.captions.words.length, "word")} · ${(data.captions.words.at(-1)?.end ?? 0).toFixed(1)}s` : `${count(spokenWords, "word")} to read, about ${Math.round(secs)}s`,
-      done: !!data.captions,
-      body: (
-        <div className="flex gap-2">
-          <Select value={provider} onChange={(e) => setProvider(e.target.value)} className="h-8 text-caption" aria-label="Voice engine">
-            <option value="elevenlabs">ElevenLabs</option>
-            <option value="kokoro">Kokoro (free)</option>
-          </Select>
-          <Button size="sm" variant={data.captions ? "secondary" : "primary"} icon={<Mic className="size-4" />} busy={busy("voice")} disabled={!spokenWords} onClick={() => onVoice({ provider })}>
-            {data.captions ? "Redo" : "Record"}
-          </Button>
-        </div>
-      ),
-    },
-    hf && {
-      key: "build",
-      title: "Build",
-      status: data.timing ? `${count(data.timing.scenes.length, "scene")}${isStatic ? "" : ` · ${data.timing.total.toFixed(1)}s`}` : "Lays scenes on the timeline",
-      done: !!data.timing,
-      body: (
-        <div className="flex gap-2">
-          <Button size="sm" icon={<Hammer className="size-4" />} busy={busy("build")} onClick={onBuild}>
-            Build
-          </Button>
-          <Button size="sm" variant="ghost" icon={<ScanEye className="size-4" />} busy={busy("snapshot")} disabled={!data.timing} onClick={onFrames}>
-            Frames
-          </Button>
-        </div>
-      ),
-    },
-    !isStatic && {
-      key: "preview",
-      title: "Preview",
-      status: previewUrl ? "Studio is open" : hf ? "Scrub the timeline in HyperFrames Studio" : "Opens Remotion Studio",
-      done: !!previewUrl,
-      body: previewUrl ? (
-        <LinkButton href={previewUrl} size="sm" icon={<ExternalLink className="size-4" />}>Open studio</LinkButton>
-      ) : (
-        <Button
-          size="sm"
-          icon={<Film className="size-4" />}
-          busy={busy("preview")}
-          onClick={async () => {
-            const job = await onPreview();
-            if (!job) return;
-            for (let i = 0; i < 60; i++) {
-              await new Promise((r) => setTimeout(r, 1000));
-              const j = await getJob(job.id);
-              const url = findPreviewUrl(j.log);
-              if (url) return setPreviewUrl(url);
-              if (j.status !== "running" && i > 3) return;
-            }
-          }}
-        >
-          Open
-        </Button>
-      ),
-    },
-    {
-      key: "render",
-      title: isStatic ? "Export images" : "Render",
-      status: data.outputs.length ? `${count(data.outputs.filter((o) => o.kind !== "file").length, "file")} in out/` : isStatic ? "PNG per slide" : "MP4 + thumbnail",
-      done: data.outputs.length > 0,
-      body: (
-        <div className="flex flex-wrap items-center gap-2">
-          {!isStatic &&
-            ["1x1", "4x5", "16x9"].map((v) => (
-              <label key={v} className="flex items-center gap-1 text-meta text-ink-2">
-                <input type="checkbox" className="accent-cobalt" checked={variants.includes(v)} onChange={(e) => setVariants(e.target.checked ? [...variants, v] : variants.filter((x) => x !== v))} />
-                {v.replace("x", ":")}
-              </label>
-            ))}
-          <Button size="sm" variant="primary" icon={<Download className="size-4" />} busy={busy("render")} onClick={() => onRender(variants)}>
-            {isStatic ? "Export" : "Render"}
-          </Button>
-        </div>
-      ),
-    },
-  ].filter(Boolean) as { key: string; title: string; status: string; done: boolean; body: React.ReactNode }[];
-
-  return (
-    <ol className={cx("grid gap-px overflow-hidden rounded-[var(--radius-panel)] border border-line-soft bg-line-soft sm:grid-cols-2", steps.length === 4 ? "xl:grid-cols-4" : steps.length === 3 ? "xl:grid-cols-3" : "")}>
-      {steps.map((s, i) => (
-        <li key={s.key} className="flex flex-col gap-3 bg-surface p-4">
-          <div className="flex items-center gap-2.5">
-            <span className={cx("flex size-6 flex-none items-center justify-center rounded-full text-meta font-medium tabular-nums", s.done ? "bg-ok-soft text-ok" : "bg-line-soft text-ink-2")}>{s.done ? <Check className="size-3.5" strokeWidth={2} /> : i + 1}</span>
-            <span className="font-medium">{s.title}</span>
-          </div>
-          <p className="text-caption text-ink-2">{s.status}</p>
-          <div className="mt-auto">{s.body}</div>
-        </li>
-      ))}
-    </ol>
-  );
-}
-
-function AddScene({ onAdd, tall }: { onAdd: (t: Scene["type"]) => void; tall: boolean }) {
-  return (
-    <Popover
-      triggerClass={cx("flex flex-none flex-col items-center justify-center gap-1 self-start rounded-[5px] border border-dashed border-white/30 text-meta text-white/70 transition-colors duration-150 hover:border-white/70 hover:text-white", tall ? "aspect-[9/16] w-[112px]" : "aspect-video w-[160px]")}
-      trigger={
-        <>
-          <Plus className="size-5" />
-          Add scene
-        </>
-      }
-    >
-      {(Object.keys(TYPE_LABEL) as Scene["type"][]).map((t) => (
-        <button key={t} onClick={() => onAdd(t)} className={popItem}>
-          {TYPE_LABEL[t]}
-        </button>
-      ))}
-    </Popover>
-  );
-}
-
-function SceneFields({ scene, onChange, isStatic, assets }: { scene: Scene; onChange: (s: Partial<Scene>) => void; isStatic: boolean; assets: string[] }) {
-  const t = scene.type;
-  const textWords = words(scene.text);
-  return (
-    <div className="space-y-4">
-      <div className="grid gap-4 sm:grid-cols-2">
-        <Field label="Scene type">
-          <Select value={t} onChange={(e) => onChange(changeSceneType(scene, e.target.value as Scene["type"]))}>
-            {(Object.keys(TYPE_LABEL) as Scene["type"][]).map((k) => (
-              <option key={k} value={k}>
-                {TYPE_LABEL[k]}
-              </option>
-            ))}
-          </Select>
-        </Field>
-        {t !== "media" && (
-          <Field label="Background">
-            <Select value={scene.bg || ""} onChange={(e) => onChange({ bg: (e.target.value || undefined) as Scene["bg"] })}>
-              <option value="">Automatic</option>
-              <option value="primary">Primary</option>
-              <option value="secondary">Secondary</option>
-              <option value="accent">Accent</option>
-              <option value="bg">Light background</option>
-            </Select>
-          </Field>
-        )}
-      </div>
-      {t === "point" && (
-        <Field label="Kicker" hint="Small label above, e.g. 01 or a step number">
-          <Input value={scene.kicker || ""} onChange={(e) => onChange({ kicker: e.target.value })} />
-        </Field>
-      )}
-      {t === "stat" && (
-        <Field label="Number">
-          <Input value={scene.value || ""} onChange={(e) => onChange({ value: e.target.value })} placeholder="4.9★, 48h, 10K+" />
-        </Field>
-      )}
-      {t === "media" && (
-        <div className="grid gap-4 sm:grid-cols-[1fr_120px]">
-          <Field label="Photo or video" hint={assets.length ? "Upload more under Media below" : "Upload under Media below"}>
-            <Select value={scene.src || ""} onChange={(e) => onChange({ src: e.target.value })}>
-              <option value="">Choose a file…</option>
-              {assets.map((a) => (
-                <option key={a}>{a}</option>
-              ))}
-            </Select>
-          </Field>
-          {/\.(mp4|mov|webm)$/i.test(scene.src || "") && (
-            <Field label="Start at (s)">
-              <Input type="number" min={0} step={0.1} value={scene.trim ?? ""} onChange={(e) => onChange({ trim: e.target.value ? Number(e.target.value) : undefined })} />
-            </Field>
-          )}
-        </div>
-      )}
-      <Field label={t === "media" ? "Text over the image" : "On-screen text"} hint={<span className={cx(!isStatic && textWords > 7 && "text-danger")}>{textWords} {textWords === 1 ? "word" : "words"}{!isStatic && ", keep video text to 7 or fewer"}. Wrap a word in *asterisks* to colour it.</span>}>
-        <Textarea rows={2} value={scene.text || ""} onChange={(e) => onChange({ text: e.target.value })} />
-      </Field>
-      {t === "list" && (
-        <Field label="Items" hint="One per line">
-          <Textarea rows={4} value={(scene.items || []).join("\n")} onChange={(e) => onChange({ items: e.target.value.split("\n") })} />
-        </Field>
-      )}
-      {t === "quote" && (
-        <Field label="Who said it">
-          <Input value={scene.author || ""} onChange={(e) => onChange({ author: e.target.value })} />
-        </Field>
-      )}
-      {t !== "list" && t !== "quote" && (
-        <Field label="Supporting line">
-          <Input value={scene.sub || ""} onChange={(e) => onChange({ sub: e.target.value })} />
-        </Field>
-      )}
-      {t === "cta" && (
-        <Field label="Button">
-          <Input value={scene.button || ""} onChange={(e) => onChange({ button: e.target.value })} placeholder="Shop now" />
-        </Field>
-      )}
-      {!isStatic && (
-        <Field label="Voiceover line" hint={`${count(words(scene.say), "word")}, about ${speakingSeconds(scene.say).toFixed(1)}s spoken. Scenes cut on the first word of this line.`}>
-          <Textarea rows={3} value={scene.say || ""} onChange={(e) => onChange({ say: e.target.value })} />
-        </Field>
-      )}
-      {!isStatic && (
-        <Field label="Length without voiceover (s)" hint="Used only when the project has no voiceover">
-          <Input type="number" min={0.5} step={0.5} value={scene.duration ?? 3} onChange={(e) => onChange({ duration: Number(e.target.value) })} className="w-32" />
-        </Field>
-      )}
-    </div>
-  );
-}
-
-// ---------------------------------------------------------------- tabs
-function TextDoc({ brand, id, file, initial }: { brand: string; id: string; file: "brief" | "caption"; initial: string }) {
-  const [text, setText] = useState(initial);
-  const [edit, setEdit] = useState(!initial.trim());
-  const [state, setState] = useState<"saved" | "dirty" | "saving">("saved");
-  useEffect(() => setText(initial), [initial]);
-  useEffect(() => {
-    if (text === initial) return;
-    setState("dirty");
-    const t = setTimeout(async () => {
-      setState("saving");
-      await saveProjectText(brand, id, file, { text });
-      setState("saved");
-    }, 800);
-    return () => clearTimeout(t);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [text]);
-  return (
-    <Panel
-      title={file === "brief" ? "Brief" : "Captions for each platform"}
-      actions={
-        <>
-          <span className="text-meta text-ink-3">{state === "saved" ? "Saved" : "Saving…"}</span>
-          <Button size="sm" variant="ghost" onClick={() => setEdit(!edit)}>
-            {edit ? "Preview" : "Edit"}
-          </Button>
-        </>
-      }
-    >
-      {edit ? <Textarea rows={18} value={text} onChange={(e) => setText(e.target.value)} className="font-mono text-caption" /> : <Markdown text={text} className="max-w-[75ch]" />}
-    </Panel>
-  );
-}
-
-function AudioTab({ content, setContent, data }: { content: PD["content"]; setContent: (c: PD["content"]) => void; data: PD }) {
-  const vo = data.assets.find((a) => a.path === content.voiceover?.file);
-  const audioFiles = data.assets.filter((a) => /\.(mp3|wav|m4a|aac|ogg)$/i.test(a.path) && a.path !== content.voiceover?.file);
-  return (
-    <div className="grid gap-6 lg:grid-cols-2">
-      <Panel title="Voiceover">
-        {vo ? <audio controls src={`${vo.url}?v=${vo.size}`} className="mb-4 w-full" /> : <p className="mb-4 text-body text-ink-2">No voiceover yet. Record it from step 1 above, or use your own recording below.</p>}
-        {data.captions && (
-          <div className="mb-4 max-h-40 overflow-y-auto rounded-lg bg-raised p-3 text-body leading-relaxed">
-            {data.captions.words.map((w, i) => (
-              <span key={i} title={`${w.start.toFixed(2)}s`}>
-                {w.text}{" "}
-              </span>
-            ))}
-          </div>
-        )}
-        <RecordingUpload data={data} />
-      </Panel>
-      <Panel title="Captions & music">
-        <div className="space-y-4">
-          <label className="flex items-center gap-2 text-body">
-            <input type="checkbox" className="size-4 accent-cobalt" checked={content.captions?.enabled !== false} onChange={(e) => setContent({ ...content, captions: { ...content.captions, enabled: e.target.checked } })} />
-            Burn in word-by-word captions
-          </label>
-          <Field label="Words per caption" hint="2–3 feels punchy, 4–5 reads calmer">
-            <Input type="number" min={1} max={8} value={content.captions?.wordsPerChunk ?? 3} onChange={(e) => setContent({ ...content, captions: { ...content.captions, wordsPerChunk: Number(e.target.value) } })} className="w-28" />
-          </Field>
-          <Field label="Music track" hint="Upload a licensed track under Media">
-            <Select value={content.music?.file || ""} onChange={(e) => setContent({ ...content, music: { ...content.music, file: e.target.value } })}>
-              <option value="">No music</option>
-              {audioFiles.map((a) => (
-                <option key={a.path}>{a.path}</option>
-              ))}
-            </Select>
-          </Field>
-          <Field label={`Music volume ${Math.round((content.music?.volume ?? 0.12) * 100)}%`} hint="Keep it well under the voice: 8–15%">
-            <input type="range" min={0} max={0.5} step={0.01} value={content.music?.volume ?? 0.12} onChange={(e) => setContent({ ...content, music: { ...content.music, volume: Number(e.target.value) } })} className="w-full accent-cobalt" />
-          </Field>
-          <p className="text-caption text-ink-3">Changes apply on the next build or render.</p>
-        </div>
-      </Panel>
-    </div>
-  );
-}
-
-function RecordingUpload({ data }: { data: PD }) {
-  const { run } = useRun();
-  const qc = useQueryClient();
-  const [err, setErr] = useState<unknown>(null);
-  return (
-    <label className="flex cursor-pointer items-center gap-3 rounded-lg border border-dashed border-line p-3 text-caption text-ink-2 transition-colors duration-150 hover:border-ink-3/60">
-      <Upload className="size-4 flex-none" />
-      <span>Use your own recording (any voice tool). It's transcribed for caption timing.</span>
-      <input
-        type="file"
-        accept="audio/*,.wav,.mp3,.m4a"
-        className="sr-only"
-        onChange={async (e) => {
-          const f = e.target.files?.[0];
-          if (!f) return;
-          setErr(null);
-          try {
-            const fd = new FormData();
-            fd.append("file", f);
-            const { saved } = await uploadProjectAssets(data.brand, data.id, fd);
-            qc.invalidateQueries({ queryKey: ["project", data.brand, data.id] });
-            await run(() => runProjectStep(data.brand, data.id, "voice", { audio: saved[0] }));
-          } catch (x) {
-            setErr(x);
-          }
-        }}
-      />
-      <ErrorNote error={err} />
-    </label>
-  );
-}
-
-function AssetsTab({ data }: { data: PD }) {
-  const qc = useQueryClient();
-  const [err, setErr] = useState<unknown>(null);
-  const [busy, setBusy] = useState(false);
-  const list = data.assets.filter((a) => !a.path.startsWith("assets/brand/"));
-  const upload = async (files: FileList | null) => {
-    if (!files?.length) return;
-    setBusy(true);
-    setErr(null);
-    try {
-      const fd = new FormData();
-      for (const f of Array.from(files)) fd.append("file", f);
-      await uploadProjectAssets(data.brand, data.id, fd);
-      qc.invalidateQueries({ queryKey: ["project", data.brand, data.id] });
-    } catch (e) {
-      setErr(e);
-    } finally {
-      setBusy(false);
-    }
-  };
-  return (
-    <div className="space-y-4">
-      <label
-        className="flex cursor-pointer flex-col items-center gap-2 rounded-[var(--radius-panel)] border-2 border-dashed border-line bg-surface px-6 py-8 text-center transition-colors duration-150 hover:border-ink-3/60"
-        onDragOver={(e) => e.preventDefault()}
-        onDrop={(e) => (e.preventDefault(), upload(e.dataTransfer.files))}
-      >
-        <Upload className="size-6 text-ink-3" />
-        <span className="font-medium">{busy ? "Uploading…" : "Drop photos, clips or music here"}</span>
-        <span className="text-caption text-ink-2">Use only media you own or have a licence for.</span>
-        <input type="file" multiple accept="image/*,video/*,audio/*" className="sr-only" onChange={(e) => upload(e.target.files)} />
-      </label>
-      <ErrorNote error={err} />
-      {list.length > 0 && (
-        <div className="grid grid-cols-[repeat(auto-fill,minmax(150px,1fr))] gap-3">
-          {list.map((a) => (
-            <a key={a.path} href={a.url} target="_blank" rel="noreferrer" className="overflow-hidden rounded-lg border border-line-soft bg-surface">
-              <div className="flex aspect-square items-center justify-center bg-ground">
-                {/\.(png|jpe?g|webp|gif|svg)$/i.test(a.path) ? <img src={a.url} alt="" className="size-full object-cover" /> : /\.(mp4|mov|webm)$/i.test(a.path) ? <video src={a.url} muted className="size-full object-cover" /> : <span className="text-caption text-ink-3">audio</span>}
-              </div>
-              <div className="truncate px-2.5 py-2 text-meta" title={a.path}>
-                {a.path.replace("assets/", "")} <span className="text-ink-3">{bytes(a.size)}</span>
-              </div>
-            </a>
-          ))}
-        </div>
-      )}
-    </div>
-  );
-}
-
-function FramesTab({ data, busy, onRun }: { data: PD; busy: boolean; onRun: () => void }) {
-  if (data.project.engine !== "hyperframes") return <Empty title="Frame checks are for HyperFrames projects">Use Preview to open Remotion Studio instead.</Empty>;
-  return (
-    <div>
-      <div className="mb-4 flex items-center justify-between gap-3">
-        <p className="max-w-[65ch] text-body text-ink-2">Exact rendered frames, one from each scene. Look for text running off the edge, captions covering text, or low contrast before you render.</p>
-        <Button icon={<ScanEye className="size-4" />} busy={busy} disabled={!data.timing} onClick={onRun}>
-          {data.snapshots.length ? "Capture again" : "Capture frames"}
-        </Button>
-      </div>
-      {!data.timing ? (
-        <Empty title="Build first">Frames are captured from the built composition.</Empty>
-      ) : data.snapshots.length === 0 ? (
-        <Empty title="No frames captured yet" />
-      ) : (
-        <div className="grid grid-cols-[repeat(auto-fill,minmax(170px,1fr))] gap-3">
-          {data.snapshots.map((s) => (
-            <a key={s.name} href={s.url} target="_blank" rel="noreferrer" className="overflow-hidden rounded-md border border-line-soft">
-              <img src={s.url} alt={s.name} className="w-full" />
-            </a>
-          ))}
-        </div>
-      )}
-    </div>
-  );
-}
-
-function OutputsTab({ data, video }: { data: PD; video?: PD["outputs"][number] }) {
-  const items = data.outputs.filter((o) => o !== video);
-  if (!data.outputs.length) return <Empty title="Nothing exported yet">Render the project and the files appear here, ready to download and post.</Empty>;
-  return (
-    <div className="grid gap-6 lg:grid-cols-[minmax(0,360px)_1fr]">
-      {video && (
-        <div>
-          <video src={video.url} controls className="w-full rounded-lg bg-stage" />
-          <LinkButton href={`${video.url}&download`} size="sm" className="mt-2" icon={<Download className="size-4" />}>Download {video.name}</LinkButton>
-        </div>
-      )}
-      <div className="grid grid-cols-[repeat(auto-fill,minmax(160px,1fr))] content-start gap-3">
-        {items.map((o) => (
-          <div key={o.name} className="overflow-hidden rounded-lg border border-line-soft bg-surface">
-            {o.kind === "image" ? <img src={o.url} alt={o.name} className="w-full" /> : o.kind === "video" ? <video src={o.url} controls className="w-full bg-stage" /> : null}
-            <div className="flex items-center justify-between gap-2 px-2.5 py-2">
-              <span className="truncate text-meta" title={o.name}>{o.name}</span>
-              <a href={`${o.url}&download`} className="text-ink-3 hover:text-ink" aria-label={`Download ${o.name}`}>
-                <Download className="size-4" />
-              </a>
-            </div>
-          </div>
-        ))}
-      </div>
-    </div>
-  );
-}
-
-const PRESETS = (dir: string, isStatic: boolean) => [
-  { label: "Write the script", prompt: `Read ${dir}/brief.md and the brand, then write the scenes in ${dir}/content.json using the scriptwriter agent: 3 hook options in brief.md first, pick the strongest, then ${isStatic ? "the slides" : "each scene's on-screen text and voiceover line"}. Don't record the voice.` },
-  { label: "Write post captions", prompt: `Write ${dir}/caption.md for every platform in the brand's voice (Instagram, TikTok, YouTube Shorts title + description, LinkedIn if relevant), using the brand's hashtags.` },
-  { label: "Make it punchier", prompt: `Tighten ${dir}/content.json: a stronger hook in scene 1, fewer words on screen, shorter voiceover lines, same message.` },
-  { label: "Review before posting", prompt: `Run the qa-reviewer agent on ${dir} and report PASS or the numbered fixes. Don't edit files.` },
-  { label: "Finish everything", prompt: `Take ${dir} from its current state to a finished, rendered piece: script if missing, ${isStatic ? "" : "voiceover, "}build, look at frames and fix problems, render, captions. Follow the short-video or static-post skill.` },
-];
-
-function ProjectClaude({ data, save }: { data: PD; save: () => Promise<boolean> }) {
-  const { jobs } = useJobs();
-  const { run, error } = useRun();
-  const [prompt, setPrompt] = useState("");
-  const mine = useMemo(() => jobs.filter((j) => j.kind === "claude" && j.meta.project === data.id), [jobs, data.id]);
-  const [current, setCurrent] = useState<string | null>(null);
-  const shown = current || mine[0]?.id;
-  const send = async (text: string, title?: string) => {
-    await save();
-    const job = await run(() => askAgent({ prompt: text, title: title || text.slice(0, 60), meta: { brand: data.brand, project: data.id } }), { openDock: false });
-    if (job) setCurrent(job.id);
-    setPrompt("");
-  };
-  return (
-    <div className="grid gap-6 lg:grid-cols-[340px_1fr]">
-      <div className="space-y-4">
-        <div className="flex flex-wrap gap-2">
-          {PRESETS(data.dir, data.project.static).map((p) => (
-            <Button key={p.label} size="sm" onClick={() => send(p.prompt, `${p.label} · ${data.id.slice(11)}`)}>
-              {p.label}
-            </Button>
-          ))}
-        </div>
-        <form onSubmit={(e) => (e.preventDefault(), prompt.trim() && send(`${prompt}\n\n(Project: ${data.dir})`))} className="space-y-2">
-          <Textarea rows={4} value={prompt} onChange={(e) => setPrompt(e.target.value)} placeholder="Change scene 3 to a stat about…" />
-          <Button type="submit" variant="primary" disabled={!prompt.trim()}>
-            Send to Claude
-          </Button>
-        </form>
-        <ErrorNote error={error} />
-        {mine.length > 0 && (
-          <ul className="divide-y divide-line-soft rounded-lg border border-line-soft bg-surface">
-            {mine.map((j) => (
-              <li key={j.id}>
-                <button onClick={() => setCurrent(j.id)} className={cx("flex w-full items-center gap-2 px-3 py-2 text-left text-caption hover:bg-raised", shown === j.id && "bg-raised font-medium")}>
-                  <Badge status={j.status} />
-                  <span className="truncate">{j.title}</span>
-                </button>
-              </li>
-            ))}
-          </ul>
-        )}
-      </div>
-      <div className="h-[560px] overflow-hidden rounded-[var(--radius-panel)] border border-line-soft bg-surface">
-        {shown ? <JobLog id={shown} /> : <div className="p-6 text-ink-2">Claude works directly on this project's scenes, brief and captions, and can record, build and render. Pick a task or describe a change.</div>}
-      </div>
-    </div>
   );
 }

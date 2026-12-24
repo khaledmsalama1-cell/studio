@@ -22,9 +22,15 @@ export function getMeta() {
 }
 
 /** Brands, the latest projects and research, and what's running */
-export const getOverview = () => ({
-  brands: listBrands(),
-  projects: listProjects().slice(0, 12),
-  research: listResearch().slice(0, 6),
-  running: listJobs().filter((j) => j.status === "running").map(summary),
-});
+export function getOverview() {
+  const projects = listProjects().filter((p) => p.status !== "archived");
+  return {
+    brands: listBrands(),
+    projects: projects.slice(0, 12),
+    projectCount: projects.length,
+    // On the plan and not out yet, soonest first
+    upcoming: projects.filter((p) => p.publishAt && p.status !== "posted").sort((a, b) => a.publishAt.localeCompare(b.publishAt)).slice(0, 6),
+    research: listResearch().slice(0, 6),
+    running: listJobs().filter((j) => j.status === "running").map(summary),
+  };
+}

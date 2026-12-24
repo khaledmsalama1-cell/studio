@@ -8,6 +8,7 @@ import { useBrandFonts } from "@/shared/scene/ScenePreview";
 import { Button, Chip, Dialog, Empty, ErrorNote, Field, Input, Select, Textarea, cx } from "@/shared/ui/ui";
 import { ScrollRow } from "@/shared/ui/ScrollRow";
 import { askAgent } from "@/features/agents/api";
+import { DeletedNotice, TrashButton } from "@/features/trash";
 import { createBrand, createBrandFromStarter, useBrandStarters, useBrands } from "./api";
 import type { Starter } from "./api";
 import { byRecent, exploreStarters, industriesOf, recommendStarters, svgUrl } from "./model";
@@ -31,6 +32,7 @@ export default function Brands() {
 
   return (
     <>
+      <DeletedNotice />
       {/* The page title, next to the latest brand in its own identity */}
       <section className="mb-12 grid overflow-hidden rounded-[20px] border border-line-soft bg-surface md:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
         <div className="flex flex-col justify-center p-6 md:p-10">
@@ -43,6 +45,7 @@ export default function Brands() {
               Add a brand
             </Button>
             <Button onClick={() => setParams({ new: "website" })}>From your website</Button>
+            <TrashButton />
           </div>
         </div>
         <LatestSpecimen b={latest} />

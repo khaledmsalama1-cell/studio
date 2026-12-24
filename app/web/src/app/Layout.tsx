@@ -1,6 +1,6 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 import { NavLink, Outlet, useLocation, useNavigate } from "react-router";
-import { Blocks, ChevronUp, Clapperboard, Plus, Headphones, LayoutGrid, ListChecks, MessageSquareText, Monitor, Moon, Palette, Radar, Settings, Sun, type LucideIcon } from "lucide-react";
+import { Blocks, CalendarDays, ChevronUp, Clapperboard, Plus, Headphones, LayoutGrid, ListChecks, MessageSquareText, Monitor, Moon, Palette, Radar, Settings, Sun, type LucideIcon } from "lucide-react";
 import { useTheme } from "@/shared/theme";
 import { useAgents, AGENT_SHORT } from "@/features/agents";
 import { NowPlaying } from "@/features/library";
@@ -10,7 +10,7 @@ import { JobLog, Duration } from "@/features/jobs";
 import { CreateDialog, type CreateStart } from "@/features/create";
 import { cx, navItem } from "@/shared/ui/ui";
 
-type Ctx = { jobs: JobSummary[]; openJob: (id: string) => void; openCreate: (start?: CreateStart & { brand?: string }) => void };
+type Ctx = { jobs: JobSummary[]; openJob: (id: string) => void; openCreate: (start?: CreateStart) => void };
 const JobsCtx = createContext<Ctx>({ jobs: [], openJob: () => {}, openCreate: () => {} });
 export const useJobs = () => useContext(JobsCtx);
 
@@ -18,6 +18,7 @@ const NAV = [
   { to: "/", label: "Today", icon: LayoutGrid, end: true },
   { to: "/brands", label: "Brands", icon: Palette },
   { to: "/projects", label: "Projects", icon: Clapperboard },
+  { to: "/plan", label: "Plan", icon: CalendarDays },
   { to: "/library", label: "Library", icon: Headphones },
   { to: "/research", label: "Research", icon: Radar },
   { to: "/claude", label: "Ask Claude", icon: MessageSquareText },
@@ -35,7 +36,7 @@ export function Layout() {
   };
   // One Create picker for the whole app: rail button, Home shortcuts, and any ?new=1 link.
   // Research is the exception: there ?new=1 opens its own "Research an account" form.
-  const [create, setCreate] = useState<(CreateStart & { brand?: string }) | null>(null);
+  const [create, setCreate] = useState<CreateStart | null>(null);
   const location = useLocation();
   const navigate = useNavigate();
   useEffect(() => {
@@ -52,7 +53,7 @@ export function Layout() {
   }, [here]);
   return (
     <JobsCtx.Provider value={{ jobs, openJob, openCreate: (s) => setCreate(s || {}) }}>
-      <CreateDialog open={!!create} start={create || undefined} defaultBrand={create?.brand} onClose={() => setCreate(null)} />
+      <CreateDialog open={!!create} start={create || undefined} onClose={() => setCreate(null)} />
       <a href="#main" className="sr-only focus-visible:not-sr-only focus-visible:fixed focus-visible:top-3 focus-visible:left-3 focus-visible:z-50 focus-visible:rounded-lg focus-visible:bg-raised focus-visible:px-4 focus-visible:py-2 focus-visible:text-body">Skip to content</a>
       <div className="flex h-full">
         <Rail onCreate={() => setCreate({})} />
