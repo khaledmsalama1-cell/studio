@@ -2,3 +2,5 @@
 export { default as BrandsPage } from "./BrandsPage";
 export { default as BrandDetailPage } from "./BrandDetailPage";
 export { BrandCard } from "./BrandsPage";
+export { BrandMark } from "./BrandMark";
+export { useStudioBrand } from "./useStudioBrand";

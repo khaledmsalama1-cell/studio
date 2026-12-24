@@ -2,16 +2,12 @@ import { useEffect, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import type { ProjectDetail } from "@/shared/api/types";
 import { useAutosave } from "@/shared/hooks/useAutosave";
-import { Markdown } from "@/shared/ui/Markdown";
-import { Button, ErrorNote, Panel, Textarea } from "@/shared/ui/ui";
-import { getProject, saveProjectText } from "./api";
-import { Conflict } from "./Conflict";
+import { getProject, saveProjectText } from "@/features/projects/api";
 
-/** The brief or the post captions: Markdown that saves itself, but never over a version an agent wrote meanwhile */
-export function TextDoc({ brand, id, file, initial }: { brand: string; id: string; file: "brief" | "caption"; initial: string }) {
+/** brief.md or caption.md: Markdown that saves itself, but never over a version an agent wrote meanwhile */
+export function useTextDoc(brand: string, id: string, file: "brief" | "caption", initial: string) {
   const qc = useQueryClient();
   const [text, setText] = useState(initial);
-  const [edit, setEdit] = useState(!initial.trim());
   const [conflict, setConflict] = useState(false);
   const onDisk = useRef<string | undefined>(initial);
   const { dirty, error, adopt, flush } = useAutosave(text, async (next) => {
@@ -22,7 +18,7 @@ export function TextDoc({ brand, id, file, initial }: { brand: string; id: strin
       throw e;
     }
     onDisk.current = next;
-    // Coming back to this tab has to show what was just saved
+    // Coming back to it has to show what was just saved
     qc.setQueryData<ProjectDetail>(["project", brand, id], (d) => d && { ...d, [file]: next });
     qc.invalidateQueries({ queryKey: ["project", brand, id] });
   });
@@ -44,20 +40,5 @@ export function TextDoc({ brand, id, file, initial }: { brand: string; id: strin
     onDisk.current = fresh;
     setConflict(false);
   };
-  return (
-    <Panel
-      title={file === "brief" ? "Brief" : "Captions for each platform"}
-      actions={
-        <>
-          <span className="text-meta text-ink-3">{error ? "Not saved" : dirty ? "Saving…" : "Saved"}</span>
-          <Button size="sm" variant="ghost" onClick={() => setEdit(!edit)}>
-            {edit ? "Preview" : "Edit"}
-          </Button>
-        </>
-      }
-    >
-      {conflict ? <Conflict what={file === "brief" ? "The brief" : "The captions"} resolve={resolve} /> : <ErrorNote error={error} />}
-      {edit ? <Textarea rows={18} value={text} onChange={(e) => setText(e.target.value)} aria-label={file === "brief" ? "Brief" : "Captions"} className="font-mono text-caption" /> : <Markdown text={text} className="max-w-[75ch]" />}
-    </Panel>
-  );
+  return { text, setText, conflict, resolve, error: conflict ? null : error, state: error ? "Not saved" : dirty ? "Saving…" : "Saved" };
 }

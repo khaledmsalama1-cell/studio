@@ -88,7 +88,7 @@ export function BrandCard({ b }: { b: BrandSummary }) {
   return (
     <Link to={`/brands/${b.slug}`} className="group block">
       {/* The brand speaking for itself: its own ground, type and accent */}
-      <div className="relative flex h-52 flex-col justify-end overflow-hidden rounded-[var(--radius-panel)] p-6 ring-1 ring-line-soft transition-shadow duration-150 ring-inset group-hover:ring-ink-3/60" style={{ background: c.primary || "#222", color: c.secondary || "#fff" }}>
+      <div className="relative flex h-52 flex-col justify-end overflow-hidden rounded-panel p-6 ring-1 ring-line-soft transition-shadow duration-150 ring-inset group-hover:ring-ink-3/60" style={{ background: c.primary || "#222", color: c.secondary || "#fff" }}>
         {b.logo && <img src={b.logo} alt="" className="absolute top-5 left-6 size-10 object-contain object-left" />}
         <div className="line-clamp-2 text-[32px] leading-[1.05] tracking-[-0.01em] text-balance" style={{ fontFamily: `"${b.fonts.display?.family}", system-ui`, fontWeight: b.fonts.display?.weight || 700 }}>
           {b.name}

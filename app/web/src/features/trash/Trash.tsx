@@ -28,7 +28,7 @@ export function DeletedNotice() {
     }
   };
   return (
-    <div role="status" className="mb-6 flex flex-wrap items-center gap-3 rounded-[var(--radius-panel)] border border-line-soft bg-surface px-5 py-3 text-body">
+    <div role="status" className="mb-6 flex flex-wrap items-center gap-3 rounded-panel border border-line-soft bg-surface px-5 py-3 text-body">
       <span className="min-w-0 flex-1 truncate">“{deleted.name}” is in the trash</span>
       <Button size="sm" icon={<Undo2 className="size-4" />} onClick={undo}>
         Undo

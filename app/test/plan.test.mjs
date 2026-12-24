@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { byDay, dayDate, dayKey, dayLabel, isLate, monthWeeks, unplanned } from "../web/src/features/plan/model.ts";
-import { joinWhen, splitWhen } from "../web/src/features/projects/model.ts";
+import { joinWhen, splitWhen } from "../web/src/features/editor/model.ts";
 
 const p = (over) => ({ publishAt: null, postedAt: null, status: "draft", updated: 1, ...over });
 

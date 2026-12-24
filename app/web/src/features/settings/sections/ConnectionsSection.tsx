@@ -39,7 +39,7 @@ export function Connection({ c, masked, save, children }: { c: (typeof CONNECTIO
     if (open) setTimeout(() => input.current?.focus(), 0);
   }, [open]);
   return (
-    <div className="overflow-hidden rounded-[var(--radius-panel)] border border-line-soft bg-surface">
+    <div className="overflow-hidden rounded-panel border border-line-soft bg-surface">
       <div className="flex flex-wrap items-center gap-4 p-5">
         <span className="flex size-11 flex-none items-center justify-center rounded-xl bg-ground ring-1 ring-line-soft">
           <c.icon className="size-5 text-ink-2" strokeWidth={1.5} />

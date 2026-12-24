@@ -9,7 +9,7 @@ import { useConfirm } from "@/shared/hooks/useConfirm";
 import { useRun } from "@/shared/hooks/useRun";
 import { Button, ErrorNote, Field, Input, Panel, cx } from "@/shared/ui/ui";
 import { PLATFORM_LABEL } from "@/features/research";
-import { removePostResult, runProjectStep, savePostResult } from "./api";
+import { removePostResult, runProjectStep, savePostResult } from "@/features/projects/api";
 import { FETCHED } from "./model";
 
 /** "1.2K likes · 1 comment": what the platform showed besides views */

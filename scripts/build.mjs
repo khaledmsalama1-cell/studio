@@ -6,6 +6,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { execFileSync } from "node:child_process";
 import { parseArgs, die, ok, readJSON, writeJSON } from "./lib/util.mjs";
+import { captionChunks, sceneTimes } from "./lib/timeline.mjs";
 
 const args = parseArgs();
 const dir = path.resolve(args._[0] || args.project || ".");
@@ -33,35 +34,12 @@ const esc = (s = "") =>
   String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 // *word* -> accent emphasis
 const rich = (s = "") => esc(s).replace(/\*(.+?)\*/g, '<span style="color:var(--brand-accent)">$1</span>');
-const tokens = (s = "") => String(s).trim().split(/\s+/).filter(Boolean);
 const r2 = (n) => Math.round(n * 100) / 100;
 
 // ---------- timing ----------
 const scenes = content.scenes || [];
 if (!scenes.length) die("content.json has no scenes");
-const starts = [];
-const durs = [];
-if (isStatic) {
-  scenes.forEach((_, i) => ((starts[i] = i * 3), (durs[i] = 3))); // 3s per slide keeps the readability checks quiet; we only snapshot
-} else if (hasVO && words.length) {
-  let cum = 0;
-  scenes.forEach((s, i) => {
-    const n = tokens(s.say).length;
-    if (i === 0) starts[i] = 0;
-    else if (n > 0 && cum < words.length) starts[i] = Math.max(starts[i - 1] + 0.4, words[cum].start - 0.05);
-    else starts[i] = Math.max(starts[i - 1] + 0.4, (words[Math.min(cum, words.length) - 1]?.end ?? 0) + 0.15);
-    cum += n;
-  });
-  const lastWordEnd = words[words.length - 1].end;
-  scenes.forEach((s, i) => {
-    if (i < scenes.length - 1) durs[i] = starts[i + 1] - starts[i];
-    else durs[i] = Math.max(s.duration || 2.5, lastWordEnd + (content.voiceover.tail ?? 1) - starts[i]);
-  });
-} else {
-  let t = 0;
-  scenes.forEach((s, i) => ((starts[i] = t), (durs[i] = s.duration || 3), (t += durs[i])));
-}
-const total = r2(starts.at(-1) + durs.at(-1));
+const { starts, durs, total } = sceneTimes(scenes, { isStatic, words: hasVO ? words : [], tail: content.voiceover?.tail });
 
 // ---------- scenes ----------
 const capsOn = !isStatic && hasVO && content.captions?.enabled !== false;
@@ -114,23 +92,16 @@ const sceneHTML = scenes
 
 // ---------- captions ----------
 let capHTML = "";
-const capChunks = [];
+let capChunks = [];
 if (capsOn) {
-  const per = content.captions?.wordsPerChunk || 3;
-  let cur = [];
-  words.forEach((w, i) => {
-    cur.push({ ...w, i });
-    const endsSentence = /[.!?,;:]$/.test(w.text);
-    if (cur.length >= per || endsSentence || i === words.length - 1) (capChunks.push(cur), (cur = []));
-  });
+  capChunks = captionChunks(words, content.captions?.wordsPerChunk || 3);
   capHTML = capChunks
-    .map((c, k) => {
-      const start = c[0].start;
-      const end = k < capChunks.length - 1 ? capChunks[k + 1][0].start : c.at(-1).end + 0.3;
-      return `<div id="c${k}" class="clip cap" data-start="${r2(start)}" data-duration="${r2(Math.max(0.1, end - start))}" data-track-index="2">${c
-        .map((w) => `<span id="w${w.i}" class="w">${esc(w.text)}</span>`)
-        .join("")}</div>`;
-    })
+    .map(
+      (c, k) =>
+        `<div id="c${k}" class="clip cap" data-start="${r2(c.start)}" data-duration="${r2(Math.max(0.1, c.end - c.start))}" data-track-index="2">${c.words
+          .map((w) => `<span id="w${w.i}" class="w">${esc(w.text)}</span>`)
+          .join("")}</div>`
+    )
     .join("\n      ");
 }
 
@@ -167,9 +138,9 @@ if (!isStatic) {
       tl.push(`tl.fromTo("#s${i} .kb", { scale: 1 }, { scale: 1.08, duration: ${r2(durs[i])}, ease: "none" }, ${r2(starts[i])});`);
   });
   capChunks.forEach((c, k) => {
-    tl.push(`tl.fromTo("#c${k}", { scale: 0.92 }, { scale: 1, duration: 0.12, ease: "back.out(2)" }, ${r2(c[0].start)});`);
-    c.forEach((w, j) => {
-      const off = j < c.length - 1 ? c[j + 1].start : c.at(-1).end + 0.3;
+    tl.push(`tl.fromTo("#c${k}", { scale: 0.92 }, { scale: 1, duration: 0.12, ease: "back.out(2)" }, ${r2(c.start)});`);
+    c.words.forEach((w, j) => {
+      const off = j < c.words.length - 1 ? c.words[j + 1].start : c.words.at(-1).end + 0.3;
       tl.push(`tl.set("#w${w.i}", { color: "${accent}" }, ${r2(w.start)}).set("#w${w.i}", { color: "#ffffff" }, ${r2(off)});`);
     });
   });
@@ -211,7 +182,7 @@ html = html
   .replace(/(id="root"[\s\S]*?data-duration=")[^"]*(")/, `$1${total}$2`)
   .replace(/(id="root"[\s\S]*?data-width=")[^"]*(")/, `$1${W}$2`)
   .replace(/(id="root"[\s\S]*?data-height=")[^"]*(")/, `$1${H}$2`)
-  .replace(/<style id="size">[\s\S]*?<\/style>\n?\s*/, "")
+  .replace(/\s*<style id="size">[\s\S]*?<\/style>\s*/, "\n  ")
   .replace("</head>", `  <style id="size">:root{--w:${W}px;--h:${H}px;${layoutVars()}}</style>\n  </head>`);
 fs.writeFileSync(htmlPath, html);
 

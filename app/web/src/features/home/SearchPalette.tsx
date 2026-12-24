@@ -21,7 +21,7 @@ export function SearchPalette({ open, onClose }: { open: boolean; onClose: () =>
     if (!open && ref.current?.open) ref.current.close();
   }, [open]);
   return (
-    <dialog ref={ref} onClose={onClose} onClick={(e) => e.target === ref.current && onClose()} aria-label="Search" className="mx-auto mt-[12vh] w-[min(600px,calc(100%-24px))] overflow-hidden rounded-[var(--radius-panel)] border border-line-soft bg-raised p-0 text-ink shadow-float backdrop:bg-black/40">
+    <dialog ref={ref} onClose={onClose} onClick={(e) => e.target === ref.current && onClose()} aria-label="Search" className="mx-auto mt-[12vh] w-[min(600px,calc(100%-24px))] overflow-hidden rounded-panel border border-line-soft bg-raised p-0 text-ink shadow-float backdrop:bg-black/40">
       {open && <Palette onClose={onClose} />}
     </dialog>
   );

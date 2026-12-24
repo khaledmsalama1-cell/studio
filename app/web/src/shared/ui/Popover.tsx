@@ -6,8 +6,8 @@ export const popItem = "flex w-full items-center gap-2.5 px-4 py-2 text-left tex
 
 /**
  * A button that opens a floating panel. The browser's popover keeps it above everything (no scrolling parent can
- * clip it), closes it on Esc or an outside click, and gives focus back. Choosing anything inside closes it, and
- * the up and down arrows move between choices.
+ * clip it), closes it on Esc or an outside click, and gives focus back. Choosing anything inside closes it, except in
+ * a part marked data-keep, and the up and down arrows move between choices.
  */
 export function Popover({ trigger, triggerClass, label, area = "bottom span-right", className, onOpen, children }: {
   trigger: ReactNode; triggerClass: string; label?: string; area?: "bottom span-right" | "bottom span-left" | "top span-right" | "top span-left"; className?: string; onOpen?: () => void; children: ReactNode;
@@ -24,7 +24,10 @@ export function Popover({ trigger, triggerClass, label, area = "bottom span-righ
     const i = items.indexOf(document.activeElement as HTMLElement);
     items[(e.key === "ArrowDown" ? i + 1 : Math.max(i, 0) - 1 + items.length) % items.length]?.focus();
   };
-  const onPick = (e: MouseEvent) => (e.target as Element).closest("button, a") && panel.current?.hidePopover();
+  const onPick = (e: MouseEvent) => {
+    const picked = (e.target as Element).closest("button, a");
+    if (picked && !picked.closest("[data-keep]")) panel.current?.hidePopover();
+  };
   return (
     <span className="group/pop contents" onKeyDown={onKeyDown}>
       <button type="button" popoverTarget={id} aria-label={label} title={label} className={triggerClass} style={{ anchorName: anchor } as CSSProperties}>

@@ -4,17 +4,17 @@ import { History, Maximize2, SquarePen, X } from "lucide-react";
 import { Chat, Conversations, Disc, agentState, useChat, useWho } from "@/features/agents";
 import { Activity } from "@/features/jobs";
 import { Popover } from "@/shared/ui/Popover";
-import { cx } from "@/shared/ui/ui";
+import { cx, iconButton } from "@/shared/ui/ui";
 import { useShell, type PanelView } from "./Layout";
 
-const icon = "flex size-8 flex-none items-center justify-center rounded-lg text-ink-2 transition-colors duration-150 hover:bg-hover hover:text-ink [&>svg]:size-[18px] [&>svg]:stroke-[1.5]";
+const icon = `${iconButton} size-9`;
 
 /** Beside the page: the agent, and everything the studio is running. On small screens it lies over the page */
 export function SidePanel() {
   const { panel, openPanel, jobs } = useShell();
   const who = useWho();
   const ref = useRef<HTMLElement>(null);
-  const over = () => window.matchMedia("(max-width: 1023px)").matches;
+  const over = () => window.matchMedia("(max-width: 1279px)").matches;
   const close = () => openPanel(null);
 
   // Over the page it takes the focus, and gives it back when it closes
@@ -26,7 +26,7 @@ export function SidePanel() {
   }, []);
   const running = jobs.filter((j) => j.kind !== "claude" && j.status === "running").length;
   const tab = (id: PanelView, label: string, n?: number) => (
-    <button role="tab" aria-selected={panel === id} onClick={() => openPanel(id)} className={cx("flex h-8 items-center gap-2 rounded-lg px-2.5 text-body transition-colors duration-150", panel === id ? "bg-hover font-medium text-ink" : "text-ink-3 hover:text-ink")}>
+    <button role="tab" aria-selected={panel === id} onClick={() => openPanel(id)} className={cx("flex h-9 items-center gap-2 rounded-lg px-3 text-body transition-colors duration-150", panel === id ? "bg-hover font-semibold text-ink" : "font-medium text-ink-2 hover:text-ink")}>
       {id === "chat" && <Disc {...agentState(jobs)} className="size-4" />}
       {label}
       {!!n && <span className="text-meta text-ink-3 tabular-nums">{n}</span>}
@@ -34,14 +34,14 @@ export function SidePanel() {
   );
   return (
     <>
-      <div aria-hidden onClick={close} className="fixed inset-0 z-30 bg-black/40 lg:hidden" />
+      <div aria-hidden onClick={close} className="fixed inset-0 z-30 bg-black/40 xl:hidden" />
       <aside
         ref={ref}
         id="side-panel"
         tabIndex={-1}
         aria-label={`${who} and activity`}
         onKeyDown={(e) => e.key === "Escape" && !e.defaultPrevented && over() && close()}
-        className="flex w-[400px] flex-none flex-col border-l border-line-soft bg-surface outline-none max-lg:sheet max-lg:fixed max-lg:inset-y-0 max-lg:right-0 max-lg:z-40 max-lg:w-[min(420px,100vw)] 2xl:w-[440px]"
+        className="flex w-[400px] flex-none flex-col border-l border-line-soft bg-surface outline-none max-xl:sheet max-xl:fixed max-xl:inset-y-0 max-xl:right-0 max-xl:z-40 max-xl:w-[min(420px,100vw)] 2xl:w-[440px]"
       >
         <header className="flex h-14 flex-none items-center gap-0.5 pr-2 pl-3">
           <div role="tablist" className="flex min-w-0 flex-1 gap-0.5">

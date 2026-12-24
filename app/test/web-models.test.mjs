@@ -2,11 +2,11 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { recommendStarters, exploreStarters, industriesOf, contrastRatio, withNarrator, byRecent } from "../web/src/features/brands/model.ts";
-import { filterProjects, countByBrand, moveScene, duplicateScene, removeScene, changeSceneType, totalWords, speakingSeconds, projectName, mainVideo, findPreviewUrl } from "../web/src/features/projects/model.ts";
+import { filterProjects, countByBrand, projectName } from "../web/src/features/projects/model.ts";
 import { groupOn, withGroup, extraTools, permissionMode, connectionState, connectWays, agentState, TOOL_GROUPS } from "../web/src/features/settings/model.ts";
 import { searchStudio } from "../web/src/features/home/model.ts";
 import { aboutPath, buildPrompt, chatTitle, describeStep, findSkills, pageAbout, resumeCommand, skillName, summarise, threadOf, threadState, toBlocks, touched } from "../web/src/features/agents/model.ts";
-import { matchEntries, groupTemplates, preview, ideaPrompt } from "../web/src/features/create/model.ts";
+import { matchEntries, groupTemplates, fillTemplate, ideaPrompt } from "../web/src/features/create/model.ts";
 import { filterApps, categoryName } from "../web/src/features/apps/model.ts";
 import { filterMedia, mediaFacets } from "../web/src/features/library/model.ts";
 import { findReport, rankPosts } from "../web/src/features/research/model.ts";
@@ -57,22 +57,8 @@ test("projects: date filters use the age of the last edit", () => {
   assert.deepEqual(filterProjects(list, f, undefined, now).map((p) => p.name), ["today"]);
   assert.deepEqual(filterProjects(list, { ...f, date: "older" }, undefined, now).map((p) => p.name), ["old"]);
 });
-test("projects: scene operations don't mutate and stop at the ends", () => {
-  const s = [{ type: "hook", text: "a", say: "one two" }, { type: "cta", text: "b", say: "three" }];
-  assert.equal(moveScene(s, 0, -1), null);
-  assert.deepEqual(moveScene(s, 0, 1).scenes.map((x) => x.text), ["b", "a"]);
-  assert.equal(duplicateScene(s, 0).length, 3);
-  assert.deepEqual(removeScene(s, 0).map((x) => x.text), ["b"]);
-  assert.deepEqual(changeSceneType(s[0], "stat"), { type: "stat", value: "", text: "a", say: "one two", sub: undefined });
-  assert.equal(s[0].text, "a");
-  assert.equal(totalWords(s), 3);
-  assert.ok(Math.abs(speakingSeconds("a b c d e f g h i j k l m n") - 5) < 0.01);
-});
-test("projects: names, main render and preview address", () => {
+test("projects: a folder name reads as a title", () => {
   assert.equal(projectName("2026-11-22-test-reel"), "Test reel");
-  assert.equal(mainVideo([{ kind: "video", name: "x-1x1.mp4" }, { kind: "video", name: "x.mp4" }]).name, "x.mp4");
-  assert.equal(findPreviewUrl(["starting", "Studio at http://localhost:3002/preview ready"]), "http://localhost:3002/preview");
-  assert.equal(findPreviewUrl(["nothing yet"]), undefined);
 });
 
 test("settings: permission switches map to tool rules and modes", () => {
@@ -158,7 +144,7 @@ test("create: format search, template grouping and placeholders", () => {
   assert.equal(g.external.length, 1);
   assert.deepEqual(groupTemplates([tpl("a", "post", "x"), tpl("b", "reel", "y")], "post", "").categories, ["x"]);
   const brand = { slug: "ember", name: "Ember", ctas: ["Order now"] };
-  assert.equal(preview({ type: "cta", text: "{{brand}}: {{cta}} {{unknown}}" }, brand).text, "Ember: Order now {{unknown}}");
+  assert.equal(fillTemplate({ type: "cta", text: "{{brand}}: {{cta}} {{unknown}}" }, brand).text, "Ember: Order now {{unknown}}");
   assert.match(ideaPrompt(" launch "), /^launch\. Pick the right formats/);
 });
 

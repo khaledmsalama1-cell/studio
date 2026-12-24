@@ -115,7 +115,7 @@ export default function PlanPage() {
           </div>
 
           {/* Wide windows get the month; narrow ones a list of the days that have something */}
-          <div className="mb-10 overflow-hidden rounded-[var(--radius-panel)] border border-line-soft bg-surface @max-3xl:hidden">
+          <div className="mb-10 overflow-hidden rounded-panel border border-line-soft bg-surface @max-3xl:hidden">
             <div className="grid grid-cols-7 border-b border-line-soft text-caption text-ink-3">
               {weeks[0].map((d) => (
                 <div key={d} className="px-3 py-2">
@@ -166,7 +166,7 @@ export default function PlanPage() {
           {!!planDocs.length && (
             <section>
               <h2 className="mb-4 text-section">Calendars and campaigns</h2>
-              <ul className="divide-y divide-line-soft rounded-[var(--radius-panel)] border border-line-soft bg-surface">
+              <ul className="divide-y divide-line-soft rounded-panel border border-line-soft bg-surface">
                 {planDocs.map((d) => (
                   <li key={d.path}>
                     <button onClick={() => setDoc(d)} className="flex w-full items-center gap-4 px-5 py-3 text-left transition-colors duration-150 hover:bg-hover">

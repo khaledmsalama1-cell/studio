@@ -2,7 +2,7 @@ import { useMemo, useState } from "react";
 import { useLocation } from "react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { useShell } from "@/app/Layout";
-import { useBrands } from "@/features/brands/api";
+import { useStudioBrand } from "@/features/brands";
 import { AGENT_SHORT, askAgent, tellAgent, useAgents, useConversations, useSkills, type AgentId } from "./api";
 import { pageAbout, threadOf, type About } from "./model";
 
@@ -10,15 +10,14 @@ import { pageAbout, threadOf, type About } from "./model";
 export type Draft = { text: string; skill?: string | null; about?: About | null; /** When it was filled in for the person, so the box takes the focus */ filled?: number };
 export const EMPTY: Draft = { text: "" };
 
-/** What a new request is about when nobody said: the open page, or else the brand worked on last */
+/** What a new request is about when nobody said: the open page, or else the brand the studio is on */
 export function useAbout() {
   const { pathname } = useLocation();
-  const { data: brands } = useBrands();
+  const { brands, brand } = useStudioBrand();
   return useMemo(() => {
     const page = pageAbout(pathname, (slug) => brands?.find((b) => b.slug === slug)?.name);
-    const latest = [...(brands || [])].sort((a, b) => b.updated - a.updated)[0];
-    return { page, usual: page || (latest ? { brand: latest.slug, label: latest.name } : null) };
-  }, [pathname, brands]);
+    return { page, usual: page || (brand ? { brand: brand.slug, label: brand.name } : null) };
+  }, [pathname, brands, brand]);
 }
 
 /** Sending: starts a conversation, continues the one that's open, or adds to the work in progress */

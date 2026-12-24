@@ -36,7 +36,7 @@ export function AgentCard({ a, active, onUse, watching, setWatching }: { a: Agen
   const { copied, copy } = useCopy();
   const state = agentState(a);
   return (
-    <div className={cx("overflow-hidden rounded-[var(--radius-panel)] border bg-surface transition-[border-color,box-shadow] duration-150", active ? "border-ink shadow-[0_0_0_1px_var(--color-ink)]" : "border-line-soft")}>
+    <div className={cx("overflow-hidden rounded-panel border bg-surface transition-[border-color,box-shadow] duration-150", active ? "border-ink shadow-[0_0_0_1px_var(--color-ink)]" : "border-line-soft")}>
       <div className="flex flex-wrap items-center gap-4 p-5">
         <span className="flex size-11 flex-none items-center justify-center rounded-xl bg-ground font-display text-section ring-1 ring-line-soft">{a.name[0]}</span>
         <div className="min-w-0 flex-1">

@@ -18,7 +18,7 @@ export default function Jobs() {
           <ul className="-mx-3 max-h-[72vh] overflow-y-auto">
             {jobs.map((j) => <JobRow key={j.id} job={j} on={shown === j.id} onOpen={() => setOpen(j.id)} />)}
           </ul>
-          <div className="h-[72vh] overflow-hidden rounded-[var(--radius-panel)] border border-line-soft">{shown && <JobLog key={shown} id={shown} />}</div>
+          <div className="h-[72vh] overflow-hidden rounded-panel border border-line-soft">{shown && <JobLog key={shown} id={shown} />}</div>
         </div>
       )}
     </>

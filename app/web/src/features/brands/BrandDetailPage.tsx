@@ -573,7 +573,7 @@ function MediaSection({ data, slug }: { data: BrandResp; slug: string }) {
   return (
     <div className="space-y-8">
       <label
-        className="flex cursor-pointer flex-col items-center gap-2 rounded-[var(--radius-panel)] border-2 border-dashed border-line bg-surface px-6 py-8 text-center transition-colors duration-150 hover:border-ink-3/60"
+        className="flex cursor-pointer flex-col items-center gap-2 rounded-panel border-2 border-dashed border-line bg-surface px-6 py-8 text-center transition-colors duration-150 hover:border-ink-3/60"
         onDragOver={(e) => e.preventDefault()}
         onDrop={(e) => (e.preventDefault(), upload(e.dataTransfer.files))}
       >
@@ -594,7 +594,7 @@ function MediaSection({ data, slug }: { data: BrandResp; slug: string }) {
             {!list.length ? (
               <p className="text-body text-ink-3">None yet</p>
             ) : kind === "audio" ? (
-              <ul className="divide-y divide-line-soft rounded-[var(--radius-panel)] border border-line-soft bg-surface">
+              <ul className="divide-y divide-line-soft rounded-panel border border-line-soft bg-surface">
                 {list.map((m) => (
                   <li key={m.path} className="flex items-center gap-4 px-5 py-3">
                     <PlayButton src={m.url} title={m.path.split("/").pop() || ""} subtitle="Brand music" />
@@ -995,7 +995,7 @@ function ResearchTab({ slug, data, website }: { slug: string; data: BrandResp; w
         {!research?.length ? (
           <Empty title="No accounts researched">Pull recent posts from Instagram, TikTok, YouTube or Facebook to see what performs.</Empty>
         ) : (
-          <div className="divide-y divide-line-soft rounded-[var(--radius-panel)] border border-line-soft bg-surface">
+          <div className="divide-y divide-line-soft rounded-panel border border-line-soft bg-surface">
             {research.map((r) => (
               <Link key={r.key} to={`/research/${r.brand}/${r.key}`} className="flex items-center gap-4 px-5 py-3 hover:bg-hover">
                 <span className="w-24 text-caption text-ink-3">{PLATFORM_LABEL[r.platform]}</span>

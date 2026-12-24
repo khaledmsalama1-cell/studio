@@ -111,7 +111,7 @@ export default function Projects() {
 
 function ListView({ items, brands }: { items: ProjectSummary[]; brands: BrandSummary[] }) {
   return (
-    <div className="overflow-x-auto rounded-[var(--radius-panel)] border border-line-soft">
+    <div className="overflow-x-auto rounded-panel border border-line-soft">
       <table className="w-full min-w-[720px] text-left text-body">
         <thead className="border-b border-line-soft text-caption text-ink-2">
           <tr>

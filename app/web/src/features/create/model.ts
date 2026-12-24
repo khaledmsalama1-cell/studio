@@ -37,9 +37,9 @@ export const ENTRIES: Entry[] = [
 export const LOOK: Record<string, Entry["look"]> = { reel: "phone", promo: "phone", landscape: "screen", carousel: "stack", post: "flat", square: "flat", story: "story" };
 export const FORMAT_NAME: Record<string, string> = { reel: "Reels", promo: "Promos", landscape: "Video", carousel: "Carousels", post: "Posts", square: "Square", story: "Stories" };
 
-/** Placeholders shown in previews; the real values are filled from brand.json when the project is created */
-export const preview = (s: Scene, b: BrandSummary): Scene => {
-  const v: Record<string, string> = { brand: b.name, product: b.name, cta: b.ctas?.[0] || "Follow for more", topic: "your topic", audience: "you", handle: `@${b.slug}` };
+/** A template's scene with the brand's words in its placeholders, the way creating a project fills them */
+export const fillTemplate = (s: Scene, b: BrandSummary, topic = "your topic"): Scene => {
+  const v: Record<string, string> = { brand: b.name, product: b.name, cta: b.ctas?.[0] || "Follow for more", topic, audience: "you", handle: `@${b.slug}` };
   const f = (x: unknown): unknown => (typeof x === "string" ? x.replace(/\{\{(\w+)\}\}/g, (m, k) => v[k] ?? m) : Array.isArray(x) ? x.map(f) : x);
   return Object.fromEntries(Object.entries(s).map(([k, x]) => [k, f(x)])) as Scene;
 };
@@ -48,7 +48,7 @@ export const preview = (s: Scene, b: BrandSummary): Scene => {
 /** A registry template as a picker tile */
 export function toEntry(t: Template): Entry {
   const first = t.scenes?.[0] || { type: "hook", text: t.name };
-  return { id: `tpl-${t.id}`, preset: t.format || "reel", name: t.name, note: t.description.replace(/\.$/, ""), cats: [], keywords: "", look: LOOK[t.format || "reel"] || "phone", sample: (b) => preview(first as Scene, b), template: t.id };
+  return { id: `tpl-${t.id}`, preset: t.format || "reel", name: t.name, note: t.description.replace(/\.$/, ""), cats: [], keywords: "", look: LOOK[t.format || "reel"] || "phone", sample: (b) => fillTemplate(first as Scene, b), template: t.id };
 }
 
 /** Formats matching a search, or the ones in a category */

@@ -144,7 +144,7 @@ function Voices() {
         ) : isLoading ? (
           <p className="text-ink-3">Loading voices…</p>
         ) : mine.length ? (
-          <ul className="divide-y divide-line-soft rounded-[var(--radius-panel)] border border-line-soft bg-surface">{mine.map(row)}</ul>
+          <ul className="divide-y divide-line-soft rounded-panel border border-line-soft bg-surface">{mine.map(row)}</ul>
         ) : (
           <p className="text-body text-ink-2">No designed or cloned voices yet. Make one on elevenlabs.io (Voice Design or Voice Clone) or ask your agent to cast one with the Voice skill.</p>
         )}
@@ -152,12 +152,12 @@ function Voices() {
 
       {premade.length > 0 && (
         <VoiceGroup title="ElevenLabs defaults">
-          <ul className="divide-y divide-line-soft rounded-[var(--radius-panel)] border border-line-soft bg-surface">{premade.map(row)}</ul>
+          <ul className="divide-y divide-line-soft rounded-panel border border-line-soft bg-surface">{premade.map(row)}</ul>
         </VoiceGroup>
       )}
 
       <VoiceGroup title="Kokoro" note="Free voices that run on this computer. First sample takes a little longer">
-        <ul className="divide-y divide-line-soft rounded-[var(--radius-panel)] border border-line-soft bg-surface">{kokoro.map(row)}</ul>
+        <ul className="divide-y divide-line-soft rounded-panel border border-line-soft bg-surface">{kokoro.map(row)}</ul>
       </VoiceGroup>
 
       <VoiceGroup title="From other tools" note="Exports from Voice Studio or any other app">
@@ -281,7 +281,7 @@ function AudioList({ items, folders }: { items: Media[]; folders: string[] }) {
       ) : (
         <div>
           <MediaFilterBar {...filters} />
-          <ul className="divide-y divide-line-soft rounded-[var(--radius-panel)] border border-line-soft bg-surface">
+          <ul className="divide-y divide-line-soft rounded-panel border border-line-soft bg-surface">
             {list.map((m) => (
               <li key={m.id} className="flex items-center gap-4 px-5 py-3">
                 <PlayButton src={m.url} title={origin(m) || m.name} subtitle={`${SOURCE[m.source]} · ${m.name}`} />
@@ -321,7 +321,7 @@ function Folders({ folders }: { folders: string[] }) {
     }
   };
   return (
-    <section className="rounded-[var(--radius-panel)] border border-line-soft bg-surface p-5">
+    <section className="rounded-panel border border-line-soft bg-surface p-5">
       <h2 className="text-section">Folders from other tools</h2>
       <p className="mt-1 mb-4 max-w-[70ch] text-caption text-ink-2">
         Add the folder where Voice Studio, ElevenLabs downloads or any other app saves files. Its audio, video and images show up in the Library. Nothing is copied or changed.

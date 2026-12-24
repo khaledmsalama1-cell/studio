@@ -29,7 +29,7 @@ export function Toggle({ on, onChange, label, disabled }: { on: boolean; onChang
 
 /** A list of rows in one panel: icon, label, description, control on the right */
 export function Rows({ children }: { children: ReactNode }) {
-  return <div className="divide-y divide-line-soft overflow-hidden rounded-[var(--radius-panel)] border border-line-soft bg-surface">{children}</div>;
+  return <div className="divide-y divide-line-soft overflow-hidden rounded-panel border border-line-soft bg-surface">{children}</div>;
 }
 export function Row({ icon: Icon, label, desc, children }: { icon?: (p: { className?: string; strokeWidth?: number }) => ReactNode; label: ReactNode; desc?: ReactNode; children?: ReactNode }) {
   return (

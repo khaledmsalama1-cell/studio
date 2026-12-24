@@ -79,7 +79,7 @@ export default function ResearchDetail() {
       <ErrorNote error={runErr} />
 
       {/* Headline numbers: the few figures that set the bar for everything else */}
-      <dl className="mb-8 grid grid-cols-2 gap-px overflow-hidden rounded-[var(--radius-panel)] border border-line-soft bg-line-soft @xl:grid-cols-3 @3xl:grid-cols-6">
+      <dl className="mb-8 grid grid-cols-2 gap-px overflow-hidden rounded-panel border border-line-soft bg-line-soft @xl:grid-cols-3 @3xl:grid-cols-6">
         {[
           ["Followers", fmt(profile.followers)],
           ["Typical views", fmt(s.median_views)],
@@ -204,7 +204,7 @@ function Posts({ posts, medianViews }: { posts: Post[]; medianViews: number | nu
           <option value="comments">Most comments</option>
         </Select>
       </div>
-      <div className="overflow-x-auto rounded-[var(--radius-panel)] border border-line-soft bg-surface">
+      <div className="overflow-x-auto rounded-panel border border-line-soft bg-surface">
         <table className="w-full min-w-[820px] text-left text-caption">
           <thead className="border-b border-line-soft text-meta text-ink-2">
             <tr>
@@ -243,7 +243,7 @@ function Hooks({ hooks }: { hooks: NonNullable<RD["hooks"]> }) {
   return (
     <div className="space-y-4">
       {hooks.map((h) => (
-        <div key={h.url} className="grid gap-4 rounded-[var(--radius-panel)] border border-line-soft bg-surface p-4 @2xl:grid-cols-[auto_1fr]">
+        <div key={h.url} className="grid gap-4 rounded-panel border border-line-soft bg-surface p-4 @2xl:grid-cols-[auto_1fr]">
           <div className="flex gap-1.5">
             {h.frames.length ? (
               h.frames.map((f) => <img key={f} src={f} alt="" className="h-40 rounded-md object-cover" />)

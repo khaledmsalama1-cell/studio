@@ -30,7 +30,7 @@ export const router = createBrowserRouter([
           { path: "/brands", lazy: page(() => import("@/features/brands").then((m) => m.BrandsPage)) },
           { path: "/brands/:slug", lazy: page(() => import("@/features/brands").then((m) => m.BrandDetailPage)) },
           { path: "/projects", lazy: page(() => import("@/features/projects").then((m) => m.ProjectsPage)) },
-          { path: "/projects/:brand/:id", lazy: page(() => import("@/features/projects").then((m) => m.ProjectDetailPage)) },
+          { path: "/projects/:brand/:id", lazy: page(() => import("@/features/editor").then((m) => m.EditorPage)) },
           { path: "/plan", lazy: page(() => import("@/features/plan").then((m) => m.PlanPage)) },
           { path: "/library", lazy: page(() => import("@/features/library").then((m) => m.LibraryPage)) },
           { path: "/apps", lazy: page(() => import("@/features/apps").then((m) => m.AppsPage)) },

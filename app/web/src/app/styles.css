@@ -1,80 +1,93 @@
 @import "tailwindcss";
-@import "@fontsource-variable/instrument-sans/wdth.css";
+@import "@fontsource-variable/mona-sans/wdth.css";
 
 /* `dark:` follows the .dark class that lib/theme.ts puts on <html> (system, light or dark) */
 @custom-variant dark (&:where(.dark, .dark *));
 
 /*
-  Studio tokens. The app is one flat sheet beside an ink rail, so the only colour on screen is the work itself.
-  Cobalt marks actions. Yellow is the agent and anything live, and nothing else: it's the disc from the logo.
-  Every colour is a variable, so dark mode is one block below, not a second set of classes.
+  Studio tokens. Every colour, size and corner in the app comes from here; docs/design.md says what each is for.
+  Cobalt is the studio and its actions. Yellow is the agent, and nothing else. The four format colours say what
+  kind of thing something is (shared/ui/FormatMark). Everything else stays neutral, so the work is what stands out.
 */
 :root {
-  --surface: #ffffff; /* the sheet pages are laid out on */
-  --ground: #f3f4f5; /* wells: switch tracks, tiles, message bubbles */
+  --surface: #ffffff; /* pages and panels */
+  --ground: #f2f4fa; /* the sidebar, wells and tiles */
+  --desk: #e5e9f3; /* what a design lies on in the editor */
   --raised: #ffffff; /* fields, and anything floating */
-  --rail: #17181b;
-  --ink: #17191c;
-  --ink-2: #4b5158;
-  --ink-3: #666d75;
-  --line: rgb(23 25 28 / 0.18);
-  --line-soft: rgb(23 25 28 / 0.09);
-  --hover: rgb(23 25 28 / 0.045);
-  --inverse: #17191c;
+  --ink: #12141f;
+  --ink-2: #474c5e;
+  --ink-3: #636980;
+  --line: rgb(18 20 31 / 0.16);
+  --line-soft: rgb(18 20 31 / 0.09);
+  --hover: rgb(18 20 31 / 0.055);
+  --press: rgb(18 20 31 / 0.1);
+  --inverse: #12141f;
   --on-inverse: #ffffff;
   --cobalt: #2747e8;
   --cobalt-fill: #2747e8;
-  --cobalt-fill-hover: #1a35c4;
-  --cobalt-soft: #e8ecfe;
+  --cobalt-fill-hover: #1b37c9;
+  --cobalt-soft: #e6ebfe;
   --signal: #f5c518;
   --signal-line: #c99a00; /* yellow thin enough to be a line needs this on white */
-  --signal-soft: #fdf5d3;
+  --signal-soft: #fdf3c8;
+  --short: #e8432f; /* reels and promos */
+  --feed: #0a8a5b; /* posts, squares and carousels */
+  --story: #cf2f84;
+  --long: #0b7dad; /* landscape video */
   --danger: #be3329;
   --danger-soft: #fbe9e7;
-  --ok: #1f7a49;
-  --ok-soft: #e2f3e9;
-  --stage: #17181b;
-  --stage-ink: #d9dde2;
-  --float-shadow: 0 12px 32px rgb(0 0 0 / 0.1), 0 2px 4px rgb(0 0 0 / 0.05);
+  --ok: #167647;
+  --ok-soft: #def3e7;
+  --stage: #12141f;
+  --stage-ink: #d9dde8;
+  --float-shadow: 0 16px 40px rgb(18 20 31 / 0.14), 0 2px 6px rgb(18 20 31 / 0.06);
+  --lift-shadow: 0 10px 24px rgb(18 20 31 / 0.13), 0 1px 3px rgb(18 20 31 / 0.08);
   color-scheme: light;
 }
 
 .dark {
-  --surface: #17181a;
-  --ground: #202124;
-  --raised: #242528;
-  --rail: #0e0f10;
-  --ink: #ececed;
-  --ink-2: #a9abb0;
-  --ink-3: #8c8f95;
-  --line: rgb(236 236 237 / 0.17);
-  --line-soft: rgb(236 236 237 / 0.09);
-  --hover: rgb(236 236 237 / 0.06);
-  --inverse: #ececed;
-  --on-inverse: #17181a;
-  --cobalt: #93a5ff;
-  --cobalt-fill: #3b5bf5;
-  --cobalt-fill-hover: #4c69f8;
-  --cobalt-soft: rgb(147 165 255 / 0.14);
+  --surface: #161822;
+  --ground: #1e212d;
+  --desk: #0d0f16;
+  --raised: #252938;
+  --ink: #eceef6;
+  --ink-2: #aeb3c5;
+  --ink-3: #8f95a9;
+  --line: rgb(236 238 246 / 0.18);
+  --line-soft: rgb(236 238 246 / 0.1);
+  --hover: rgb(236 238 246 / 0.07);
+  --press: rgb(236 238 246 / 0.13);
+  --inverse: #eceef6;
+  --on-inverse: #161822;
+  --cobalt: #97a9ff;
+  --cobalt-fill: #3555f0;
+  --cobalt-fill-hover: #4865f5;
+  --cobalt-soft: rgb(151 169 255 / 0.16);
   --signal: #f5c518;
   --signal-line: #f5c518;
-  --signal-soft: rgb(245 197 24 / 0.14);
-  --danger: #f17575;
-  --danger-soft: rgb(229 72 77 / 0.16);
+  --signal-soft: rgb(245 197 24 / 0.16);
+  --short: #ff6b57;
+  --feed: #2fbb85;
+  --story: #f065ab;
+  --long: #3eb1e3;
+  --danger: #f58078;
+  --danger-soft: rgb(229 72 77 / 0.18);
   --ok: #4cc38a;
-  --ok-soft: rgb(76 195 138 / 0.14);
-  --stage: #0b0c0d;
-  --stage-ink: #d9dde2;
-  --float-shadow: 0 12px 32px rgb(0 0 0 / 0.45);
+  --ok-soft: rgb(76 195 138 / 0.16);
+  --stage: #0b0c12;
+  --stage-ink: #d9dde8;
+  --float-shadow: 0 16px 40px rgb(0 0 0 / 0.5), 0 0 0 1px rgb(236 238 246 / 0.07);
+  --lift-shadow: 0 10px 24px rgb(0 0 0 / 0.45);
   color-scheme: dark;
 }
 
 @theme inline {
-  --color-ground: var(--ground);
   --color-surface: var(--surface);
+  --color-ground: var(--ground);
+  --color-desk: var(--desk);
   --color-raised: var(--raised);
-  --color-rail: var(--rail);
   --color-hover: var(--hover);
+  --color-press: var(--press);
   --color-ink: var(--ink);
   --color-ink-2: var(--ink-2);
   --color-ink-3: var(--ink-3);
@@ -89,6 +102,10 @@
   --color-signal: var(--signal);
   --color-signal-line: var(--signal-line);
   --color-signal-soft: var(--signal-soft);
+  --color-short: var(--short);
+  --color-feed: var(--feed);
+  --color-story: var(--story);
+  --color-long: var(--long);
   --color-danger: var(--danger);
   --color-danger-soft: var(--danger-soft);
   --color-ok: var(--ok);
@@ -96,27 +113,31 @@
   --color-stage: var(--stage);
   --color-stage-ink: var(--stage-ink);
   --shadow-float: var(--float-shadow);
+  --shadow-lift: var(--lift-shadow);
 }
 
 @theme {
-  --font-sans: "Instrument Sans Variable", system-ui, sans-serif;
-  --radius-panel: 12px;
+  --font-sans: "Mona Sans Variable", system-ui, sans-serif;
+  /* Corners by role: lg is something you press, xl a tile, panel a panel or dialog. Pictures of work stay sharper */
+  --radius-lg: 10px;
+  --radius-xl: 14px;
+  --radius-panel: 18px;
   /* One type scale for the whole app */
   --text-meta: 12px;
   --text-meta--line-height: 16px;
   --text-caption: 13px;
-  --text-caption--line-height: 20px;
+  --text-caption--line-height: 19px;
   --text-body: 14px;
-  --text-body--line-height: 20px;
-  --text-ui: 15px;
-  --text-ui--line-height: 22px;
-  --text-section: 19px;
-  --text-section--line-height: 26px;
-  --text-title: 34px;
+  --text-body--line-height: 21px;
+  --text-ui: 16px;
+  --text-ui--line-height: 24px;
+  --text-section: 21px;
+  --text-section--line-height: 27px;
+  --text-title: 32px;
   --text-title--line-height: 1.1;
-  --text-display: 48px;
-  --text-display--line-height: 1.02;
-  --ease-out-studio: cubic-bezier(0.22, 1, 0.36, 1);
+  --text-display: 46px;
+  --text-display--line-height: 1.05;
+  --ease-out-studio: cubic-bezier(0.23, 1, 0.32, 1);
 }
 
 /* Base styles live in the base layer so utility classes can always override them */
@@ -130,17 +151,17 @@
     background: var(--surface);
     color: var(--ink);
     font-family: var(--font-sans);
-    font-size: 15px;
+    font-size: 14px;
     line-height: 1.5;
     -webkit-font-smoothing: antialiased;
   }
-  /* One family: headings are the same letters set narrower and heavier, like a poster */
+  /* One family: headings are the same letters set wider and heavier, as solid as the blocks in the logo */
   h1,
   h2,
   h3 {
-    font-weight: 600;
-    font-stretch: 84%;
-    letter-spacing: -0.008em;
+    font-weight: 700;
+    font-stretch: 112%;
+    letter-spacing: -0.022em;
     line-height: 1.15;
     text-wrap: balance;
   }
@@ -150,7 +171,7 @@
   /* Scrollbars and dropdown arrows from the palette, so Windows and Mac look the same */
   * {
     scrollbar-width: thin;
-    scrollbar-color: color-mix(in oklab, var(--ink-3) 50%, transparent) transparent;
+    scrollbar-color: color-mix(in oklab, var(--ink-3) 45%, transparent) transparent;
   }
   select {
     appearance: none;
@@ -161,6 +182,16 @@
     outline: 2px solid var(--cobalt);
     outline-offset: 2px;
     border-radius: 6px;
+  }
+  /* On cobalt, a cobalt ring can't be seen */
+  .on-cobalt :focus-visible {
+    outline-color: #fff;
+  }
+  button,
+  a,
+  label {
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
   }
   ::selection {
     background: var(--signal-soft);
@@ -181,8 +212,27 @@
 
 /* Headline lettering for anything that isn't a heading: names, big figures */
 @utility font-display {
-  font-weight: 600;
-  font-stretch: 84%;
+  font-weight: 700;
+  font-stretch: 112%;
+  letter-spacing: -0.022em;
+}
+
+/* A picture of a piece of work that opens it: it comes off the table a little under the pointer */
+@utility lifts {
+  transition: transform 180ms var(--ease-out-studio), box-shadow 180ms var(--ease-out-studio);
+  @media (hover: hover) {
+    .group:hover & {
+      transform: translateY(-3px);
+      box-shadow: var(--lift-shadow);
+    }
+  }
+}
+
+/* Where something will be, while it loads */
+@utility bone {
+  background: var(--hover);
+  border-radius: var(--radius-lg);
+  animation: tally 1.6s ease-in-out infinite;
 }
 
 /* Overlays are the only things that animate in. They leave at once, so nothing waits on them */
@@ -260,3 +310,47 @@ dialog[open]::backdrop,
 .prose-studio th { font-weight: 500; color: var(--ink-2); }
 .prose-studio td { font-variant-numeric: tabular-nums; }
 .prose-studio blockquote { border-left: 2px solid var(--line); padding-left: 12px; color: var(--ink-2); }
+
+/* A toast comes up from the edge it lives on */
+.toast {
+  transition: opacity 220ms var(--ease-out-studio), transform 220ms var(--ease-out-studio);
+  @starting-style {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+
+/* Words on the canvas, typed in place. The scene is drawn scaled, so --px keeps the outline one real pixel */
+.scene-text {
+  display: inline-block;
+  min-width: 0.6em;
+  max-width: 100%;
+  cursor: text;
+  border-radius: calc(var(--px) * 3);
+  outline: calc(var(--px) * 2) solid transparent;
+  outline-offset: calc(var(--px) * 5);
+  transition: outline-color 120ms;
+}
+.scene-text:hover {
+  outline-color: rgb(80 110 255 / 0.55);
+}
+.scene-text:focus {
+  outline-color: #4865f5;
+}
+.scene-text:empty::before {
+  content: attr(data-hint);
+  opacity: 0.4;
+}
+/* While it plays, a scene's parts come in one after another, close to how the export animates them */
+@keyframes scene-in {
+  from {
+    opacity: 0;
+    transform: translateY(60px);
+  }
+}
+.playing .scene-in > * {
+  animation: scene-in 600ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+.playing .scene-in > :nth-child(2) { animation-delay: 80ms; }
+.playing .scene-in > :nth-child(3) { animation-delay: 160ms; }
+.playing .scene-in > :nth-child(n + 4) { animation-delay: 240ms; }

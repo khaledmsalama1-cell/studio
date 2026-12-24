@@ -33,7 +33,7 @@ export default function Research() {
           Start with your own account and two or three competitors on the platform that matters most.
         </Empty>
       ) : (
-        <div className="overflow-x-auto rounded-[var(--radius-panel)] border border-line-soft bg-surface">
+        <div className="overflow-x-auto rounded-panel border border-line-soft bg-surface">
           <table className="w-full min-w-[720px] text-left text-body">
             <thead className="border-b border-line-soft text-caption text-ink-2">
               <tr>
