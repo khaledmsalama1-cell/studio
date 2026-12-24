@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useSearchParams } from "react-router";
 import { ExternalLink } from "lucide-react";
 import { askAgent, useWho } from "@/features/agents/api";
-import { useStudioBrand } from "@/features/brands";
+import { FirstBrand, useStudioBrand } from "@/features/brands";
 import { ContactSheet, SheetBones } from "@/features/projects";
 import { useRun } from "@/shared/hooks/useRun";
 import { FormatMark } from "@/shared/ui/FormatMark";
@@ -16,7 +16,7 @@ import { useCreate } from "./useCreate";
 
 /** Every template, already in your colours and type */
 export default function Templates() {
-  const { brand } = useStudioBrand();
+  const { brand, brands } = useStudioBrand();
   const { data, isLoading } = useTemplates();
   const creating = useCreate();
   const [look, setLook] = useState<Template | null>(null);
@@ -34,6 +34,8 @@ export default function Templates() {
   const list = findTemplates(all, { format, topic, q });
   const starters = all.filter((t) => t.kind === "external");
 
+  // Templates are drawn in a brand's colours, so there's nothing to show before there is one
+  if (brands && !brand) return <FirstBrand />;
   return (
     <>
       <PageHeader title="Templates" subtitle={brand && `Drawn in ${brand.name}'s colours and type. Pick one and change the words`} />

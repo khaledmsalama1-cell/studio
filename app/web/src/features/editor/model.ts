@@ -116,6 +116,14 @@ export const FETCHED = new Set(["instagram", "tiktok", "youtube", "facebook"]);
 export const splitWhen = (when?: string | null) => ({ date: when?.slice(0, 10) || "", time: when?.slice(11, 16) || "" });
 export const joinWhen = (date: string, time: string) => (date && time ? `${date}T${time}` : date);
 
+/** How far an export is, from the last thing its script printed */
+export function exportStage(line = "") {
+  const percent = line.match(/(\d{1,3})(?:\.\d+)?\s?%/)?.[1];
+  return percent ? `Making the files, ${percent}%` : /check/i.test(line) ? "Checking every scene" : "Getting it ready";
+}
+/** What an export's check found, in its own words: "Two text blocks overlap and may render unreadable." */
+export const exportProblems = (log: string[]) => [...new Set(log.map((l) => l.match(/^\s*✗ .* — (.+)$/)?.[1]).filter(Boolean) as string[])];
+
 /** The main render (not one of the extra sizes) */
 export const mainVideo = <O extends { kind: string; name: string }>(outputs: O[]) => outputs.find((o) => o.kind === "video" && !/-(1x1|4x5|16x9)\.mp4$/.test(o.name));
 

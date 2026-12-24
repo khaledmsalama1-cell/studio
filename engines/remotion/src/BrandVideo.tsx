@@ -76,7 +76,7 @@ function SceneView({ scene, props, withCaptions }: { scene: Scene; props: Props;
   const H = landscape ? 104 : 96;
   const center = scene.type === "cta" || scene.type === "quote";
   // Same safe area as the HyperFrames template (TikTok / Reels / Shorts on 1080x1920)
-  const pad = landscape ? "120px 140px 220px" : `300px 200px ${withCaptions ? height - (props.content.captions?.top ?? 1000) + 20 : 680}px 120px`;
+  const pad = landscape ? "120px 140px 220px" : `300px 200px ${withCaptions ? height - (props.content.captions?.top ?? 1000) + (scene.type === "media" ? 40 : 20) : 680}px 120px`;
   const logo = props.project.logos?.mark ?? props.project.logos?.primary;
   let i = 0;
 
@@ -89,7 +89,7 @@ function SceneView({ scene, props, withCaptions }: { scene: Scene; props: Props;
           <Img src={staticFile(scene.src)} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
         )
       )}
-      {scene.type === "media" && <AbsoluteFill style={{ background: "linear-gradient(to top, rgba(0,0,0,.72), rgba(0,0,0,0) 55%)" }} />}
+      {scene.type === "media" && <AbsoluteFill style={{ background: withCaptions ? "linear-gradient(to top, rgba(0,0,0,.72), rgba(0,0,0,.55) 62%, rgba(0,0,0,0) 90%)" : "linear-gradient(to top, rgba(0,0,0,.72), rgba(0,0,0,0) 55%)" }} />}
       <AbsoluteFill
         style={{
           padding: pad,
@@ -207,7 +207,7 @@ export const BrandVideo: React.FC<Props> = (props) => {
     <AbsoluteFill style={{ background: props.project.brand.colors.background }}>
       {props.content.scenes.map((s, i) => (
         <Sequence key={i} from={Math.round(starts[i] * fps)} durationInFrames={Math.max(1, Math.round(durs[i] * fps))}>
-          <SceneView scene={s} props={props} withCaptions={capsOn && s.type !== "media"} />
+          <SceneView scene={s} props={props} withCaptions={capsOn} />
         </Sequence>
       ))}
       {capsOn && <Captions props={props} />}

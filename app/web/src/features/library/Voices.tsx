@@ -101,7 +101,7 @@ export function Voices() {
       {!data && <div className="grid gap-x-6 gap-y-2 @3xl:grid-cols-2">{[1, 2, 3, 4, 5, 6].map((i) => <div key={i} className="bone h-14 !rounded-xl" />)}</div>}
       {group("Free voices", findVoices(data?.kokoro || [], q), "They run on this computer. The first one takes a little longer")}
       {data && q && !own.length && !findVoices(data.kokoro, q).length && <p className="text-body text-ink-2">No voice matches “{q}”</p>}
-      <p className="max-w-[70ch] text-caption text-ink-3">Recorded it yourself, or in another tool? Open the design and add the recording under Audio. The captions follow it</p>
+      <p className="max-w-[70ch] text-caption text-ink-3">Recorded it yourself, or in another tool? Open the design and add the recording under Sound. The captions follow it</p>
     </div>
   );
 }

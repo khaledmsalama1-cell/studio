@@ -1,7 +1,8 @@
 // The editor's rules: scenes, coloured words, undo, captions and time. Run: npm test
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { captionAt, captionSections, changeSceneType, duplicateScene, findPreviewUrl, insertScene, joinSections, layoutSample, mainVideo, moveScene, NO_HISTORY, record, removeScene, sceneAt, setWords, speakingSeconds, stepBack, stepForward, toggleAccent, totalWords, withMedia, wordsIn } from "../web/src/features/editor/model.ts";
+import { captionAt, captionSections, changeSceneType, duplicateScene, exportProblems, exportStage, findPreviewUrl, insertScene, joinSections, layoutSample, mainVideo, moveScene, NO_HISTORY, record, removeScene, sceneAt, setWords, speakingSeconds, stepBack, stepForward, toggleAccent, totalWords, withMedia, wordsIn } from "../web/src/features/editor/model.ts";
+import { sceneLayout } from "../../scripts/lib/layout.mjs";
 import { captionChunks, sceneTimes } from "../../scripts/lib/timeline.mjs";
 
 const two = [{ type: "hook", text: "a", say: "one two" }, { type: "cta", text: "b", say: "three" }];
@@ -90,4 +91,23 @@ test("outputs: the main render and the preview's address", () => {
   assert.equal(mainVideo([{ kind: "video", name: "x-1x1.mp4" }, { kind: "video", name: "x.mp4" }]).name, "x.mp4");
   assert.equal(findPreviewUrl(["starting", "Studio at http://localhost:3002/preview ready"]), "http://localhost:3002/preview");
   assert.equal(findPreviewUrl(["nothing yet"]), undefined);
+});
+
+test("export: a stopped export is explained by what its check found, once each", () => {
+  const log = ["Layout", '  ✗ t=0.1s content_overlap div "The h" — Two text blocks overlap and may render unreadable.', '  ✗ t=1.9s content_overlap h2 "here" — Two text blocks overlap and may render unreadable.', "  ⚠ t=0.7s outside_safe_zone — a warning"];
+  assert.deepEqual(exportProblems(log), ["Two text blocks overlap and may render unreadable."]);
+  assert.deepEqual(exportProblems(["ffmpeg isn't installed"]), []);
+  assert.deepEqual(["[hyperframes] check: samples 3/9", "Capturing 45%", ""].map(exportStage), ["Checking every scene", "Making the files, 45%", "Getting it ready"]);
+});
+
+test("layout: other sizes are laid out at 1080 and scaled, and captions stay on the canvas", () => {
+  const reel = sceneLayout({ width: 1080, height: 1920 });
+  assert.deepEqual([reel.scale, reel.pad, reel.cap.top], [1, [300, 200, 680, 120], 1000]);
+  assert.equal(sceneLayout({ width: 1920, height: 1080 }).cap.top, 800);
+  assert.equal(sceneLayout({ width: 1080, height: 1920, captionTop: 700 }).cap.top, 700);
+  const thumbnail = sceneLayout({ width: 1280, height: 720, isStatic: true });
+  assert.deepEqual([thumbnail.w, thumbnail.h].map(Math.round), [1920, 1080]);
+  assert.ok(thumbnail.pad[0] > 110 + 64); // words start under the brand's name
+  const square = sceneLayout({ width: 1080, height: 1080 });
+  assert.ok(square.cap.top + 2 * square.cap.size < square.h);
 });

@@ -6,6 +6,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { execFileSync } from "node:child_process";
 import { parseArgs, die, ok, readJSON, writeJSON } from "./lib/util.mjs";
+import { sceneLayout } from "./lib/layout.mjs";
 import { captionChunks, sceneTimes } from "./lib/timeline.mjs";
 
 const args = parseArgs();
@@ -64,8 +65,10 @@ function sceneInner(s, i) {
     case "quote":
       return `${bug}<div class="quote-mark in">“</div><h2 class="headline in" style="--headline-size:84px">${rich(s.text)}</h2>${s.author ? `<p class="author in">— ${esc(s.author)}</p>` : ""}${page}`;
     case "media": {
+      // The words stand above the captions, on a shade that reaches them. Inline, so projects made before this get it too
+      const up = capsOn ? [' style="padding-bottom: calc(var(--h) - var(--cap-top, 1000px) + 40px)"', ' style="background: linear-gradient(to top, rgba(0, 0, 0, 0.72), rgba(0, 0, 0, 0.55) 62%, rgba(0, 0, 0, 0) 90%)"'] : ["", ""];
       const img = s.src && !/\.(mp4|mov|webm)$/i.test(s.src) ? `<img class="media-fill kb" src="${esc(s.src)}" alt="" />` : "";
-      return `${img}<div class="media-shade"></div>${bug}<div class="media-text">${s.text ? `<h2 class="headline in" style="--headline-size:96px">${rich(s.text)}</h2>` : ""}${sub}</div>${page}`;
+      return `${img}<div class="media-shade"${up[1]}></div>${bug}<div class="media-text"${up[0]}>${s.text ? `<h2 class="headline in" style="--headline-size:96px">${rich(s.text)}</h2>` : ""}${sub}</div>${page}`;
     }
     case "cta":
       return `${logo ? `<img class="logo in" src="assets/brand/${logo}" alt="" />` : ""}<h2 class="headline in">${rich(s.text)}</h2>${sub}${s.button ? `<div class="button in">${esc(s.button)}</div>` : ""}${project.brand?.handle ? `<div class="handle in">${esc(project.brand.handle)}</div>` : ""}${page}`;
@@ -146,16 +149,12 @@ if (!isStatic) {
   });
 }
 
-// Per-shape spacing: vertical video keeps clear of platform UI, landscape and static posts don't need to
-function layoutVars() {
-  const v =
-    W > H
-      ? { "pad-top": 120, "pad-right": 140, "pad-bottom": 220, "pad-left": 140, "cap-top": 800, "cap-left": 200, "cap-right": 200, "cap-size": 64, "headline-size": 104 }
-      : isStatic
-        ? { "pad-top": 200, "pad-right": 110, "pad-bottom": 160, "pad-left": 110, "headline-size": 104 }
-        : {};
-  if (content.captions?.top) v["cap-top"] = content.captions.top;
-  return Object.entries(v).map(([k, n]) => `--${k}:${n}px;`).join("");
+// The canvas and the spacing on it. Sizes whose short side isn't 1080 are laid out at 1080 and scaled
+function sizeCSS() {
+  const { scale, w, h, pad, cap, headline } = sceneLayout({ width: W, height: H, isStatic, captionTop: content.captions?.top });
+  const vars = { w: W, h: H, "pad-top": pad[0], "pad-right": pad[1], "pad-bottom": pad[2], "pad-left": pad[3], "cap-top": cap.top, "cap-left": cap.left, "cap-right": cap.right, "cap-size": cap.size, "headline-size": headline };
+  const css = (o) => Object.entries(o).map(([k, n]) => `--${k}:${r2(n)}px;`).join("");
+  return `:root{${css(vars)}}${scale === 1 ? "" : `.scene,.cap{zoom:${scale};${css({ w, h })}}`}`;
 }
 
 // ---------- write ----------
@@ -183,7 +182,7 @@ html = html
   .replace(/(id="root"[\s\S]*?data-width=")[^"]*(")/, `$1${W}$2`)
   .replace(/(id="root"[\s\S]*?data-height=")[^"]*(")/, `$1${H}$2`)
   .replace(/\s*<style id="size">[\s\S]*?<\/style>\s*/, "\n  ")
-  .replace("</head>", `  <style id="size">:root{--w:${W}px;--h:${H}px;${layoutVars()}}</style>\n  </head>`);
+  .replace("</head>", `  <style id="size">${sizeCSS()}</style>\n  </head>`);
 fs.writeFileSync(htmlPath, html);
 
 writeJSON(path.join(dir, "timing.json"), {

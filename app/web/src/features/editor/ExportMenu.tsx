@@ -1,12 +1,15 @@
 import { useEffect, useRef, useState } from "react";
 import { ChevronRight, Download, Share } from "lucide-react";
+import { useQuery } from "@tanstack/react-query";
 import { useShell } from "@/app/Layout";
+import { Disc } from "@/features/agents";
+import { getJob } from "@/features/jobs/api";
 import { bytes, count } from "@/shared/format";
 import { Popover } from "@/shared/ui/Popover";
 import { Button, ErrorNote, buttonClass, cx } from "@/shared/ui/ui";
 import { useSettings } from "@/features/settings/api";
 import { Checklist } from "./Checklist";
-import { mainVideo } from "./model";
+import { exportProblems, exportStage, mainVideo } from "./model";
 import { useEditor } from "./workspace";
 
 const SIZES = [
@@ -19,7 +22,7 @@ const SIZES = [
 export function ExportMenu() {
   const ed = useEditor();
   const { data, isStatic } = ed;
-  const { jobs, say } = useShell();
+  const { jobs, say, openLog } = useShell();
   const { data: settings } = useSettings({ staleTime: 60_000 });
   const [sizes, setSizes] = useState<string[] | null>(null);
   const chosen = sizes ?? settings?.studio.variants ?? [];
@@ -27,6 +30,11 @@ export function ExportMenu() {
   const fixes = data.checks.filter((c) => c.level === "fix" && c.step !== "render" && !c.tab);
   const stale = data.checks.some((c) => c.step === "render");
   const files = data.outputs.filter((o) => o.kind !== "file");
+  // The last try, if it's the last thing that happened
+  const last = jobs.find((j) => j.kind === "render" && j.meta.brand === ed.brand && j.meta.project === ed.id);
+  const stopped = last?.status === "failed" ? last : undefined;
+  const { data: log } = useQuery({ queryKey: ["job", stopped?.id], queryFn: () => getJob(stopped!.id), enabled: !!stopped });
+  const why = exportProblems(log?.log || []);
 
   // Exports take a minute, so say when it's there, wherever you got to meanwhile
   const was = useRef<string | null>(null);
@@ -55,6 +63,22 @@ export function ExportMenu() {
           <Checklist only={(c) => fixes.includes(c)} />
         </div>
       )}
+      {stopped && (
+        <div role="alert" className="mb-5 rounded-xl bg-danger-soft p-4 text-body">
+          <p className="font-semibold">The last export stopped</p>
+          {why.length ? <ul className="mt-1 text-ink-2">{why.map((w) => <li key={w}>{w}</li>)}</ul> : <p className="mt-1 break-words text-ink-2">{stopped.lastLine}</p>}
+          <div className="mt-3 flex flex-wrap gap-2">
+            {why.length ? (
+              <>
+                <Button size="sm" icon={<Disc className="size-3.5" />} onClick={() => ed.ask(`The export stopped: ${why.join(" ")} Fix it without changing my words`)}>Ask {ed.who} to fix it</Button>
+                <span data-keep><Button size="sm" variant="ghost" onClick={() => ed.action("render", { variants: isStatic ? [] : chosen, force: true })}>Export anyway</Button></span>
+              </>
+            ) : (
+              <Button size="sm" onClick={() => openLog(stopped.id)}>See what happened</Button>
+            )}
+          </div>
+        </div>
+      )}
       <div data-keep>
         {!isStatic && (
           <fieldset className="mb-4">
@@ -73,7 +97,7 @@ export function ExportMenu() {
         <Button variant="primary" className="w-full" busy={!!busy} onClick={() => ed.action("render", { variants: isStatic ? [] : chosen })}>
           {busy ? "Exporting" : isStatic ? `Export ${count(ed.scenes.length, "image")}` : files.length ? "Export again" : "Export the video"}
         </Button>
-        <p className="mt-2 min-h-4 truncate text-meta text-ink-3">{busy ? busy.lastLine : isStatic ? "PNG, ready to upload" : "MP4. Takes about a minute"}</p>
+        <p className="mt-2 min-h-4 truncate text-meta text-ink-3">{busy ? exportStage(busy.lastLine) : isStatic ? "PNG, ready to upload" : "MP4. Takes about a minute"}</p>
         <ErrorNote error={ed.runError} />
       </div>
       {files.length > 0 && (

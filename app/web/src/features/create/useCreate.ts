@@ -41,7 +41,7 @@ export function useCreate() {
     const video = !STATIC.has(format);
     setMaking(template?.id || (size ? "custom" : format));
     try {
-      const p = await createProject({ brand, format, name: label, engine: video ? engine : undefined, publishAt, width: size?.w, height: size?.h, template: template?.id, topic });
+      const p = await createProject({ brand, format, name: label, engine: !video ? undefined : size ? "hyperframes" : engine, publishAt, width: size?.w, height: size?.h, template: template?.id, topic });
       for (const key of ["projects", "brands"]) qc.invalidateQueries({ queryKey: [key] });
       nav(`/projects/${p.brand}/${p.id}`);
       if (topic?.trim())

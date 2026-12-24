@@ -249,8 +249,7 @@ export const snapshotTimes = (timing, at) => (at?.length ? at : timing.scenes.ma
 export function runStep(brand, id, step, body = {}) {
   const dir = projectDir(brand, id);
   const meta = { brand, project: id };
-  const name = id.replace(/^\d{4}-\d{2}-\d{2}-/, "");
-  const run = (kind, title, args, cmd = node, cwd = ROOT) => startJob({ kind, title: `${title} · ${name}`, cmd, args, cwd, meta });
+  const run = (kind, title, args, cmd = node, cwd = ROOT) => startJob({ kind, title: `${title} · ${projectName(id)}`, cmd, args, cwd, meta });
   if (step === "voice") {
     const args = [script("voiceover.mjs"), dir];
     if (body.audio) args.push("--audio", path.join(dir, body.audio));
@@ -269,7 +268,7 @@ export function runStep(brand, id, step, body = {}) {
     const v = (body.variants || []).filter((x) => /^(1x1|4x5|16x9|9x16)$/.test(x));
     if (v.length) args.push("--variants", v.join(","));
     if (body.force) args.push("--force");
-    return run("render", "Render", args);
+    return run("render", "Export", args);
   }
   if (step === "snapshot") {
     const timing = readJSON(path.join(dir, "timing.json"));

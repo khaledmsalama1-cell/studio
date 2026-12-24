@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { sceneLayout } from "@studio/layout.mjs";
 import type { Colors, Fonts, Scene } from "@/shared/api/types";
 
 // Loads a brand's Google Fonts once per family so previews show the real typefaces.
@@ -108,11 +109,9 @@ export function SceneFrame({
   const bg = { primary: c.primary, secondary: c.secondary, accent: c.accent, bg: c.background }[bgKey];
   const fg = bgKey === "primary" ? c.secondary : c.ink;
   const accent = bgKey === "accent" ? c.primary : c.accent;
-  const landscape = width > height;
-  const capTop = captionTop ?? (landscape ? 800 : 1000);
-  const withCaptions = !!captions && t !== "media";
-  const [pt, pr, pb, pl] = landscape ? [120, 140, 220, 140] : isStatic ? [200, 110, 160, 110] : [300, 200, 680, 120];
-  const headline = landscape || isStatic ? 104 : 96;
+  const { scale, w, h, pad, cap, headline } = sceneLayout({ width, height, isStatic, captionTop });
+  const [pt, pr, pb, pl] = pad;
+  const withCaptions = !!captions;
   const display = { fontFamily: `"${fonts?.display?.family || "Inter"}", system-ui, sans-serif`, fontWeight: fonts?.display?.weight || 800, letterSpacing: "-0.035em", lineHeight: 1.02 } as const;
   const center = t === "cta" || t === "quote" || scene.align === "center";
   const showBug = isStatic && t !== "cta";
@@ -121,20 +120,20 @@ export function SceneFrame({
   const say = !captions || caption === null ? null : caption || { words: (scene.say || "").split(/\s+/).filter(Boolean).slice(0, 3), on: 1 };
 
   return (
-    <div style={{ width, height, position: "relative", overflow: "hidden", background: t === "media" ? "#3a3f4d" : bg, color: t === "media" ? "#fff" : fg, fontFamily: `"${fonts?.body?.family || "Inter"}", system-ui, sans-serif` }}>
+    <div style={{ width: w, height: h, zoom: scale, position: "relative", overflow: "hidden", background: t === "media" ? "#3a3f4d" : bg, color: t === "media" ? "#fff" : fg, fontFamily: `"${fonts?.body?.family || "Inter"}", system-ui, sans-serif` }}>
       {t === "media" && mediaUrl && (isVideo ? <video src={`${mediaUrl}#t=${scene.trim || 0}`} muted playsInline style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover" }} /> : <img src={mediaUrl} alt="" draggable={false} style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover" }} />)}
       {t === "media" && !mediaUrl && scene.src && <div style={{ position: "absolute", inset: 0, display: "grid", placeItems: "center", color: "#888", fontSize: 54 }}>{scene.src.split("/").pop()}</div>}
       {/* A place for a picture nobody has chosen yet */}
       {t === "media" && !scene.src && (
-        <svg viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="1" strokeLinecap="round" strokeLinejoin="round" style={{ position: "absolute", left: "50%", top: "42%", width: Math.min(width, height) * 0.3, opacity: 0.4, transform: "translate(-50%, -50%)", pointerEvents: "none" }}>
+        <svg viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="1" strokeLinecap="round" strokeLinejoin="round" style={{ position: "absolute", left: "50%", top: "42%", width: 324, opacity: 0.4, transform: "translate(-50%, -50%)", pointerEvents: "none" }}>
           <rect x="3" y="4" width="18" height="16" rx="2.5" />
           <circle cx="8.5" cy="9.5" r="1.75" />
           <path d="m4 18 5-5 3.5 3.5L15.5 13 20 17.5" />
         </svg>
       )}
-      {t === "media" && <div style={{ position: "absolute", inset: 0, pointerEvents: "none", background: "linear-gradient(to top, rgba(0,0,0,.72), rgba(0,0,0,0) 55%)" }} />}
+      {t === "media" && <div style={{ position: "absolute", inset: 0, pointerEvents: "none", background: withCaptions ? "linear-gradient(to top, rgba(0,0,0,.72), rgba(0,0,0,.55) 62%, rgba(0,0,0,0) 90%)" : "linear-gradient(to top, rgba(0,0,0,.72), rgba(0,0,0,0) 55%)" }} />}
       {showBug && (
-        <div style={{ position: "absolute", top: 110, left: 110, display: "flex", alignItems: "center", gap: 20, ...display, fontSize: 34, letterSpacing: 0 }}>
+        <div style={{ position: "absolute", top: 110, left: pl, display: "flex", alignItems: "center", gap: 20, ...display, fontSize: 34, letterSpacing: 0 }}>
           {logo && <img src={logo} alt="" draggable={false} style={{ width: 64, height: 64, objectFit: "contain" }} />}
           <span>{brandName}</span>
         </div>
@@ -144,7 +143,7 @@ export function SceneFrame({
         style={{
           position: "absolute",
           inset: 0,
-          padding: `${pt}px ${pr}px ${withCaptions ? height - capTop + 20 : pb}px ${pl}px`,
+          padding: `${pt}px ${pr}px ${withCaptions ? h - cap.top + (t === "media" ? 40 : 20) : pb}px ${pl}px`,
           display: "flex",
           flexDirection: "column",
           justifyContent: t === "media" ? "flex-end" : withCaptions ? "flex-start" : "center",
@@ -175,7 +174,7 @@ export function SceneFrame({
         {t === "cta" && handle && <div style={{ fontSize: 44, opacity: 0.8 }}>{handle}</div>}
       </div>
       {say && t !== "cta" && (
-        <div style={{ position: "absolute", top: capTop, left: landscape ? 200 : 120, right: landscape ? 200 : 300, display: "flex", flexWrap: "wrap", justifyContent: "center", gap: "0 22px", ...display, fontSize: landscape ? 64 : 80, lineHeight: 1.1, letterSpacing: 0, color: "#fff", WebkitTextStroke: "8px #000", paintOrder: "stroke fill", pointerEvents: "none" }}>
+        <div style={{ position: "absolute", top: cap.top, left: cap.left, right: cap.right, display: "flex", flexWrap: "wrap", justifyContent: "center", gap: "0 22px", ...display, fontSize: cap.size, lineHeight: 1.1, letterSpacing: 0, color: "#fff", WebkitTextStroke: "8px #000", paintOrder: "stroke fill", pointerEvents: "none" }}>
           {say.words.map((w, i) => (
             <span key={i} style={{ color: i === say.on ? c.accent : "#fff" }}>
               {w}
@@ -183,7 +182,7 @@ export function SceneFrame({
           ))}
         </div>
       )}
-      {isStatic && total > 1 && <div style={{ position: "absolute", bottom: 72, right: 110, fontSize: 34, opacity: 0.6 }}>{index + 1}/{total}</div>}
+      {isStatic && total > 1 && <div style={{ position: "absolute", bottom: 72, right: pr, fontSize: 34, opacity: 0.6 }}>{index + 1}/{total}</div>}
     </div>
   );
 }
