@@ -1,20 +1,21 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useParams } from "react-router";
 import { useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, ArrowRight, Check, Copy, Download, ExternalLink, Film, Hammer, Mic, Plus, Save, ScanEye, Sparkles, Trash2, Upload } from "lucide-react";
+import { ArrowLeft, ArrowRight, Check, Copy, Download, ExternalLink, Film, Hammer, Mic, Plus, ScanEye, Trash2, Upload } from "lucide-react";
 import type { JobSummary, ProjectDetail as PD, Scene } from "@/shared/api/types";
-import { bytes } from "@/shared/format";
+import { bytes, count } from "@/shared/format";
 import { useRun } from "@/shared/hooks/useRun";
 import { useJobs } from "@/app/Layout";
 import { SceneFrame, Stage } from "@/shared/scene/ScenePreview";
 import { JobLog } from "@/features/jobs";
 import { Markdown } from "@/shared/ui/Markdown";
-import { Badge, Button, Empty, ErrorNote, Field, Input, Panel, Select, Tabs, Textarea, cx } from "@/shared/ui/ui";
+import { Badge, Button, Empty, ErrorNote, Field, Input, LinkButton, Panel, Select, Tabs, Textarea, cx, statusLabel } from "@/shared/ui/ui";
+import { Popover, popItem } from "@/shared/ui/Popover";
 import { askAgent } from "@/features/agents/api";
 import { runProjectStep, saveProjectContent, saveProjectText, setProjectStatus, uploadProjectAssets, useProject } from "./api";
 import { useSettings } from "@/features/settings/api";
 import { getJob } from "@/features/jobs/api";
-import { addScene, changeSceneType, duplicateScene, findPreviewUrl, mainVideo, moveScene, patchScene, projectName, removeScene, speakingSeconds, totalWords, words, WORDS_PER_SECOND } from "./model";
+import { FORMAT_LABEL, STATUSES, addScene, changeSceneType, duplicateScene, findPreviewUrl, mainVideo, moveScene, patchScene, projectName, removeScene, speakingSeconds, totalWords, words, WORDS_PER_SECOND } from "./model";
 
 const TYPE_LABEL: Record<Scene["type"], string> = { hook: "Hook", point: "Point", list: "List", stat: "Big number", quote: "Quote", media: "Photo / video", cta: "Call to action" };
 
@@ -95,14 +96,14 @@ export default function ProjectDetail() {
 
   return (
     <>
-      <div className="mb-2 flex items-center gap-2 text-sm text-ink-3">
-        <Link to="/projects" className="hover:text-ink">Projects</Link>/<Link to={`/brands/${brand}`} className="hover:text-ink">{p.brand.name}</Link>
+      <div className="mb-2 flex items-center gap-2 text-caption text-ink-3">
+        <Link to="/projects" className="hover:text-ink">Projects</Link><span aria-hidden>/</span><Link to={`/brands/${brand}`} className="hover:text-ink">{p.brand.name}</Link>
       </div>
       <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-title font-medium">{projectName(id)}</h1>
-          <p className="mt-1 text-ink-2">
-            {p.format} · {W}×{H} · {isStatic ? `${scenes.length} slides` : `${p.engine}`}
+          <h1 className="text-title">{projectName(id)}</h1>
+          <p className="mt-1.5 text-body text-ink-2 tabular-nums">
+            {FORMAT_LABEL[p.format] || p.format} · {W} × {H} · {isStatic ? count(scenes.length, "slide") : p.engine === "remotion" ? "Remotion" : "HyperFrames"}
             {data.timing && !isStatic && ` · ${data.timing.total.toFixed(1)}s`}
           </p>
         </div>
@@ -117,9 +118,9 @@ export default function ProjectDetail() {
             className="w-36"
             aria-label="Status"
           >
-            {["draft", "in-review", "ready", "posted", "archived"].map((s) => (
+            {STATUSES.map((s) => (
               <option key={s} value={s}>
-                {s.replace("-", " ")}
+                {statusLabel(s)}
               </option>
             ))}
           </Select>
@@ -147,7 +148,7 @@ export default function ProjectDetail() {
           const t = data.timing?.scenes[i];
           return (
             <button key={i} role="option" aria-selected={i === sel} onClick={() => setSel(i)} className={cx("flex-none text-left", W > H ? "w-[200px]" : W === H ? "w-[140px]" : "w-[112px]")}>
-              <div className={cx("overflow-hidden rounded-[5px] ring-2 transition-shadow", i === sel ? "ring-signal" : "ring-transparent hover:ring-white/40")}>
+              <div className={cx("overflow-hidden rounded-[5px] ring-2 transition-shadow duration-150", i === sel ? "ring-white" : "ring-transparent hover:ring-white/40")}>
                 <Stage width={W} height={H}>{frame(s, i)}</Stage>
               </div>
               <div className="mt-1.5 flex justify-between gap-1 px-0.5 text-meta text-white/60">
@@ -175,10 +176,10 @@ export default function ProjectDetail() {
             title={`Scene ${sel + 1} of ${scenes.length}`}
             actions={
               <>
-                <Button size="sm" variant="ghost" onClick={() => move(sel, -1)} disabled={sel === 0} icon={<ArrowLeft className="size-4" />} aria-label="Move earlier" />
-                <Button size="sm" variant="ghost" onClick={() => move(sel, 1)} disabled={sel === scenes.length - 1} icon={<ArrowRight className="size-4" />} aria-label="Move later" />
-                <Button size="sm" variant="ghost" onClick={() => (setScenes(duplicateScene(scenes, sel)), setSel(sel + 1))} icon={<Copy className="size-4" />} aria-label="Duplicate" />
-                <Button size="sm" variant="ghost" disabled={scenes.length === 1} onClick={() => (setScenes(removeScene(scenes, sel)), setSel(Math.max(0, sel - 1)))} icon={<Trash2 className="size-4" />} aria-label="Delete scene" />
+                <Button size="sm" variant="ghost" onClick={() => move(sel, -1)} disabled={sel === 0} icon={<ArrowLeft className="size-4" />} aria-label="Move earlier" title="Move earlier" />
+                <Button size="sm" variant="ghost" onClick={() => move(sel, 1)} disabled={sel === scenes.length - 1} icon={<ArrowRight className="size-4" />} aria-label="Move later" title="Move later" />
+                <Button size="sm" variant="ghost" onClick={() => (setScenes(duplicateScene(scenes, sel)), setSel(sel + 1))} icon={<Copy className="size-4" />} aria-label="Duplicate" title="Duplicate" />
+                <Button size="sm" variant="ghost" disabled={scenes.length === 1} onClick={() => (setScenes(removeScene(scenes, sel)), setSel(Math.max(0, sel - 1)))} icon={<Trash2 className="size-4" />} aria-label="Delete scene" title="Delete scene" />
               </>
             }
           >
@@ -231,7 +232,7 @@ function Pipeline({ isStatic, engine, data, spokenWords, busy, onVoice, onBuild,
     !isStatic && {
       key: "voice",
       title: "Voiceover",
-      status: data.captions ? `${data.captions.words.length} words · ${(data.captions.words.at(-1)?.end ?? 0).toFixed(1)}s` : `${spokenWords} words to read, about ${Math.round(secs)}s`,
+      status: data.captions ? `${count(data.captions.words.length, "word")} · ${(data.captions.words.at(-1)?.end ?? 0).toFixed(1)}s` : `${count(spokenWords, "word")} to read, about ${Math.round(secs)}s`,
       done: !!data.captions,
       body: (
         <div className="flex gap-2">
@@ -248,7 +249,7 @@ function Pipeline({ isStatic, engine, data, spokenWords, busy, onVoice, onBuild,
     hf && {
       key: "build",
       title: "Build",
-      status: data.timing ? `${data.timing.scenes.length} scenes${isStatic ? "" : ` · ${data.timing.total.toFixed(1)}s`}` : "Lays scenes on the timeline",
+      status: data.timing ? `${count(data.timing.scenes.length, "scene")}${isStatic ? "" : ` · ${data.timing.total.toFixed(1)}s`}` : "Lays scenes on the timeline",
       done: !!data.timing,
       body: (
         <div className="flex gap-2">
@@ -267,9 +268,7 @@ function Pipeline({ isStatic, engine, data, spokenWords, busy, onVoice, onBuild,
       status: previewUrl ? "Studio is open" : hf ? "Scrub the timeline in HyperFrames Studio" : "Opens Remotion Studio",
       done: !!previewUrl,
       body: previewUrl ? (
-        <a href={previewUrl} target="_blank" rel="noreferrer">
-          <Button size="sm" icon={<ExternalLink className="size-4" />}>Open studio</Button>
-        </a>
+        <LinkButton href={previewUrl} size="sm" icon={<ExternalLink className="size-4" />}>Open studio</LinkButton>
       ) : (
         <Button
           size="sm"
@@ -294,7 +293,7 @@ function Pipeline({ isStatic, engine, data, spokenWords, busy, onVoice, onBuild,
     {
       key: "render",
       title: isStatic ? "Export images" : "Render",
-      status: data.outputs.length ? `${data.outputs.filter((o) => o.kind !== "file").length} files in out/` : isStatic ? "PNG per slide" : "MP4 + thumbnail",
+      status: data.outputs.length ? `${count(data.outputs.filter((o) => o.kind !== "file").length, "file")} in out/` : isStatic ? "PNG per slide" : "MP4 + thumbnail",
       done: data.outputs.length > 0,
       body: (
         <div className="flex flex-wrap items-center gap-2">
@@ -330,23 +329,22 @@ function Pipeline({ isStatic, engine, data, spokenWords, busy, onVoice, onBuild,
 }
 
 function AddScene({ onAdd, tall }: { onAdd: (t: Scene["type"]) => void; tall: boolean }) {
-  const [open, setOpen] = useState(false);
   return (
-    <div className={cx("relative flex-none", tall ? "w-[112px]" : "w-[160px]")}>
-      <button onClick={() => setOpen(!open)} className="flex aspect-[9/16] w-full flex-col items-center justify-center gap-1 rounded-[5px] border border-dashed border-white/30 text-meta text-white/70 hover:border-white/70 hover:text-white" style={{ aspectRatio: tall ? "9 / 16" : "16 / 9" }}>
-        <Plus className="size-5" />
-        Add scene
-      </button>
-      {open && (
-        <div className="absolute top-2 left-full z-10 ml-2 w-44 overflow-hidden rounded-lg border border-line bg-raised py-1 shadow-float">
-          {(Object.keys(TYPE_LABEL) as Scene["type"][]).map((t) => (
-            <button key={t} onClick={() => (onAdd(t), setOpen(false))} className="block w-full px-3 py-1.5 text-left text-caption hover:bg-line-soft">
-              {TYPE_LABEL[t]}
-            </button>
-          ))}
-        </div>
-      )}
-    </div>
+    <Popover
+      triggerClass={cx("flex flex-none flex-col items-center justify-center gap-1 self-start rounded-[5px] border border-dashed border-white/30 text-meta text-white/70 transition-colors duration-150 hover:border-white/70 hover:text-white", tall ? "aspect-[9/16] w-[112px]" : "aspect-video w-[160px]")}
+      trigger={
+        <>
+          <Plus className="size-5" />
+          Add scene
+        </>
+      }
+    >
+      {(Object.keys(TYPE_LABEL) as Scene["type"][]).map((t) => (
+        <button key={t} onClick={() => onAdd(t)} className={popItem}>
+          {TYPE_LABEL[t]}
+        </button>
+      ))}
+    </Popover>
   );
 }
 
@@ -404,7 +402,7 @@ function SceneFields({ scene, onChange, isStatic, assets }: { scene: Scene; onCh
           )}
         </div>
       )}
-      <Field label={t === "media" ? "Text over the image" : "On-screen text"} hint={<span className={cx(!isStatic && textWords > 7 && "text-danger")}>{textWords} words{!isStatic && " — keep video text to 7 or fewer"}. Wrap a word in *asterisks* to colour it.</span>}>
+      <Field label={t === "media" ? "Text over the image" : "On-screen text"} hint={<span className={cx(!isStatic && textWords > 7 && "text-danger")}>{textWords} {textWords === 1 ? "word" : "words"}{!isStatic && ", keep video text to 7 or fewer"}. Wrap a word in *asterisks* to colour it.</span>}>
         <Textarea rows={2} value={scene.text || ""} onChange={(e) => onChange({ text: e.target.value })} />
       </Field>
       {t === "list" && (
@@ -428,7 +426,7 @@ function SceneFields({ scene, onChange, isStatic, assets }: { scene: Scene; onCh
         </Field>
       )}
       {!isStatic && (
-        <Field label="Voiceover line" hint={`${words(scene.say)} words, about ${speakingSeconds(scene.say).toFixed(1)}s spoken. Scenes cut on the first word of this line.`}>
+        <Field label="Voiceover line" hint={`${count(words(scene.say), "word")}, about ${speakingSeconds(scene.say).toFixed(1)}s spoken. Scenes cut on the first word of this line.`}>
           <Textarea rows={3} value={scene.say || ""} onChange={(e) => onChange({ say: e.target.value })} />
         </Field>
       )}
@@ -525,7 +523,7 @@ function RecordingUpload({ data }: { data: PD }) {
   const qc = useQueryClient();
   const [err, setErr] = useState<unknown>(null);
   return (
-    <label className="flex cursor-pointer items-center gap-3 rounded-lg border border-dashed border-line p-3 text-caption text-ink-2 hover:border-ink-3">
+    <label className="flex cursor-pointer items-center gap-3 rounded-lg border border-dashed border-line p-3 text-caption text-ink-2 transition-colors duration-150 hover:border-ink-3/60">
       <Upload className="size-4 flex-none" />
       <span>Use your own recording (any voice tool). It's transcribed for caption timing.</span>
       <input
@@ -575,7 +573,7 @@ function AssetsTab({ data }: { data: PD }) {
   return (
     <div className="space-y-4">
       <label
-        className="flex cursor-pointer flex-col items-center gap-2 rounded-[var(--radius-panel)] border-2 border-dashed border-line bg-surface px-6 py-8 text-center hover:border-ink-3"
+        className="flex cursor-pointer flex-col items-center gap-2 rounded-[var(--radius-panel)] border-2 border-dashed border-line bg-surface px-6 py-8 text-center transition-colors duration-150 hover:border-ink-3/60"
         onDragOver={(e) => e.preventDefault()}
         onDrop={(e) => (e.preventDefault(), upload(e.dataTransfer.files))}
       >
@@ -638,9 +636,7 @@ function OutputsTab({ data, video }: { data: PD; video?: PD["outputs"][number] }
       {video && (
         <div>
           <video src={video.url} controls className="w-full rounded-lg bg-stage" />
-          <a href={`${video.url}&download`} className="mt-2 inline-flex">
-            <Button size="sm" icon={<Download className="size-4" />}>Download {video.name}</Button>
-          </a>
+          <LinkButton href={`${video.url}&download`} size="sm" className="mt-2" icon={<Download className="size-4" />}>Download {video.name}</LinkButton>
         </div>
       )}
       <div className="grid grid-cols-[repeat(auto-fill,minmax(160px,1fr))] content-start gap-3">
@@ -686,14 +682,14 @@ function ProjectClaude({ data, save }: { data: PD; save: () => Promise<boolean> 
       <div className="space-y-4">
         <div className="flex flex-wrap gap-2">
           {PRESETS(data.dir, data.project.static).map((p) => (
-            <Button key={p.label} size="sm" icon={<Sparkles className="size-3.5" />} onClick={() => send(p.prompt, `${p.label} · ${data.id.slice(11)}`)}>
+            <Button key={p.label} size="sm" onClick={() => send(p.prompt, `${p.label} · ${data.id.slice(11)}`)}>
               {p.label}
             </Button>
           ))}
         </div>
         <form onSubmit={(e) => (e.preventDefault(), prompt.trim() && send(`${prompt}\n\n(Project: ${data.dir})`))} className="space-y-2">
           <Textarea rows={4} value={prompt} onChange={(e) => setPrompt(e.target.value)} placeholder="Change scene 3 to a stat about…" />
-          <Button type="submit" variant="primary" disabled={!prompt.trim()} icon={<Save className="size-4" />}>
+          <Button type="submit" variant="primary" disabled={!prompt.trim()}>
             Send to Claude
           </Button>
         </form>
@@ -712,7 +708,7 @@ function ProjectClaude({ data, save }: { data: PD; save: () => Promise<boolean> 
         )}
       </div>
       <div className="h-[560px] overflow-hidden rounded-[var(--radius-panel)] border border-line-soft bg-surface">
-        {shown ? <JobLog id={shown} /> : <div className="p-6 text-ink-2">Claude works on this project's files directly — scenes, brief, captions — and can record, build and render. Pick a task or describe a change.</div>}
+        {shown ? <JobLog id={shown} /> : <div className="p-6 text-ink-2">Claude works directly on this project's scenes, brief and captions, and can record, build and render. Pick a task or describe a change.</div>}
       </div>
     </div>
   );

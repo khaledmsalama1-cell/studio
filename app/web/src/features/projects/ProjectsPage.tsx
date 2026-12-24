@@ -1,13 +1,15 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useMemo, type ReactNode } from "react";
 import { Link, useSearchParams } from "react-router";
-import { ArrowDownUp, Check, ChevronDown, ChevronLeft, ChevronRight, Folder, LayoutGrid, List, Plus, Search, X } from "lucide-react";
+import { ArrowDownUp, Check, ChevronDown, Folder, LayoutGrid, List, Plus } from "lucide-react";
 import type { BrandSummary, ProjectSummary } from "@/shared/api/types";
 import { ago } from "@/shared/format";
 import { useJobs } from "@/app/Layout";
 import { SceneFrame, Stage } from "@/shared/scene/ScenePreview";
 import { ProjectTile } from "./ProjectTile";
 import { FORMAT_LABEL, STATIC } from "./model";
-import { Badge, Button, Empty, cx } from "@/shared/ui/ui";
+import { Badge, Button, Empty, PageHeader, SearchField, cx, statusLabel } from "@/shared/ui/ui";
+import { Popover, popItem } from "@/shared/ui/Popover";
+import { ScrollRow } from "@/shared/ui/ScrollRow";
 import { useBrands } from "@/features/brands/api";
 import { useProjects } from "./api";
 import { countByBrand, DATES, filterProjects, recentProjects, SORTS, STATUSES, TYPES } from "./model";
@@ -42,27 +44,19 @@ export default function Projects() {
 
   return (
     <>
-      <section className="mb-8">
-        <div className="mb-5 flex items-baseline justify-between gap-4">
-          <h1 className="text-title tracking-[-0.03em]">Projects</h1>
-          <span className="text-caption text-ink-3 tabular-nums">{(data || []).filter((p) => p.status !== "archived").length} active</span>
-        </div>
-        <label className="flex h-12 max-w-[720px] items-center gap-3 rounded-xl border border-line bg-raised px-4 text-left transition-colors duration-150 focus-within:border-cobalt focus-within:ring-4 focus-within:ring-cobalt/15">
-          <Search className="size-5 flex-none text-ink-3" strokeWidth={1.5} />
-          <input value={q} onChange={(e) => setParam("q", e.target.value)} placeholder="Search projects by name, brand or on-screen text" aria-label="Search projects" className="h-full min-w-0 flex-1 bg-transparent text-ui placeholder:text-ink-3 focus:outline-none focus-visible:outline-none" />
-          {q && (
-            <button onClick={() => setParam("q", "")} className="rounded p-1 text-ink-3 hover:text-ink" aria-label="Clear search">
-              <X className="size-4" />
-            </button>
-          )}
-        </label>
+      <PageHeader
+        title="Projects"
+        actions={<Button icon={<Plus className="size-4" />} onClick={() => openCreate({ brand: brand || undefined })}>New project</Button>}
+      />
+      <section className="mb-10">
+        <SearchField value={q} onChange={(v) => setParam("q", v)} placeholder="Search by name, brand or on-screen text" className="max-w-[560px]" />
         <div className="mt-4 flex flex-wrap items-center gap-2">
           <FilterMenu label="Type" value={type} onChange={(v) => setParam("type", v)} options={TYPES.map((t) => [t, FORMAT_LABEL[t] || t])} />
           <FilterMenu label="Brand" value={brand} onChange={(v) => setParam("brand", v)} options={(brands || []).map((b) => [b.slug, b.name])} />
-          <FilterMenu label="Status" value={status} onChange={(v) => setParam("status", v)} options={STATUSES.map((s) => [s, s.replace("-", " ")])} />
+          <FilterMenu label="Status" value={status} onChange={(v) => setParam("status", v)} options={STATUSES.map((s) => [s, statusLabel(s)])} />
           <FilterMenu label="Date modified" value={date} onChange={(v) => setParam("date", v)} options={DATES} />
           {filtering && (
-            <button onClick={() => setParams(view !== "grid" ? { view } : {}, { replace: true })} className="h-10 rounded-full px-4 text-body text-cobalt transition-colors duration-150 hover:bg-line-soft">
+            <button onClick={() => setParams(view !== "grid" ? { view } : {}, { replace: true })} className="h-9 rounded-full px-4 text-caption text-cobalt transition-colors duration-150 hover:bg-line-soft">
               Clear all
             </button>
           )}
@@ -70,13 +64,9 @@ export default function Projects() {
             <FilterMenu label="Sort" icon={<ArrowDownUp className="size-[18px]" strokeWidth={1.5} />} bare required value={sort} onChange={(v) => setParam("sort", v === "edited" ? "" : v)} options={SORTS} />
             <IconToggle on={view === "grid"} onClick={() => setParam("view", "")} label="Grid view" icon={<LayoutGrid className="size-[18px]" strokeWidth={1.5} />} />
             <IconToggle on={view === "list"} onClick={() => setParam("view", "list")} label="List view" icon={<List className="size-[18px]" strokeWidth={1.5} />} />
-            <button onClick={() => openCreate({ brand: brand || undefined })} className="ml-2 flex size-10 items-center justify-center rounded-full border border-line bg-raised text-ink transition-[border-color,transform] duration-150 hover:border-ink-3/60 active:scale-95" aria-label="Create a project">
-              <Plus className="size-5" strokeWidth={1.75} />
-            </button>
           </div>
         </div>
       </section>
-
 
       {isLoading ? (
         <p className="text-ink-3">Loading projects…</p>
@@ -86,10 +76,22 @@ export default function Projects() {
         </Empty>
       ) : (
         <>
-          {!filtering && <Recents items={recents} brands={brands || []} />}
+          {/* With few projects this would only repeat the grid below */}
+          {!filtering && list.length > recents.length && (
+            <section className="mb-12">
+              <h2 className="mb-4 text-section">Recents</h2>
+              <ScrollRow className="gap-5">
+                {recents.map((p) => (
+                  <div key={p.brand + p.id} className="w-[220px] flex-none">
+                    <ProjectTile p={p} brand={brandOf(p.brand)} />
+                  </div>
+                ))}
+              </ScrollRow>
+            </section>
+          )}
           {!filtering && !!brands?.length && (
             <section className="mb-12">
-              <h2 className="mb-4 text-xl">Folders</h2>
+              <h2 className="mb-4 text-section">Folders</h2>
               <div className="grid grid-cols-[repeat(auto-fill,minmax(220px,1fr))] gap-3">
                 {brands.map((b) => (
                   <button key={b.slug} onClick={() => setParam("brand", b.slug)} className="flex items-center gap-4 rounded-xl border border-line-soft bg-surface p-3 text-left transition-colors duration-150 hover:border-ink-3/50">
@@ -107,7 +109,7 @@ export default function Projects() {
           )}
           <section>
             <div className="mb-4 flex items-baseline justify-between gap-3">
-              <h2 className="text-xl">{brand ? brandOf(brand)?.name || brand : filtering ? "Results" : "All"}</h2>
+              <h2 className="text-section">{brand ? brandOf(brand)?.name || brand : filtering ? "Results" : "All"}</h2>
               <span className="text-caption text-ink-3 tabular-nums">
                 {list.length} {list.length === 1 ? "project" : "projects"}
               </span>
@@ -129,42 +131,6 @@ export default function Projects() {
         </>
       )}
     </>
-  );
-}
-
-function Recents({ items, brands }: { items: ProjectSummary[]; brands: BrandSummary[] }) {
-  const row = useRef<HTMLDivElement>(null);
-  const [edges, setEdges] = useState({ start: true, end: false });
-  const update = () => {
-    const el = row.current;
-    if (el) setEdges({ start: el.scrollLeft < 8, end: el.scrollLeft + el.clientWidth > el.scrollWidth - 8 });
-  };
-  useEffect(update, [items.length]);
-  const scroll = (d: number) => row.current?.scrollBy({ left: d * (row.current.clientWidth - 120), behavior: "smooth" });
-  if (!items.length) return null;
-  return (
-    <section className="mb-12">
-      <h2 className="mb-4 text-xl">Recents</h2>
-      <div className="relative">
-        <div ref={row} onScroll={update} className="flex gap-5 overflow-x-auto pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-          {items.map((p) => (
-            <div key={p.brand + p.id} className="w-[220px] flex-none">
-              <ProjectTile p={p} brand={brands.find((b) => b.slug === p.brand)} />
-            </div>
-          ))}
-        </div>
-        {!edges.start && <ScrollButton side="left" onClick={() => scroll(-1)} />}
-        {!edges.end && <ScrollButton side="right" onClick={() => scroll(1)} />}
-      </div>
-    </section>
-  );
-}
-
-function ScrollButton({ side, onClick }: { side: "left" | "right"; onClick: () => void }) {
-  return (
-    <button onClick={onClick} aria-label={side === "left" ? "Scroll back" : "Scroll forward"} className={cx("absolute top-[94px] flex size-11 -translate-y-1/2 items-center justify-center rounded-full border border-line-soft bg-raised text-ink shadow-float transition-transform duration-150 active:scale-95", side === "left" ? "-left-3" : "-right-3")}>
-      {side === "left" ? <ChevronLeft className="size-5" /> : <ChevronRight className="size-5" />}
-    </button>
   );
 }
 
@@ -242,70 +208,35 @@ function ListView({ items, brands }: { items: ProjectSummary[]; brands: BrandSum
 }
 
 function FilterMenu({ label, value, onChange, options, icon, bare, required }: { label: string; value: string; onChange: (v: string) => void; options: [string, string][]; icon?: ReactNode; bare?: boolean; required?: boolean }) {
-  const [open, setOpen] = useState(false);
-  const box = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    if (!open) return;
-    const close = (e: MouseEvent) => !box.current?.contains(e.target as Node) && setOpen(false);
-    const esc = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
-    document.addEventListener("mousedown", close);
-    document.addEventListener("keydown", esc);
-    return () => {
-      document.removeEventListener("mousedown", close);
-      document.removeEventListener("keydown", esc);
-    };
-  }, [open]);
   const chosen = options.find(([k]) => k === value)?.[1];
+  const choices: [string, string][] = required ? options : [["", `Any ${label.toLowerCase()}`], ...options];
   return (
-    <div ref={box} className="relative">
-      <button
-        onClick={() => setOpen(!open)}
-        aria-haspopup="listbox"
-        aria-expanded={open}
-        aria-label={bare ? `${label}: ${chosen}` : undefined}
-        className={cx("flex h-10 items-center gap-2 rounded-full text-body transition-colors duration-150", bare ? "px-3 text-ink-2 hover:bg-line-soft hover:text-ink" : value ? "border border-ink bg-raised px-4 font-medium capitalize" : "border border-line bg-raised px-4 hover:border-ink-3/60")}
-      >
-        {icon}
-        {!bare && (chosen || label)}
-        {!bare && <ChevronDown className={cx("size-4 text-ink-3 transition-transform duration-150", open && "rotate-180")} />}
-      </button>
-      {open && (
-        <ul role="listbox" className={cx("absolute top-full z-30 mt-2 min-w-[200px] overflow-hidden rounded-xl border border-line-soft bg-raised py-1.5 text-left shadow-float", bare ? "right-0" : "left-0")}>
-          {!required && (
-            <li>
-              <button onClick={() => (onChange(""), setOpen(false))} className="flex w-full items-center gap-3 px-4 py-2 text-body text-ink-2 transition-colors duration-100 hover:bg-line-soft">
-                <span className="size-4">{!value && <Check className="size-4" />}</span>
-                Any {label.toLowerCase()}
-              </button>
-            </li>
-          )}
-          {options.map(([k, l]) => (
-            <li key={k}>
-              <button onClick={() => (onChange(k), setOpen(false))} className="flex w-full items-center gap-3 px-4 py-2 text-body capitalize transition-colors duration-100 hover:bg-line-soft">
-                <span className="size-4">{value === k && <Check className="size-4" />}</span>
-                {l}
-              </button>
-            </li>
-          ))}
-        </ul>
-      )}
-    </div>
+    <Popover
+      label={bare ? `${label}: ${chosen}` : undefined}
+      area={bare ? "bottom span-left" : undefined}
+      triggerClass={cx("flex h-9 items-center gap-2 text-caption transition-colors duration-150", bare ? "rounded-lg px-2.5 text-ink-2 hover:bg-line-soft hover:text-ink" : cx("rounded-full border bg-raised px-4", value ? "border-ink font-medium" : "border-line hover:border-ink-3/60"))}
+      trigger={
+        <>
+          {icon}
+          {!bare && (chosen || label)}
+          {!bare && <ChevronDown className="size-4 text-ink-3 transition-transform duration-150 group-has-[:popover-open]/pop:rotate-180" />}
+        </>
+      }
+    >
+      {choices.map(([k, l]) => (
+        <button key={k} aria-pressed={value === k} onClick={() => onChange(k)} className={popItem}>
+          <Check className={cx("size-4", value !== k && "invisible")} />
+          {l}
+        </button>
+      ))}
+    </Popover>
   );
 }
 
 function IconToggle({ on, onClick, label, icon }: { on: boolean; onClick: () => void; label: string; icon: ReactNode }) {
   return (
-    <button onClick={onClick} aria-label={label} aria-pressed={on} className={cx("flex size-10 items-center justify-center rounded-full transition-colors duration-150", on ? "bg-raised text-ink shadow-[inset_0_0_0_1px_var(--line-soft)]" : "text-ink-3 hover:bg-line-soft hover:text-ink")}>
+    <button onClick={onClick} aria-label={label} aria-pressed={on} className={cx("flex size-9 items-center justify-center rounded-lg transition-colors duration-150", on ? "bg-raised text-ink shadow-[inset_0_0_0_1px_var(--line-soft)]" : "text-ink-3 hover:bg-line-soft hover:text-ink")}>
       {icon}
     </button>
-  );
-}
-
-/** Used by the Brand Kit's work section */
-export function ProjectCard({ p }: { p: ProjectSummary; compact?: boolean }) {
-  return (
-    <div className="w-[200px] flex-none">
-      <ProjectTile p={p} />
-    </div>
   );
 }

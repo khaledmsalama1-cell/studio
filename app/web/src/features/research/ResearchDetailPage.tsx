@@ -2,7 +2,7 @@ import { useMemo, useState } from "react";
 import { Link, useParams } from "react-router";
 import { ExternalLink, Mic, RefreshCw, Sparkles } from "lucide-react";
 import type { Post, ResearchDetail as RD } from "@/shared/api/types";
-import { ago, fmt, pct } from "@/shared/format";
+import { ago, count, fmt, pct } from "@/shared/format";
 import { useRun } from "@/shared/hooks/useRun";
 import { BarChart } from "@/shared/ui/BarChart";
 import { Markdown } from "@/shared/ui/Markdown";
@@ -28,14 +28,14 @@ export default function ResearchDetail() {
 
   return (
     <>
-      <div className="mb-2 text-sm text-ink-3">
+      <div className="mb-2 text-caption text-ink-3">
         <Link to="/research" className="hover:text-ink">Research</Link>
       </div>
       <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
         <div className="min-w-0">
-          <h1 className="text-title font-medium">{profile.name}</h1>
-          <p className="mt-1 text-ink-2">
-            {PLATFORM_LABEL[profile.platform]} · @{profile.handle} · {posts.length} posts via {data.data.provider} · updated {ago(data.data.scraped_at)}
+          <h1 className="text-title">{profile.name}</h1>
+          <p className="mt-1.5 text-body text-ink-2">
+            {PLATFORM_LABEL[profile.platform]} · @{profile.handle} · {count(posts.length, "post")} via {data.data.provider} · updated {ago(data.data.scraped_at)}
             {profile.url && (
               <a href={profile.url} target="_blank" rel="noreferrer" className="ml-2 inline-flex items-center gap-1 text-cobalt hover:underline">
                 Open profile <ExternalLink className="size-3.5" />
@@ -79,7 +79,7 @@ export default function ResearchDetail() {
         ].map(([k, v]) => (
           <div key={k} className="bg-surface px-5 py-4">
             <dt className="text-caption text-ink-2">{k}</dt>
-            <dd className="mt-1 font-display text-[28px] leading-none font-medium tabular-nums">{v}</dd>
+            <dd className="mt-1 font-display text-section font-medium tabular-nums">{v}</dd>
           </div>
         ))}
       </dl>
@@ -129,7 +129,7 @@ function Overview({ data }: { data: RD }) {
   const s = data.summary;
   const days = [...s.by_day].sort((a, b) => DAY_ORDER.indexOf(a.key) - DAY_ORDER.indexOf(b.key));
   const hours = [...s.by_hour].sort((a, b) => a.key.localeCompare(b.key));
-  const n = (g: { posts: number }) => `${g.posts} post${g.posts === 1 ? "" : "s"}${g.posts < 5 ? " — small sample" : ""}`;
+  const n = (g: { posts: number }) => `${count(g.posts, "post")}${g.posts < 5 ? ", small sample" : ""}`;
   return (
     <div className="grid gap-6 lg:grid-cols-2">
       <Panel title="Top posts" className="lg:col-span-2">
@@ -137,7 +137,7 @@ function Overview({ data }: { data: RD }) {
           {s.top.slice(0, 8).map((p, i) => (
             <li key={p.url} className="grid grid-cols-[28px_64px_1fr_auto] items-center gap-3 py-2.5 text-body">
               <span className="text-ink-3 tabular-nums">{i + 1}</span>
-              <span className="font-display text-lg font-medium tabular-nums">{p.score.toFixed(1)}×</span>
+              <span className="font-display text-ui font-medium tabular-nums">{p.score.toFixed(1)}×</span>
               <a href={p.url} target="_blank" rel="noreferrer" className="truncate hover:text-cobalt">
                 {p.hook}
               </a>
@@ -186,7 +186,7 @@ function Posts({ posts, medianViews }: { posts: Post[]; medianViews: number | nu
     <div>
       <div className="mb-3 flex items-center gap-2 text-caption">
         Sort by
-        <Select value={sort} onChange={(e) => setSort(e.target.value as typeof sort)} className="h-8 w-40 text-caption">
+        <Select value={sort} onChange={(e) => setSort(e.target.value as typeof sort)} className="h-8 w-40 text-caption" aria-label="Sort by">
           <option value="score">Views vs typical</option>
           <option value="date">Newest</option>
           <option value="comments">Most comments</option>
@@ -209,7 +209,7 @@ function Posts({ posts, medianViews }: { posts: Post[]; medianViews: number | nu
                   <a href={p.url} target="_blank" rel="noreferrer" className="line-clamp-2 hover:text-cobalt">
                     {p.caption.split("\n")[0] || "(no caption)"}
                   </a>
-                  <span className="text-meta text-ink-3">{p.type}</span>
+                  <span className="block text-meta text-ink-3 first-letter:uppercase">{p.type}</span>
                 </td>
                 <td className={cx("px-3 py-2 text-right font-medium tabular-nums", p.score >= 2 && "text-ok")}>{p.score ? p.score.toFixed(1) + "×" : "–"}</td>
                 <td className="px-3 py-2 text-right tabular-nums">{fmt(p.views)}</td>
@@ -241,14 +241,14 @@ function Hooks({ hooks }: { hooks: NonNullable<RD["hooks"]> }) {
           </div>
           <div className="min-w-0">
             <div className="mb-2 flex items-baseline gap-3">
-              <span className="font-display text-xl font-medium tabular-nums">{h.score?.toFixed(1)}×</span>
+              <span className="font-display text-section font-medium tabular-nums">{h.score?.toFixed(1)}×</span>
               <span className="text-caption text-ink-2">{fmt(h.views)} views</span>
               <a href={h.url} target="_blank" rel="noreferrer" className="ml-auto text-caption text-cobalt hover:underline">
                 Open post
               </a>
             </div>
             <p className="text-caption font-medium text-ink-2">Said in the first seconds</p>
-            <p className="mb-2 text-base">{h.spoken_hook || <span className="text-ink-3">No speech — the hook is visual or music.</span>}</p>
+            <p className="mb-2 text-ui">{h.spoken_hook || <span className="text-ink-3">No speech. The hook is visual or music.</span>}</p>
             <p className="text-caption font-medium text-ink-2">Caption</p>
             <p className="text-body text-ink-2">{h.caption_hook}</p>
           </div>

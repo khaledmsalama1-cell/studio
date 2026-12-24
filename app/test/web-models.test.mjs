@@ -99,6 +99,8 @@ test("home: search finds brands, projects and research; stage tops up with brand
   const items = stageItems([], [brand]);
   assert.equal(items.length, 4);
   assert.ok(items.every((i) => "brand" in i));
+  const many = [1, 2, 3, 4, 5].map((n) => ({ ...proj("p" + n), id: String(n), updated: n, firstScene: {} }));
+  assert.deepEqual(stageItems(many, [brand]).map((i) => i.project?.id), ["5", "4", "3", "2"]);
   assert.ok(stageHeight(1080, 1920) > stageHeight(1080, 1080));
 });
 

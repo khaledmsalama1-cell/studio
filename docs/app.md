@@ -64,6 +64,20 @@ app/
 
 Rules: a feature may import `@/shared/*`, `@/app/*`, and another feature's `index.ts` (components, pages) or `api.ts` (data), never its other files. `@/` is `app/web/src` (set in `vite.config.ts` and `tsconfig.json`). On the server, a new feature is a folder with a `register<Name>(app)` function added to `index.mjs`.
 
+## Design rules
+
+The studio should feel like an edit suite: a quiet grey desk, one lit stage, and your brand's work as the only rich colour on screen. Check these before adding UI.
+
+- **Colour.** Every colour is a token in `app/web/src/app/styles.css`, with a light and a dark value. Don't write hex values in components, except when drawing a brand's own palette. Cobalt means "you can act on this". Yellow means "live now" or "waiting on you". Neither is decoration. Text needs at least 4.5:1 contrast in both themes.
+- **Type.** One scale: `text-meta` 12, `text-caption` 13, `text-body` 14, `text-ui` 15, `text-section` 20, `text-title` 32, `text-display` 44. Weights are 400 and 500. Text shown in a brand's font may use its own size.
+- **Shapes.** A pill (`Chip`) filters or suggests; a square-cornered `Button` does something. Give each view one primary button.
+- **Selected** is a lighter surface with a hairline or an ink border, never a filled colour block.
+- **Motion.** Only overlays (dialogs, menus) animate in. Hover changes colour, nothing lifts or slides, and reduced-motion settings are respected.
+- **Copy.** Sentence case, plain words, no exclamation marks. Counts go through `count()` in `shared/format.ts` ("1 project", "2 projects").
+- **Width.** Pages must work from 390px up without scrolling sideways. The sidebar shrinks to icons below 1024px, and side menus inside a page become a `ScrollRow` below 1280px.
+
+Shared pieces to use before writing your own, all in `app/web/src/shared/ui/`: `Button`, `LinkButton`, `Chip`, `SearchField`, `Input`, `Select`, `Tabs`, `Panel`, `PageHeader`, `Empty`, `Dialog`, `navItem` (side-menu rows), `Popover` (menus) and `ScrollRow` (sideways rows).
+
 ## Code standards (logic apart from UI)
 
 Every feature is split by job, so each file has one reason to change:

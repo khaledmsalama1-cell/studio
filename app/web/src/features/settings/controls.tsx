@@ -5,7 +5,7 @@ import { cx } from "@/shared/ui/ui";
 export function Section({ title, desc, children }: { title: string; desc?: string; children: ReactNode }) {
   return (
     <section className="mb-10">
-      <h2 className="text-xl">{title}</h2>
+      <h2 className="text-section">{title}</h2>
       {desc && <p className="mt-1 max-w-[64ch] text-body text-ink-2">{desc}</p>}
       <div className="mt-4">{children}</div>
     </section>
@@ -62,11 +62,11 @@ export function Choice<T extends string>({ value, onChange, options, cols = 3, l
             onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && !o.disabled && (e.preventDefault(), onChange(o.id))}
             className={cx(
               "relative flex cursor-pointer flex-col items-start gap-1 rounded-xl border bg-surface p-4 text-left transition-[border-color,box-shadow] duration-150 outline-none focus-visible:ring-2 focus-visible:ring-cobalt/50",
-              on ? "border-cobalt shadow-[0_0_0_1px_var(--color-cobalt)]" : "border-line-soft hover:border-ink-3/50",
+              on ? "border-ink shadow-[0_0_0_1px_var(--color-ink)]" : "border-line-soft hover:border-ink-3/50",
               o.disabled && "cursor-not-allowed opacity-55"
             )}
           >
-            <span className={cx("absolute top-3.5 right-3.5 flex size-5 items-center justify-center rounded-full border", on ? "border-cobalt bg-cobalt-fill text-white" : "border-line")}>{on && <Check className="size-3" strokeWidth={3} />}</span>
+            <span className={cx("absolute top-3.5 right-3.5 flex size-5 items-center justify-center rounded-full border", on ? "border-ink bg-inverse text-on-inverse" : "border-line")}>{on && <Check className="size-3" strokeWidth={3} />}</span>
             {o.icon && <o.icon className="mb-1 size-5 text-ink-2" strokeWidth={1.5} />}
             <span className="pr-6 text-body font-medium">{o.title}</span>
             {o.desc && <span className="text-caption text-ink-3">{o.desc}</span>}

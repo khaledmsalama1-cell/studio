@@ -17,7 +17,7 @@ export function AppearanceSection() {
           const on = pref === o.id;
           return (
             <button key={o.id} role="radio" aria-checked={on} onClick={() => setPref(o.id)} className="group text-left">
-              <div className={cx("overflow-hidden rounded-xl border transition-[border-color,box-shadow] duration-150", on ? "border-cobalt shadow-[0_0_0_1px_var(--color-cobalt)]" : "border-line-soft group-hover:border-ink-3/50")}>
+              <div className={cx("overflow-hidden rounded-xl border transition-[border-color,box-shadow] duration-150", on ? "border-ink shadow-[0_0_0_1px_var(--color-ink)]" : "border-line-soft group-hover:border-ink-3/50")}>
                 {o.id === "system" ? (
                   <div className="flex">
                     <Mini dark={false} half />

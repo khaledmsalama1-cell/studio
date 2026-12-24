@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useNavigate } from "react-router";
 import { useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, Clapperboard, ExternalLink, Film, Images, LayoutGrid, LayoutTemplate, MessageSquareText, Ruler, Search, Smartphone, Sparkles, X } from "lucide-react";
+import { ArrowLeft, Clapperboard, ExternalLink, Film, Images, LayoutGrid, LayoutTemplate, MessageSquareText, Ruler, Smartphone, Sparkles, X } from "lucide-react";
 import type { BrandSummary, Meta, Scene } from "@/shared/api/types";
 import { useRun } from "@/shared/hooks/useRun";
 import { SceneFrame, Stage } from "@/shared/scene/ScenePreview";
-import { Button, ErrorNote, Field, Input, Select, Textarea, cx } from "@/shared/ui/ui";
+import { Button, Chip, ErrorNote, Field, Input, LinkButton, SearchField, Select, Textarea, cx, navItem, statusLabel } from "@/shared/ui/ui";
+import { ScrollRow } from "@/shared/ui/ScrollRow";
 import { askAgent } from "@/features/agents/api";
 import { createProject } from "@/features/projects/api";
 import { useBrands } from "@/features/brands/api";
@@ -16,8 +17,6 @@ import type { Template } from "./api";
 import { ENTRIES, FORMAT_NAME, groupTemplates, ideaPrompt, matchEntries, matchTemplates, toEntry, type Cat, type Entry } from "./model";
 
 // ---------------------------------------------------------------- catalogue
-
-
 const CATS: { id: Cat; label: string; icon: ReactNode }[] = [
   { id: "for-you", label: "For you", icon: <LayoutGrid /> },
   { id: "templates", label: "Templates", icon: <LayoutTemplate /> },
@@ -75,30 +74,16 @@ export function CreateDialog({ open, onClose, defaultBrand, start }: { open: boo
       onClose={onClose}
       onClick={(e) => e.target === ref.current && onClose()}
       aria-label="Create a project"
-      className="m-auto h-[min(860px,calc(100vh-32px))] w-[min(1240px,calc(100%-32px))] overflow-hidden rounded-[18px] border border-line-soft bg-surface p-0 text-ink shadow-float backdrop:bg-black/50"
+      className="m-auto h-[min(860px,calc(100vh-32px))] w-[min(1240px,calc(100%-32px))] overflow-hidden rounded-[20px] border border-line-soft bg-surface p-0 text-ink shadow-float backdrop:bg-black/50"
     >
       {open && (
         <div className="flex h-full flex-col">
           {/* Header: title + one search field that also accepts a free-form idea */}
           <div className="flex flex-wrap items-center gap-x-8 gap-y-3 border-b border-line-soft px-6 py-5 md:px-8">
-            <h2 className="text-[28px] leading-none tracking-[-0.03em]">Create</h2>
-            <label className="flex h-12 min-w-[240px] flex-1 items-center gap-3 rounded-xl border border-line bg-raised px-4 transition-colors duration-150 focus-within:border-cobalt focus-within:ring-2 focus-within:ring-cobalt/20">
-              <Search className="size-[18px] flex-none text-ink-3" strokeWidth={1.5} />
-              <input
-                ref={search}
-                value={query}
-                onChange={(e) => (setQuery(e.target.value), setPicked(null))}
-                placeholder="What do you want to make?"
-                className="h-full min-w-0 flex-1 bg-transparent text-ui placeholder:text-ink-3 focus:outline-none focus-visible:outline-none"
-              />
-              {query && (
-                <button onClick={() => setQuery("")} className="rounded p-1 text-ink-3 hover:text-ink" aria-label="Clear search">
-                  <X className="size-4" />
-                </button>
-              )}
-            </label>
+            <h2 className="text-section max-md:flex-1">Create</h2>
+            <SearchField ref={search} value={query} onChange={(v) => (setQuery(v), setPicked(null))} placeholder="What do you want to make?" className="min-w-[240px] flex-1 max-md:order-1 max-md:basis-full" />
             {!!brands?.length && (
-              <label className="flex items-center gap-2 text-caption text-ink-2">
+              <label className="flex items-center gap-2 text-caption text-ink-2 max-md:order-1">
                 Styled for
                 <Select value={brandSlug} onChange={(e) => setBrandSlug(e.target.value)} className="h-9 w-48 text-caption">
                   {brands.map((b) => (
@@ -115,25 +100,23 @@ export function CreateDialog({ open, onClose, defaultBrand, start }: { open: boo
           </div>
 
           <div className="flex min-h-0 flex-1">
-            <nav aria-label="Categories" className="hidden w-[240px] flex-none flex-col gap-0.5 overflow-y-auto border-r border-line-soft p-4 md:flex">
+            <nav aria-label="Categories" className="flex w-14 flex-none flex-col gap-0.5 overflow-y-auto border-r border-line-soft p-2 md:w-[240px] md:p-4">
               {CATS.map((c) => (
                 <button
                   key={c.id}
+                  title={c.label}
                   onClick={() => (setCat(c.id), setQuery(""), setPicked(null))}
-                  className={cx(
-                    "flex h-9 items-center gap-2.5 rounded-lg px-3 text-left text-body transition-colors duration-150 [&>svg]:size-[18px] [&>svg]:stroke-[1.5]",
-                    cat === c.id && !q ? "bg-raised font-medium text-ink shadow-[inset_0_0_0_1px_var(--line-soft)]" : "text-ink-2 hover:bg-line-soft hover:text-ink"
-                  )}
+                  className={cx(navItem(cat === c.id && !q), "max-md:justify-center max-md:px-0")}
                 >
                   {c.icon}
-                  {c.label}
+                  <span className="max-md:sr-only">{c.label}</span>
                 </button>
               ))}
             </nav>
 
             <div className="min-w-0 flex-1 overflow-y-auto px-6 py-6 md:px-8">
               {!brand ? (
-                <p className="text-ink-2">Add a brand first — every project is styled from one.</p>
+                <p className="text-ink-2">{brands ? "Add a brand first. Every project is styled from one." : "Loading…"}</p>
               ) : picked ? (
                 <Details entry={picked} brand={brand} brands={brands || []} setBrand={setBrandSlug} preset={presets[picked.preset]} custom={picked.id === "custom" ? custom : null} remotion={!!meta?.remotionInstalled} onBack={() => setPicked(null)} onDone={onClose} idea={query} />
               ) : cat === "custom" && !q ? (
@@ -144,7 +127,7 @@ export function CreateDialog({ open, onClose, defaultBrand, start }: { open: boo
                 <TemplatesView templates={templates} error={tplData?.status.error || null} brand={brand} presets={presets} onPick={setPicked} onDone={onClose} />
               ) : (
                 <>
-                  <h3 className="mb-4 text-lg">{q ? (list.length ? `Results for “${query}”` : "No ready-made format for that") : CATS.find((c) => c.id === cat)?.label === "For you" ? `Popular for ${brand.name}` : CATS.find((c) => c.id === cat)?.label}</h3>
+                  <h3 className="mb-4 text-section">{q ? (list.length ? `Results for “${query}”` : "No ready-made format for that") : CATS.find((c) => c.id === cat)?.label === "For you" ? `Popular for ${brand.name}` : CATS.find((c) => c.id === cat)?.label}</h3>
                   <div className="grid grid-cols-[repeat(auto-fill,minmax(210px,1fr))] gap-x-5 gap-y-7">
                     {list.map((e) => (
                       <Tile key={e.id} entry={e} brand={brand} preset={presets[e.preset]} onPick={() => setPicked(e)} />
@@ -152,7 +135,7 @@ export function CreateDialog({ open, onClose, defaultBrand, start }: { open: boo
                   </div>
                   {q && tplHits.length > 0 && (
                     <div className="mt-8">
-                      <h3 className="mb-4 text-lg">Templates</h3>
+                      <h3 className="mb-4 text-section">Templates</h3>
                       <div className="grid grid-cols-[repeat(auto-fill,minmax(210px,1fr))] gap-x-5 gap-y-7">
                         {tplHits.map((t) => {
                           const e = toEntry(t);
@@ -220,13 +203,11 @@ function Tile({ entry, brand, preset, onPick }: { entry: Entry; brand: BrandSumm
   return (
     <button onClick={onPick} className="group flex flex-col self-start text-left">
       <div className="flex h-[210px] items-center justify-center rounded-xl bg-ground transition-[background-color] duration-150 group-hover:bg-line-soft group-focus-visible:ring-2 group-focus-visible:ring-cobalt">
-        <div className="transition-transform duration-200 group-hover:-translate-y-1">
-          <Thumb entry={entry} brand={brand} w={w} h={h} height={w > h ? 104 : 150} />
-        </div>
+        <Thumb entry={entry} brand={brand} w={w} h={h} height={w > h ? 104 : 150} />
       </div>
       <div className="mt-2.5 text-body font-medium">{entry.name}</div>
       <div className="text-meta text-ink-3">
-        {entry.note} · <span className="tabular-nums">{w} × {h}</span>
+        {entry.note.replace(/.$/, "")} · <span className="whitespace-nowrap tabular-nums">{w} × {h}</span>
       </div>
     </button>
   );
@@ -312,7 +293,7 @@ function Details({ entry, brand, brands, setBrand, preset, custom, remotion, onB
         </div>
         <form onSubmit={create} className="max-w-[520px] space-y-5">
           <div>
-            <h3 className="text-[26px] tracking-[-0.02em]">{entry.name}</h3>
+            <h3 className="text-section">{entry.name}</h3>
             <p className="mt-1 text-body text-ink-2">
               {entry.note} · <span className="tabular-nums">{w} × {h}</span> · {video ? "video with voiceover and captions" : "exported as PNG"}
             </p>
@@ -375,7 +356,7 @@ function SizeHits({ query, onPick }: { query: string; onPick: (w: number, h: num
   if (!hits.length) return null;
   return (
     <div className="mt-8">
-      <h3 className="mb-3 text-lg">Sizes</h3>
+      <h3 className="mb-3 text-section">Sizes</h3>
       <div className="flex flex-wrap gap-2">
         {hits.map(([label, w, h]) => (
           <button key={label} onClick={() => onPick(w, h)} className="rounded-lg border border-line-soft bg-raised px-3 py-2 text-caption transition-colors duration-150 hover:border-ink-3/60">
@@ -394,7 +375,7 @@ function CustomSize({ brand, value, onChange, onNext }: { brand: BrandSummary; v
     <div className="grid items-start gap-10 lg:grid-cols-[1fr_320px]">
       <div className="max-w-[560px] space-y-6">
         <div>
-          <h3 className="text-lg">Custom size</h3>
+          <h3 className="text-section">Custom size</h3>
           <p className="text-caption text-ink-3">Any canvas from 200 to 4096 pixels. Check the Frames tab after building, since layouts are tuned for the standard sizes</p>
         </div>
         <div className="grid grid-cols-2 gap-4">
@@ -458,15 +439,13 @@ function IdeaStart({ brand, onDone }: { brand: BrandSummary; onDone: () => void 
       className="max-w-[640px] space-y-5"
     >
       <div>
-        <h3 className="text-lg">Start from an idea</h3>
+        <h3 className="text-section">Start from an idea</h3>
         <p className="text-caption text-ink-3">Describe what you need. Claude picks the formats, creates the projects for {brand.name} and writes the scripts</p>
       </div>
       <Textarea rows={5} value={idea} onChange={(e) => setIdea(e.target.value)} placeholder="Three reels and a carousel for our winter sale" autoFocus />
       <div className="flex flex-wrap gap-2">
         {examples.map((x) => (
-          <button key={x} type="button" onClick={() => setIdea(x)} className="rounded-full border border-line-soft px-3 py-1.5 text-caption text-ink-2 transition-colors duration-150 hover:border-ink-3/60 hover:text-ink">
-            {x}
-          </button>
+          <Chip key={x} onClick={() => setIdea(x)}>{x}</Chip>
         ))}
       </div>
       <Button type="submit" variant="primary" className="h-11 px-6" disabled={!idea.trim()} icon={<Sparkles className="size-4" />}>
@@ -477,9 +456,6 @@ function IdeaStart({ brand, onDone }: { brand: BrandSummary; onDone: () => void 
 }
 
 // ---------------------------------------------------------------- templates (studio-templates registry)
-
-
-
 function TemplatesView({ templates, error, brand, presets, onPick, onDone }: { templates: Template[]; error: string | null; brand: BrandSummary; presets: Record<string, Meta["formats"][number]>; onPick: (e: Entry) => void; onDone: () => void }) {
   const [format, setFormat] = useState("");
   const [category, setCategory] = useState("");
@@ -488,31 +464,33 @@ function TemplatesView({ templates, error, brand, presets, onPick, onDone }: { t
   if (!templates.length)
     return (
       <div className="max-w-[560px]">
-        <h3 className="text-lg">No templates synced yet</h3>
-        <p className="mt-1 text-body text-ink-2">{error || "Templates come from the studio-templates repo. Open Apps → Sources and press Refresh."}</p>
+        <h3 className="text-section">No templates synced yet</h3>
+        <p className="mt-1 text-body text-ink-2">{error || "Templates come from the studio-templates repo. Open Apps, find Sources and press Refresh."}</p>
       </div>
     );
-  const chip = (on: boolean) => cx("h-8 rounded-full border px-3 text-caption whitespace-nowrap transition-colors duration-150", on ? "border-ink bg-raised font-medium" : "border-line-soft text-ink-2 hover:border-ink-3/50 hover:text-ink");
   return (
     <div>
       <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
-        <h3 className="text-lg">Templates for {brand.name}</h3>
+        <h3 className="text-section">Templates for {brand.name}</h3>
         <span className="text-caption text-ink-3 tabular-nums">{list.length} of {studio.length} · from studio-templates</span>
       </div>
-      <div className="mb-2 flex flex-wrap gap-1.5">
-        <button className={chip(!format)} onClick={() => (setFormat(""), setCategory(""))}>All</button>
-        {formats.map((f) => (
-          <button key={f} className={chip(format === f)} onClick={() => (setFormat(f), setCategory(""))}>
-            {FORMAT_NAME[f] || f}
-          </button>
-        ))}
-      </div>
-      <div className="mb-6 flex flex-wrap gap-1.5">
-        {categories.map((c) => (
-          <button key={c} className={cx(chip(category === c), "h-7 capitalize")} onClick={() => setCategory(category === c ? "" : c)}>
-            {c.replace(/-/g, " ")}
-          </button>
-        ))}
+      <div className="mb-6 space-y-3">
+        <ScrollRow className="gap-2" label="Format">
+          <Chip on={!format} onClick={() => (setFormat(""), setCategory(""))}>All</Chip>
+          {formats.map((f) => (
+            <Chip key={f} on={format === f} onClick={() => (setFormat(f), setCategory(""))}>
+              {FORMAT_NAME[f] || f}
+            </Chip>
+          ))}
+        </ScrollRow>
+        <Select value={category} onChange={(e) => setCategory(e.target.value)} className="!w-56" aria-label="Topic">
+          <option value="">All topics</option>
+          {categories.map((c) => (
+            <option key={c} value={c}>
+              {statusLabel(c)}
+            </option>
+          ))}
+        </Select>
       </div>
       <div className="grid grid-cols-[repeat(auto-fill,minmax(210px,1fr))] gap-x-5 gap-y-7">
         {list.map((t) => {
@@ -522,7 +500,7 @@ function TemplatesView({ templates, error, brand, presets, onPick, onDone }: { t
       </div>
       {!format && !category && external.length > 0 && (
         <div className="mt-10">
-          <h3 className="mb-1 text-lg">Starters from other engines</h3>
+          <h3 className="mb-1 text-section">Starters from other engines</h3>
           <p className="mb-4 text-caption text-ink-3">Official Remotion templates and HyperFrames examples. Open one, or ask Claude to set it up for this brand</p>
           <div className="grid grid-cols-[repeat(auto-fill,minmax(280px,1fr))] gap-3">
             {external.map((t) => (
@@ -533,9 +511,7 @@ function TemplatesView({ templates, error, brand, presets, onPick, onDone }: { t
                 </div>
                 <p className="line-clamp-2 text-caption text-ink-2">{t.description}</p>
                 <div className="mt-auto flex gap-2 pt-1">
-                  <a href={t.url} target="_blank" rel="noreferrer">
-                    <Button size="sm" variant="ghost" icon={<ExternalLink className="size-3.5" />}>Open</Button>
-                  </a>
+                  <LinkButton href={t.url} size="sm" variant="ghost" icon={<ExternalLink className="size-4" />}>Open</LinkButton>
                   <Button
                     size="sm"
                     onClick={() => {

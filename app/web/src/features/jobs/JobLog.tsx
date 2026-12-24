@@ -16,13 +16,13 @@ export function JobLog({ id, compact, onClose }: { id: string; compact?: boolean
     const el = box.current;
     if (el && el.scrollHeight - el.scrollTop - el.clientHeight < 120) el.scrollTop = el.scrollHeight;
   }, [job?.log.length, job?.events.length]);
-  if (!job) return <div className="p-4 text-sm text-ink-3">Loading…</div>;
+  if (!job) return <div className="p-4 text-body text-ink-3">Loading…</div>;
   return (
     <div className="flex h-full min-h-0 flex-col">
       <div className="flex items-center justify-between gap-3 px-4 py-2.5">
         <div className="flex min-w-0 items-center gap-2.5">
           <Badge status={job.status} />
-          <span className="truncate text-sm font-medium">{job.title}</span>
+          <span className="truncate text-body font-medium">{job.title}</span>
           <Duration job={job} />
         </div>
         <div className="flex items-center gap-1.5">

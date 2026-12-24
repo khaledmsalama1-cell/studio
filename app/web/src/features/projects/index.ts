@@ -3,4 +3,3 @@ export { default as ProjectsPage } from "./ProjectsPage";
 export { default as ProjectDetailPage } from "./ProjectDetailPage";
 export { ProjectTile } from "./ProjectTile";
 export { FORMAT_LABEL, STATIC } from "./model";
-export { ProjectCard } from "./ProjectsPage";
