@@ -62,7 +62,7 @@ Headings are matched by platform name: Instagram, TikTok, YouTube or Shorts, Lin
 | `projects/<brand>/calendars/*.md`, `campaigns/*.md` | Plans written by agents, shown on the Plan page. The first `# Heading` is the title |
 | `library/` | Imported media and voice samples |
 | `.env` | API keys. Never committed |
-| `app/.data/` | The app's own state, never committed: `settings.json`, `jobs.json`, `registry/`, `trash/<time>/<path in the repo>` |
+| `app/.data/` | The app's own state, never committed: `settings.json`, `jobs.json`, `registry/`, `trash/<time>/<path in the repo>`. `STUDIO_DATA` moves it, for tests or a second copy |
 
 ## The ready check
 
@@ -82,10 +82,27 @@ Served on `127.0.0.1` only, to the app's own page (Host and Origin are checked).
 | Plan, trash | `GET /api/plan/docs` · `GET /api/trash` · `POST /api/trash/:key/restore` · `DELETE /api/trash/:key` |
 | Research | `GET, POST /api/research` · `GET /api/research/:brand/:key` · `POST …/hooks` |
 | Library, voices | `GET /api/library` · `GET /api/library/voices` · `POST /api/library/sample`, `…/upload` · `PUT /api/library/folders` · `GET /api/voices` |
-| Agents, jobs | `GET, PUT /api/agents` · `POST …/:id/install`, `…/:id/test` · `POST, DELETE …/:id/key` · `POST /api/claude` · `GET /api/conversations` · `GET /api/jobs`, `…/:id`, `…/:id/stream` · `POST …/:id/cancel` · `GET /api/events` |
+| Agents, jobs | `GET, PUT /api/agents` · `POST …/:id/install`, `…/:id/test` · `POST, DELETE …/:id/key` · `GET /api/skills` · `POST /api/chat`, `…/:id/message`, `…/:id/answer/:ask` · `GET /api/conversations` · `GET /api/jobs`, `…/:id`, `…/:id/stream` · `POST …/:id/cancel` · `GET /api/events` |
 | Apps, registry | `GET /api/apps` · `POST …/:id/install`, `connect`, `folder`, `remove` · `POST /api/apps/custom` · `GET /api/registry`, `/api/templates` · `POST /api/registry/refresh` · `PUT /api/registry/sources` |
 | Everything else | `GET /api/overview`, `/api/meta`, `/api/doctor` · `GET, PUT /api/settings` · `POST /api/settings/test`, `/api/settings/fix/:id` · `GET /files/*`, `/media/:i/*` (streamed, with ranges) |
 
 **Saving scenes.** `GET` a project returns `rev`, a fingerprint of `content.json`. Send it back as `?rev=` when saving. If the file changed in between, for example because an agent wrote it, the answer is `409` and nothing is overwritten. Without `rev` the save always goes through. The brief and captions work the same way with `was`, the text being replaced.
 
+**Talking with an agent.** `POST /api/chat` takes `{ prompt, sessionId?, title?, meta? }` and answers with a job; `sessionId` continues a conversation. In the job's events, `ask` is something the agent waits for. Answer it with `{ decision: "allow" | "always" | "deny" }`, or `{ answers: { "<question>": ["<choice>"] } }`. The command that runs is always the one that was asked about, whatever the page sends.
+
+**Staying up to date.** `/api/events` sends `job` when a task moves on, and `files` with the changed folders (`["projects/ember/2026-12-28-launch"]`) when anything on disk changes.
+
 **Moving folders.** Rename and delete answer `409` when another program has a file in the folder open, and refuse while a task is running for the project. A brand can't be deleted while projects use it.
+
+## MCP: the studio for other agents
+
+`scripts/mcp.mjs` speaks MCP over stdin and stdout, and calls the routes above, so the app has to be running (`STUDIO_PORT` if it isn't on 4317). Connect it from Settings → Outside the app.
+
+| Tool | Does |
+|---|---|
+| `studio_overview`, `get_brand`, `get_project` | Look things up |
+| `create_project`, `write_project` | Start a project; change scenes, brief, captions, date or status. An edit made meanwhile isn't overwritten |
+| `run_step`, `check_task` | Voice, build or render, and how it's going |
+| `get_workflow` | The skills in `.claude/skills/`, also offered as MCP prompts |
+
+It can't delete anything, change settings or read keys.

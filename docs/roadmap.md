@@ -9,6 +9,8 @@ What the studio can't do yet, and what's worth doing next. The order is a recomm
 
 ## Known limits
 
+- **Only Claude can ask and listen while it works.** Codex and Gemini answer when they're done ([why](decisions.md)).
+- **Conversations started in a terminal aren't listed in the app.** Their work shows up, the conversation doesn't.
 - **Posting is manual** ([why](decisions.md)).
 - **Numbers come when you ask.** Nothing checks posts on its own. Instagram and TikTok often refuse yt-dlp, and LinkedIn, X, Threads and Pinterest aren't fetched at all: type those views in. One post per platform per project.
 - **One person, one computer.** No accounts, no sync. Two people share work through Git.

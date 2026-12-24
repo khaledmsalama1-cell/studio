@@ -76,7 +76,7 @@ Extra tools, skills and MCP connectors are added from the Apps page (local catal
 
 ## Studio UI
 
-`npm run app` serves a local web UI (`app/`, organised by feature with logic kept apart from UI: follow the code layout and code standards in `docs/app.md`, and run `npm test` in `app/`) that edits the same files and runs the same npm scripts. Tasks from the UI go to the agent picked in Settings → Agents: Claude Code, OpenAI Codex or Gemini CLI (`app/server/features/agents/agents.mjs`; Codex reads `AGENTS.md`, Gemini reads `GEMINI.md`, both point back here). The agent runs headless: no one can answer questions mid-task, so finish the work and put questions in the final message.
+`npm run app` serves a local web UI (`app/`, organised by feature with logic kept apart from UI: follow the code layout and code standards in `docs/app.md`, and run `npm test` in `app/`) that edits the same files and runs the same npm scripts. Tasks from the UI go to the agent picked in Settings → Agents: Claude Code, OpenAI Codex or Gemini CLI (`app/server/features/agents/agents.mjs`; Codex reads `AGENTS.md`, Gemini reads `GEMINI.md`, both point back here). The app shows the person the skills and steps you use. Claude can ask questions and get commands approved while it works, but the person may have stepped away: ask only what changes the result, early and all at once. Codex and Gemini run headless: finish the work and put questions in the final message. Agents in other apps reach the studio through `scripts/mcp.mjs`.
 
 ## Where things are
 

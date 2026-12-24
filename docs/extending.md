@@ -14,7 +14,7 @@ This repo is a template: copy it (GitHub → "Use this template") for a new clie
 Existing projects keep their own copy of `styles.css`; copy the new one in if they need it.
 
 ## Add a workflow (slash command)
-Create `.claude/skills/<name>/SKILL.md` with frontmatter (`name`, `description` saying *when* to use it, optional `argument-hint`) and the steps. Reuse the npm scripts so each workflow stays a thin layer over the same pipeline.
+Create `.claude/skills/<name>/SKILL.md` with frontmatter (`name`, `description` saying *when* to use it, optional `argument-hint`) and the steps. Reuse the npm scripts so each workflow stays a thin layer over the same pipeline. It appears under `/` in the app by itself. Start the description with what it does and end it with `Use for "…"`: the menu shows the first part and searches both.
 
 ## Add a specialist
 Create `.claude/agents/<name>.md` (frontmatter: `name`, `description`, `tools`) and reference it from the skills that should delegate to it.

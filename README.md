@@ -20,7 +20,15 @@ claude                         # open Claude Code here
 npm run app                    # …or use the web UI: http://127.0.0.1:4317
 ```
 
-**Studio UI** — a local web app for all of it: brand DNA editor, project editor with a live scene strip and one-click voice/build/render, a posting plan, ready-to-copy captions, research reports with charts, a Claude chat that drives the repo, and a live job dock. See [docs/app.md](docs/app.md).
+**Studio UI** — a local web app for all of it: brand DNA editor, project editor with a live scene strip and one-click voice/build/render, a posting plan, ready-to-copy captions, research reports with charts, and your agent beside every page. See [docs/app.md](docs/app.md).
+
+**The agent, wherever you are.** In the app, Claude shows the skills and steps it uses, asks before it runs something new, and takes messages while it works; Codex and Gemini work too. In a terminal, `claude` in this folder has the same skills. From anywhere else on your computer, connect the studio once:
+
+```bash
+claude mcp add studio --scope user -- node "<this folder>/scripts/mcp.mjs"
+```
+
+Settings → Outside the app has the exact command, and the setup for Claude Desktop, Cursor, Codex and Gemini.
 
 Then just ask, or use the slash commands:
 
@@ -102,6 +110,7 @@ brand.json ─► content.json ─► voiceover.mp3 + captions.json ─► index
 │   ├── social/                   # scrape.mjs, analyze.mjs, hooks.mjs, providers/{ytdlp,apify,graph}.mjs
 │   ├── new-project.mjs  voiceover.mjs  build.mjs
 │   ├── preview.mjs  render.mjs  variants.mjs  doctor.mjs
+│   ├── mcp.mjs                   # the studio for agents in other apps
 │   └── lib/
 ├── docs/                         # setup, brand fields, engines, extending
 ├── library/                      # imported media and generated voice samples

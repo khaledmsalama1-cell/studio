@@ -2,6 +2,25 @@
 
 Why the studio is built the way it is. Add an entry when a choice would surprise the next person, or when you undo one. Newest first.
 
+## 17. Yellow is the agent (Dec 2026)
+
+The old design used yellow for "live", "waiting" and warnings, and gave every page its own coloured cards. Now the interface is neutral, cobalt is what you can press, and yellow is only the agent, drawn as the disc from the logo. One look at the rail says whether it's busy or needs you.
+**Cost:** warnings can't be yellow. They're words, with a red mark when something is really wrong.
+
+## 16. Other apps reach the studio through the running app (Dec 2026)
+
+`scripts/mcp.mjs` could have edited files itself. It calls the app instead, so the same checks apply (no overwriting a newer version, valid dates) and what another agent does appears on screen. It has no tool to delete, change settings or read keys, because the agent using it was started somewhere we can't see.
+**Cost:** the app has to be running. The tools say so when it isn't.
+
+## 15. Pages hear about changed files from the disk (Dec 2026)
+
+An agent in a terminal, an editor and Git all change projects without telling the app. So the server watches `projects/` and `brands/` and tells open pages, instead of every writer having to report. Windows also announces files that were only read, so a change counts only if the file was just written.
+
+## 14. Claude's conversation stays open while it works (Dec 2026)
+
+Undoes part of 5. Claude Code can exchange JSON messages with the program that started it, so it can ask for approval, put a question, or read a message halfway. Before, it refused what wasn't allowed and guessed the rest. We use the command-line tool for this, not its SDK: no extra dependency, and people keep their own sign-in and version.
+**Cost:** the messages for approvals aren't documented as a stable interface. Everything that depends on them is in `adapters.mjs` and `run.mjs`, and `agents.test.mjs` plays the other side. Codex and Gemini can't do this yet, so they work as before.
+
 ## 13. A brand's own posts are one more research report (Dec 2026)
 
 Numbers sit with the project that made the post (`results.json`), and `writeReports()` turns them into the same report social research makes. So the charts, the insights and the agents need nothing new. The studio knows one thing a scraper doesn't: the line the video really opens with.
@@ -39,7 +58,7 @@ Speech recognition mishears: "Pour over" for "Pour-over", "or past" for "are pas
 ## 5. Agents are command-line tools run as jobs (2026)
 
 Claude Code, Codex and Gemini run headless in the repo with their own sign-in. The studio never handles those accounts, and anything the app can do, an agent can do with the same files and scripts.
-**Cost:** agents can't ask a question halfway, so instructions tell them to finish and put questions at the end.
+**Cost:** an agent that can't ask halfway has to finish and put its questions at the end. Claude can ask since 14.
 
 ## 4. The server listens on 127.0.0.1 only (2026)
 
