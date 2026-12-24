@@ -3,10 +3,10 @@ import fs from "node:fs";
 import path from "node:path";
 import { listJobs } from "../../core/jobs.mjs";
 import { need } from "../../core/http.mjs";
-import { readJSON, relPath } from "../../core/paths.mjs";
+import { relPath } from "../../core/paths.mjs";
 import { moveFolder, trashFolder } from "../../core/trash.mjs";
 import { slugify, today, writeJSON } from "../../../../scripts/lib/util.mjs";
-import { projectDir, projectsDir } from "./projects.mjs";
+import { projectDir, projectJSON, projectsDir } from "./projects.mjs";
 
 // Renders and captured frames belong to the original; the copy makes its own
 const NOT_COPIED = new Set(["out", ".ui-snapshots", ".hyperframes", "snapshots", ".remotion-props.json"]);
@@ -25,10 +25,10 @@ const needIdle = (brand, id) => need(!listJobs({ brand, project: id, status: "ru
 /** Copy a project's scenes, media, voiceover and captions into a new draft; returns the new id */
 export function duplicateProject(brand, id, name) {
   const dir = projectDir(brand, id);
+  const { publishAt, postedAt, ...project } = projectJSON(dir);
   const copy = freeId(brand, today(), name?.trim() || `${id.replace(/^\d{4}-\d{2}-\d{2}-/, "")}-copy`);
   const dest = path.join(projectsDir, brand, copy);
   fs.cpSync(dir, dest, { recursive: true, filter: (src) => path.dirname(src) !== dir || !NOT_COPIED.has(path.basename(src)) });
-  const { publishAt, postedAt, ...project } = readJSON(path.join(dest, "project.json"));
   writeJSON(path.join(dest, "project.json"), { ...project, createdAt: today(), status: "draft" });
   return copy;
 }

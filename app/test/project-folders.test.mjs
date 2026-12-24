@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { deleteProject, duplicateProject, renameProject } from "../server/features/projects/folders.mjs";
-import { getProjectDetail, listProjects, projectsDir, saveContent, setPublishAt } from "../server/features/projects/projects.mjs";
+import { getProjectDetail, listProjects, projectsDir, saveContent, saveText, setPublishAt } from "../server/features/projects/projects.mjs";
 import { listTrash, purge, restore } from "../server/core/trash.mjs";
 import { fileResponse } from "../server/core/stream.mjs";
 import { today } from "../../scripts/lib/util.mjs";
@@ -85,6 +85,22 @@ test("saving: a newer version on disk isn't overwritten", () => {
   assert.notEqual(next, rev);
   assert.throws(() => saveContent(brand, "2026-01-05-edit", content, rev), { status: 409 });
   assert.equal(getProjectDetail(brand, "2026-01-05-edit").content.scenes[0].text, "Mine");
+});
+test("saving: captions an agent wrote meanwhile aren't overwritten", () => {
+  make("2026-01-10-text");
+  saveText(brand, "2026-01-10-text", "caption", "mine", "");
+  fs.writeFileSync(at("2026-01-10-text", "caption.md"), "the agent's");
+  assert.throws(() => saveText(brand, "2026-01-10-text", "caption", "mine, longer", "mine"), (e) => e.status === 409);
+  saveText(brand, "2026-01-10-text", "caption", "mine, longer"); // "Keep my edits"
+  assert.equal(fs.readFileSync(at("2026-01-10-text", "caption.md"), "utf8"), "mine, longer");
+});
+test("saving: a half-written project.json is left alone", () => {
+  make("2026-01-11-half");
+  const half = '{ "brandSlug": "x", "for';
+  fs.writeFileSync(at("2026-01-11-half", "project.json"), half);
+  assert.throws(() => setPublishAt(brand, "2026-01-11-half", "2027-02-01"), /can't be read/);
+  assert.throws(() => duplicateProject(brand, "2026-01-11-half", "copy"), /can't be read/);
+  assert.equal(fs.readFileSync(at("2026-01-11-half", "project.json"), "utf8"), half);
 });
 test("projects: one broken content.json doesn't take the list down", () => {
   make("2026-01-06-broken");

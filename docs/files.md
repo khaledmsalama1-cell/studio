@@ -81,6 +81,6 @@ Served on `127.0.0.1` only, to the app's own page (Host and Origin are checked).
 | Apps, registry | `GET /api/apps` · `POST …/:id/install`, `connect`, `folder`, `remove` · `POST /api/apps/custom` · `GET /api/registry`, `/api/templates` · `POST /api/registry/refresh` · `PUT /api/registry/sources` |
 | Everything else | `GET /api/overview`, `/api/meta`, `/api/doctor` · `GET, PUT /api/settings` · `POST /api/settings/test`, `/api/settings/fix/:id` · `GET /files/*`, `/media/:i/*` (streamed, with ranges) |
 
-**Saving scenes.** `GET` a project returns `rev`, a fingerprint of `content.json`. Send it back as `?rev=` when saving. If the file changed in between, for example because an agent wrote it, the answer is `409` and nothing is overwritten. Without `rev` the save always goes through.
+**Saving scenes.** `GET` a project returns `rev`, a fingerprint of `content.json`. Send it back as `?rev=` when saving. If the file changed in between, for example because an agent wrote it, the answer is `409` and nothing is overwritten. Without `rev` the save always goes through. The brief and captions work the same way with `was`, the text being replaced.
 
 **Moving folders.** Rename and delete answer `409` when another program has a file in the folder open, and refuse while a task is running for the project. A brand can't be deleted while projects use it.

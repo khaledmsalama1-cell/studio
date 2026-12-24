@@ -20,8 +20,8 @@ export const duplicateProject = (brand: string, id: string) => api.post<{ id: st
 export const renameProject = (brand: string, id: string, name: string) => api.post<{ id: string }>(`/api/projects/${brand}/${id}/rename`, { name });
 /** Moves it to the trash; `key` restores it */
 export const deleteProject = (brand: string, id: string) => api.del<{ key: string }>(`/api/projects/${brand}/${id}`);
-/** brief.md or caption.md */
-export const saveProjectText = (brand: string, id: string, file: string, body: { text: string }) => api.put(`/api/projects/${brand}/${id}/${file}`, body);
+/** brief.md or caption.md. `was` is the text being replaced, so a newer version isn't overwritten */
+export const saveProjectText = (brand: string, id: string, file: string, body: { text: string; was?: string }) => api.put(`/api/projects/${brand}/${id}/${file}`, body);
 export const uploadProjectAssets = (brand: string, id: string, form: FormData) => api.post<{ saved: string[] }>(`/api/projects/${brand}/${id}/assets`, form);
 /** voice | build | render | snapshot | preview | sync */
 export const runProjectStep = (brand: string, id: string, step: string, body?: unknown) => startJob(`/api/projects/${brand}/${id}/run/${step}`, body);

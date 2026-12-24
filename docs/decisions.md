@@ -13,7 +13,7 @@ Windows won't move a folder while a file inside is open, and a video on screen k
 
 ## 10. Edits save themselves, and the newest version on disk wins (Dec 2026)
 
-You and an agent often work on the same `content.json`. Each save sends the fingerprint of the version it started from. If the file changed since, the server answers 409 and the editor asks which version to keep. We didn't try to merge: scenes are short, and a wrong merge is worse than a question.
+You and an agent often work on the same scenes, brief or captions. Each save says which version it started from. If the file changed since, the server answers 409 and the editor asks which version to keep. We didn't try to merge: scenes are short, and a wrong merge is worse than a question.
 
 ## 9. One set of checks for "ready to post" (Dec 2026)
 

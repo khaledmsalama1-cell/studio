@@ -20,7 +20,7 @@ export function registerProjects(app) {
     if (file === "content") return c.json({ rev: saveContent(brand, id, body, c.req.query("rev")) });
     if (file === "status") setStatus(brand, id, body.status);
     else if (file === "plan") setPublishAt(brand, id, body.publishAt);
-    else saveText(brand, id, file, body.text);
+    else saveText(brand, id, file, body.text, body.was);
     return c.json({ ok: true });
   });
   app.post("/api/projects/:brand/:id/duplicate", async (c) => c.json({ id: duplicateProject(c.req.param("brand"), c.req.param("id"), (await c.req.json()).name) }));

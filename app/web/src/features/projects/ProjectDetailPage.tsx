@@ -17,6 +17,7 @@ import { Pipeline } from "./Pipeline";
 import { ProjectMenu } from "./ProjectMenu";
 import { PublishTab } from "./PublishTab";
 import { AddScene, SceneFields } from "./SceneFields";
+import { Conflict } from "./Conflict";
 import { TextDoc } from "./TextDoc";
 
 type Tab = "brief" | "caption" | "audio" | "assets" | "frames" | "publish" | "ask";
@@ -120,11 +121,7 @@ function Editor({ brand, id }: { brand: string; id: string }) {
       </div>
 
       {conflict && (
-        <div role="alert" className="mb-6 flex flex-wrap items-center gap-3 rounded-[var(--radius-panel)] border border-line bg-signal-soft px-5 py-3 text-body">
-          <span className="min-w-0 flex-1">This project was changed somewhere else while you were editing, so your latest edits aren't saved</span>
-          <Button size="sm" onClick={() => resolve("theirs")}>Use the other version</Button>
-          <Button size="sm" onClick={() => resolve("mine")}>Keep my edits</Button>
-        </div>
+        <Conflict what="This project" resolve={resolve} />
       )}
       <div ref={steps} className="scroll-mt-6">
       <Pipeline

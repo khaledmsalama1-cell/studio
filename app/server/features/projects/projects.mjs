@@ -11,7 +11,7 @@ import { getSettings } from "../../core/settings.mjs";
 import { loadEnvInto } from "../../core/env.mjs";
 import { cached as registryCache } from "../registry/registry.mjs";
 import { checkFolder, parsePosts } from "../../../../scripts/lib/publish.mjs";
-import { today } from "../../../../scripts/lib/util.mjs";
+import { today, writeJSON } from "../../../../scripts/lib/util.mjs";
 
 export const projectsDir = path.join(ROOT, "projects");
 
@@ -20,6 +20,13 @@ export function projectDir(brand, id) {
   const dir = path.join(projectsDir, brand, id);
   if (!fs.existsSync(path.join(dir, "project.json"))) throw bad("Project not found", 404);
   return dir;
+}
+
+/** project.json, or an error when it can't be read: writing back a part of it would lose the rest */
+export function projectJSON(dir) {
+  const project = readJSON(path.join(dir, "project.json"));
+  need(project, "project.json can't be read. Fix the file, or ask your agent to");
+  return project;
 }
 
 export function outputs(dir) {
@@ -163,19 +170,19 @@ export function getProjectDetail(brand, id) {
 }
 
 // ---------------------------------------------------------------- editing
-const writeJSON = (p, v) => fs.writeFileSync(p, JSON.stringify(v, null, 2) + "\n");
 export const STATUSES = ["draft", "in-review", "ready", "posted", "archived"];
+const changedElsewhere = () => bad("This was changed somewhere else, for example by your agent", 409);
 /** Save the scenes; `rev` is the version being replaced, and a newer one on disk is never overwritten. Returns the new version */
 export function saveContent(brand, id, content, rev) {
   need(Array.isArray(content?.scenes), "content.json needs a scenes list");
   const p = path.join(projectDir(brand, id), "content.json");
-  if (rev && revOf(readText(p)) !== rev) throw bad("This project was changed somewhere else, for example by your agent", 409);
+  if (rev && revOf(readText(p)) !== rev) throw changedElsewhere();
   writeJSON(p, content);
   return revOf(readText(p));
 }
 const patchProject = (brand, id, change) => {
-  const p = path.join(projectDir(brand, id), "project.json");
-  writeJSON(p, { ...readJSON(p), ...change });
+  const dir = projectDir(brand, id);
+  writeJSON(path.join(dir, "project.json"), { ...projectJSON(dir), ...change });
 };
 /** When a project goes out: "2026-12-28" or "2026-12-28T18:00" in local time, or empty to take it off the plan */
 export function setPublishAt(brand, id, when) {
@@ -187,10 +194,12 @@ export function setStatus(brand, id, status) {
   patchProject(brand, id, { status, postedAt: status === "posted" ? today() : undefined });
 }
 const TEXT_FILES = { brief: "brief.md", caption: "caption.md" };
-/** brief.md or caption.md */
-export function saveText(brand, id, file, text) {
+/** brief.md or caption.md. `was` is the text being replaced; a newer one on disk is never overwritten */
+export function saveText(brand, id, file, text, was) {
   need(TEXT_FILES[file], "Unknown file");
-  fs.writeFileSync(path.join(projectDir(brand, id), TEXT_FILES[file]), text ?? "");
+  const p = path.join(projectDir(brand, id), TEXT_FILES[file]);
+  if (was !== undefined && readText(p) !== was) throw changedElsewhere();
+  fs.writeFileSync(p, text ?? "");
 }
 /** Save uploaded files ({ name, bytes }) into the project's assets/; returns their paths */
 export function saveAssets(brand, id, files) {
