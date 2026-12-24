@@ -20,7 +20,7 @@ claude                         # open Claude Code here
 npm run app                    # …or use the web UI: http://127.0.0.1:4317
 ```
 
-**Studio UI** — a local web app for all of it: brand DNA editor, project editor with a live scene strip and one-click voice/build/render, research reports with charts, a Claude chat that drives the repo, and a live job dock. See [docs/app.md](docs/app.md).
+**Studio UI** — a local web app for all of it: brand DNA editor, project editor with a live scene strip and one-click voice/build/render, a posting plan, ready-to-copy captions, research reports with charts, a Claude chat that drives the repo, and a live job dock. See [docs/app.md](docs/app.md).
 
 Then just ask, or use the slash commands:
 
@@ -51,6 +51,7 @@ npm run voice -- projects/acme-studio/<date>-launch-teaser             # [--prov
 npm run build -- projects/acme-studio/<date>-launch-teaser
 npm run preview -- projects/acme-studio/<date>-launch-teaser           # live studio
 npm run render -- projects/acme-studio/<date>-launch-teaser --variants 1x1,16x9
+npm run ready -- projects/acme-studio/<date>-launch-teaser             # what to fix before posting
 ```
 
 ```
@@ -118,6 +119,10 @@ brand.json ─► content.json ─► voiceover.mp3 + captions.json ─► index
 - [Brand DNA](docs/brand.md) — every brand.json field and where it's used
 - [Engines](docs/engines.md) — how HyperFrames/Remotion projects are built and rendered
 - [Extending](docs/extending.md) — add formats, scene types, workflows, voice providers
+- [Files and API](docs/files.md) — what every file holds, the ready check, the app's routes
+- [Decisions](docs/decisions.md) — why it's built this way
+- [Testing](docs/testing.md) — what's covered, what to check by hand
+- [Roadmap](docs/roadmap.md) — what's next, known limits · [Changelog](CHANGELOG.md)
 
 ## Requirements
 Node ≥ 22, ffmpeg. Optional: yt-dlp (social research), ElevenLabs API key, `uv` (local Kokoro voice), Remotion (company license needed above Remotion's free-tier size).

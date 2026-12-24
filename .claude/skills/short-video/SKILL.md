@@ -8,7 +8,7 @@ argument-hint: <brand-slug> <topic or brief> [--engine remotion] [--format reel|
 
 ## 1. Brief
 - Load the brand. Pick format: `reel` (tips/story/education), `promo` (product), `landscape` (YouTube/LinkedIn).
-- `npm run new -- --brand <slug> --format <format> --name <short-name>` (add `--engine remotion` if asked).
+- `npm run new -- --brand <slug> --format <format> --name <short-name>` (add `--engine remotion` if asked, `--publish-at <date>` if it has one). If the project already exists, for example from a calendar, work in it.
 - Fill `brief.md`: goal, persona, pillar, 3 hooks (use `templates/copy/hooks.md`), key message, CTA.
 
 ## 2. Script → content.json
@@ -33,6 +33,7 @@ Optional music: `content.json → music.file` (licensed track, or ElevenLabs `co
 
 ## 5. Render + deliver
 - `npm run render -- <project> --variants 1x1,16x9` (only the variants they need).
-- Run the `qa-reviewer` agent on the project.
-- Write `caption.md` (per-platform caption, hashtags from brand.json, YouTube title) and set `status: "ready"` in project.json.
+- Write `caption.md`: one `## Platform` section per platform on the brief's **Platforms:** line, with hashtags from brand.json. YouTube starts with `Title: …`.
+- `npm run ready -- <project>` and fix everything it lists. Then run the `qa-reviewer` agent for what a script can't judge.
+- Set `status: "ready"` in project.json.
 - Report output paths.
