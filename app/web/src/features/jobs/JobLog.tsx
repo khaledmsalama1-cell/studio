@@ -16,7 +16,7 @@ export function JobLog({ id, before }: { id: string; before?: ReactNode }) {
     const el = box.current;
     if (el && el.scrollHeight - el.scrollTop - el.clientHeight < 120) el.scrollTop = el.scrollHeight;
   }, [job?.log.length, job?.events.length]);
-  if (!job) return <div className="p-4 text-body text-ink-3">Loading…</div>;
+  if (!job) return <div className="bone m-4 h-24 !rounded-xl" />;
   return (
     <div className="flex h-full min-h-0 flex-col">
       <div className="flex min-h-11 flex-none items-center gap-2.5 px-4 py-1.5">

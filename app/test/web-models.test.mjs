@@ -1,15 +1,15 @@
 // Unit tests for the UI's pure logic (features/*/model.ts). Run: npm test
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { recommendStarters, exploreStarters, industriesOf, contrastRatio, withNarrator, byRecent, siteName, siteUrl } from "../web/src/features/brands/model.ts";
+import { recommendStarters, exploreStarters, industriesOf, contrastRatio, gaps, readable, sampleScenes, withNarrator, byRecent, siteName, siteUrl } from "../web/src/features/brands/model.ts";
 import { filterProjects, projectName } from "../web/src/features/projects/model.ts";
 import { groupOn, withGroup, extraTools, permissionMode, connectionState, connectWays, agentState, TOOL_GROUPS } from "../web/src/features/settings/model.ts";
 import { searchStudio } from "../web/src/features/home/model.ts";
 import { aboutPath, buildPrompt, chatTitle, describeStep, findSkills, pageAbout, resumeCommand, skillName, summarise, threadOf, threadState, toBlocks, touched } from "../web/src/features/agents/model.ts";
 import { fillTemplate, findTemplates, ideaPrompt, isIdea, matchFormats, matchSizes, mixTemplates, topicsOf, writePrompt } from "../web/src/features/create/model.ts";
 import { filterApps, categoryName } from "../web/src/features/apps/model.ts";
-import { filterMedia, mediaFacets } from "../web/src/features/library/model.ts";
-import { findReport, rankPosts } from "../web/src/features/research/model.ts";
+import { filterMedia, inOrder } from "../web/src/features/library/model.ts";
+import { findReport, needsSource, platformOf, rankPosts } from "../web/src/features/research/model.ts";
 
 const starter = (id, industry) => ({ id, industry, industryLabel: industry });
 
@@ -36,6 +36,20 @@ test("brands: explore shows one per industry, avoiding ones already shown", () =
 test("brands: contrast ratio matches WCAG, rejects bad colours", () => {
   assert.equal(Math.round(contrastRatio("#000000", "#ffffff")), 21);
   assert.equal(contrastRatio("#fff", "#000000"), null);
+});
+test("brands: a colour is moved only as far as it takes to be read", () => {
+  assert.equal(readable("#111111", "#FFFFFF", 4.5), "#111111");
+  const fixed = readable("#9BB7FF", "#FFFFFF", 4.5);
+  assert.ok(contrastRatio(fixed, "#FFFFFF") >= 4.5 && contrastRatio(fixed, "#FFFFFF") < 5);
+  assert.ok(contrastRatio(readable("#333333", "#111111", 4.5), "#111111") >= 4.5); // lighter on dark
+});
+test("brands: what's missing, and scenes to show the look on", () => {
+  assert.equal(gaps({}, { logo: false, photos: false }).length, 6);
+  const full = { voice: { tone: ["warm"], examples: ["Hello there"] }, audio: { voices: { narrator: { voice_id: "x" } } }, audience: [{}], content_pillars: [{ name: "Tips" }], name: "Ember" };
+  assert.deepEqual(gaps(full, { logo: true, photos: true }), []);
+  const s = sampleScenes(full);
+  assert.deepEqual([s.reel.text, s.post.items, s.square.author], ["Ember", ["Tips"], "Ember"]);
+  assert.equal(sampleScenes({ name: "New" }).square.type, "cta");
 });
 test("brands: swapping the narrator keeps its other settings", () => {
   const b = { name: "X", audio: { voices: { narrator: { provider: "kokoro", voice_id: "af_heart", settings: { s: 1 } } } } };
@@ -174,8 +188,16 @@ test("apps, library and research rules", () => {
   assert.equal(categoryName([["ai", "AI generation"]], "ai"), "AI generation");
   assert.equal(categoryName([], "video-editors"), "video editors");
   const media = [{ brand: "a", source: "render" }, { brand: "b", source: "imported" }, { source: "imported" }];
-  assert.equal(filterMedia(media, "a", "").length, 1);
-  assert.deepEqual(mediaFacets(media), { brands: ["a", "b"], sources: ["render", "imported"] });
+  assert.deepEqual(filterMedia(media, { brand: "a" }), [media[0], media[2]]); // imported files belong to every brand
+  assert.equal(filterMedia([{ name: "Reel.mp4", kind: "video", projectName: "Fresh beans" }], { kind: "video", q: "beans reel" }).length, 1);
+  const file = (name, mtime, project) => ({ id: name, name, mtime, project, brand: "a", source: project ? "render" : "imported" });
+  assert.deepEqual(inOrder([file("slide-02.png", 5, "deck"), file("new.png", 9), file("slide-01.png", 4, "deck"), file("old.png", 1)]).map((m) => m.name), ["new.png", "slide-01.png", "slide-02.png", "old.png"]);
+  assert.equal(platformOf("https://youtu.be/abc"), "youtube");
+  assert.equal(platformOf("@nike"), undefined);
+  const ask = { platform: "instagram", target: "@nike", provider: "auto" };
+  assert.equal(needsSource({ ...ask, env: {} }), true);
+  assert.equal(needsSource({ ...ask, env: { APIFY_TOKEN: true } }), false);
+  assert.equal(needsSource({ ...ask, target: "https://www.instagram.com/p/x", env: {} }), false);
   const list = [{ platform: "tiktok", handle: "Nike" }, { platform: "instagram", handle: "nike" }];
   assert.equal(findReport(list, "instagram", "@NIKE").platform, "instagram");
   const ranked = rankPosts([{ views: 10 }, { views: 40 }], "score", 20);

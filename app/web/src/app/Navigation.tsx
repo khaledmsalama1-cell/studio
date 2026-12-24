@@ -1,5 +1,5 @@
 // Getting around: a sidebar beside the page (icons only when the window is narrow), or a bar under it on a phone.
-import { Link, NavLink } from "react-router";
+import { Link, NavLink, useMatch, useNavigate } from "react-router";
 import { AudioLines, Blocks, CalendarDays, Check, ChevronsUpDown, Clapperboard, Home, LayoutTemplate, Layers, Menu, Palette, Plus, Search, Settings, Telescope, type LucideIcon } from "lucide-react";
 import { AGENT_SHORT, Disc, agentState, useAgents } from "@/features/agents";
 import { BrandMark, useStudioBrand } from "@/features/brands";
@@ -46,8 +46,14 @@ const PageLink = ({ to, label, icon: Icon }: Page) => (
 
 /** The brand everything is about: what the lists show, and what new work is styled from */
 function BrandSwitcher() {
-  const { brands, chosen, setBrand } = useStudioBrand();
-  if (!brands?.length) return null;
+  const studio = useStudioBrand();
+  const { brands, chosen } = studio;
+  const nav = useNavigate();
+  const onBrand = useMatch("/brands/:slug");
+  // On a brand's own page, another brand means its page
+  const setBrand = (slug: string) => (onBrand && slug ? nav(`/brands/${slug}`) : (studio.setBrand(slug), onBrand && nav("/brands")));
+  if (!brands) return <div className="h-12 flex-none" />; // keeps what's below it still while they load
+  if (!brands.length) return null;
   const all = (
     <span aria-hidden className="flex size-8 flex-none items-center justify-center rounded-lg bg-press text-ink-2">
       <Layers className="size-[18px]" strokeWidth={1.75} />
@@ -102,7 +108,7 @@ export function Sidebar() {
   const { openCreate, openSearch } = useShell();
   const agent = useAgentSays();
   return (
-    <nav aria-label="Main" className="flex w-[72px] flex-none flex-col gap-0.5 overflow-y-auto bg-ground px-3 pt-4 pb-3 [scrollbar-width:none] max-md:hidden lg:w-[240px]">
+    <nav aria-label="Main" className="flex w-[72px] flex-none flex-col gap-0.5 overflow-x-hidden overflow-y-auto bg-ground px-3 pt-4 pb-3 [scrollbar-width:none] max-md:hidden lg:w-[240px]">
       <div className="mb-3 flex items-center justify-between pl-2 max-lg:flex-col max-lg:gap-2 max-lg:pl-0">
         <Link to="/" className="flex items-center gap-2.5 rounded-lg">
           <Logo className="size-7 text-ink" />
@@ -121,7 +127,7 @@ export function Sidebar() {
       <span className="h-4 flex-none" />
       {KNOW.map((p) => <PageLink key={p.to} {...p} />)}
       <Recent />
-      <div className="mt-auto flex flex-col gap-0.5 pt-6">
+      <div className="mt-auto flex flex-none flex-col gap-0.5 pt-4">
         <button onClick={agent.toggle} aria-expanded={agent.on} title={`${agent.who}${agent.says && `, ${agent.says}`} (Ctrl J)`} className={row(agent.on)}>
           <Disc {...agent.state} />
           <span className={wide}>
@@ -135,19 +141,21 @@ export function Sidebar() {
   );
 }
 
-/** The designs open last, one click away. Only where there's height to spare */
+/** The designs open last, one click away. Takes the height that's left: a line that doesn't fit wraps out of sight */
 function Recent() {
   const { brand } = useShell();
   const { data } = useProjects(brand || undefined);
   if (!data?.length) return null;
   return (
-    <div className="mt-6 max-lg:hidden [@media(max-height:760px)]:hidden">
-      <p className="px-3 pb-1.5 text-meta font-medium text-ink-3">Recent</p>
-      {data.slice(0, 5).map((p) => (
-        <Link key={p.brand + p.id} to={`/projects/${p.brand}/${p.id}`} className="flex h-9 items-center gap-3 rounded-lg px-3 text-body text-ink-2 transition-colors duration-150 hover:bg-hover hover:text-ink">
-          <FormatMark format={p.format} className="mx-0.5 size-4" />
-          <span className="min-w-0 truncate">{p.name}</span>
-        </Link>
+    <div className="mt-4 flex min-h-0 max-h-[212px] flex-1 flex-col flex-wrap overflow-hidden max-lg:hidden">
+      {data.slice(0, 5).map((p, i) => (
+        <div key={p.brand + p.id} className="w-full">
+          {!i && <p className="px-3 pt-1 pb-1.5 text-meta font-medium text-ink-3">Recent</p>}
+          <Link to={`/projects/${p.brand}/${p.id}`} className="flex h-9 items-center gap-3 rounded-lg px-3 text-body text-ink-2 -outline-offset-2 transition-colors duration-150 hover:bg-hover hover:text-ink">
+            <FormatMark format={p.format} className="mx-0.5 size-4" />
+            <span className="min-w-0 truncate">{p.name}</span>
+          </Link>
+        </div>
       ))}
     </div>
   );

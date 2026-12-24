@@ -63,7 +63,7 @@ export function listProjects(brand) {
       list.push({
         brand: b,
         id,
-        name: id.replace(/^\d{4}-\d{2}-\d{2}-/, "").replace(/-/g, " ").replace(/^./, (c) => c.toUpperCase()), // "Tired beans"
+        name: projectName(id),
         format: p.format,
         engine: p.engine,
         status: p.status || "draft",
@@ -89,6 +89,8 @@ export function listProjects(brand) {
 
 // ---------------------------------------------------------------- creating
 /** Scaffold a project (optionally from a registry template); returns its id */
+/** What a project is called: "2026-01-02-tired-beans" is "Tired beans" */
+export const projectName = (id) => id.replace(/^\d{4}-\d{2}-\d{2}-/, "").replace(/-/g, " ").replace(/^./, (c) => c.toUpperCase());
 /** A project folder name that isn't taken: <date>-<name>, then -2, -3… */
 export function freeId(brand, date, name) {
   const slug = slugify(name);

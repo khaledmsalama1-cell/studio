@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { Link, useParams } from "react-router";
-import { ExternalLink, Mic, RefreshCw } from "lucide-react";
+import { ArrowLeft, ExternalLink, Mic, RefreshCw } from "lucide-react";
 import type { Post, ResearchDetail as RD } from "@/shared/api/types";
 import { ago, count, fmt, pct } from "@/shared/format";
 import { useRun } from "@/shared/hooks/useRun";
@@ -23,7 +23,7 @@ export default function ResearchDetail() {
   const [top, setTop] = useState(5);
   const { run, running, error: runErr } = useRun();
   if (error) return <ErrorNote error={error} />;
-  if (!data) return <p className="text-ink-3">Loading…</p>;
+  if (!data) return <div className="space-y-8"><div className="bone h-20 max-w-md" /><div className="bone h-24 !rounded-panel" /><div className="bone h-72 !rounded-panel" /></div>;
   const { profile, posts } = data.data;
   const s = data.summary;
   const meta = { brand, research: key };
@@ -31,14 +31,15 @@ export default function ResearchDetail() {
 
   return (
     <>
-      <div className="mb-2 text-caption text-ink-3">
-        <Link to="/research" className="hover:text-ink">Research</Link>
-      </div>
+      <Link to="/research" className="mb-3 -ml-1.5 flex h-9 w-fit items-center gap-1.5 rounded-lg px-1.5 text-body font-medium text-ink-2 transition-colors duration-150 hover:text-ink">
+        <ArrowLeft className="size-[18px]" strokeWidth={2} />
+        Research
+      </Link>
       <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
         <div className="min-w-0">
           <h1 className="text-title">{profile.name}</h1>
           <p className="mt-1.5 text-body text-ink-2">
-            {PLATFORM_LABEL[profile.platform]} · {own ? `${count(posts.length, "post")} made in the studio` : `@${profile.handle} · ${count(posts.length, "post")} via ${data.data.provider}`} · updated {ago(data.data.scraped_at)}
+            {[PLATFORM_LABEL[profile.platform], !own && `@${profile.handle}`, `${count(posts.length, "post")}${own ? " made in the studio" : ""}`, `updated ${ago(data.data.scraped_at)}`].filter(Boolean).join(", ")}
             {profile.url && (
               <a href={profile.url} target="_blank" rel="noreferrer" className="ml-2 inline-flex items-center gap-1 text-cobalt hover:underline">
                 Open profile <ExternalLink className="size-3.5" />
@@ -78,8 +79,8 @@ export default function ResearchDetail() {
       </div>
       <ErrorNote error={runErr} />
 
-      {/* Headline numbers: the few figures that set the bar for everything else */}
-      <dl className="mb-8 grid grid-cols-2 gap-px overflow-hidden rounded-panel border border-line-soft bg-line-soft @xl:grid-cols-3 @3xl:grid-cols-6">
+      {/* The few figures that set the bar for everything else, as far as they're known */}
+      <dl className="mb-10 flex flex-wrap gap-x-12 gap-y-6">
         {[
           ["Followers", fmt(profile.followers)],
           ["Typical views", fmt(s.median_views)],
@@ -87,10 +88,10 @@ export default function ResearchDetail() {
           ["Posts a week", fmt(s.posts_per_week)],
           ["Typical length", s.median_duration ? `${Math.round(s.median_duration)}s` : "–"],
           ["Breakout posts", `${s.outliers.length} of ${posts.length}`],
-        ].map(([k, v]) => (
-          <div key={k} className="bg-surface px-5 py-4">
-            <dt className="text-caption text-ink-2">{k}</dt>
-            <dd className="mt-1 font-display text-section tabular-nums">{v}</dd>
+        ].filter(([, v]) => v !== "–").map(([k, v]) => (
+          <div key={k} className="flex flex-col-reverse">
+            <dt className="mt-1 text-caption text-ink-2">{k}</dt>
+            <dd className="font-display text-title tabular-nums">{v}</dd>
           </div>
         ))}
       </dl>
@@ -161,20 +162,14 @@ function Overview({ data }: { data: RD }) {
         </ol>
         <p className="mt-3 text-meta text-ink-3">Score = views compared with this account's typical post. 2× or more is a breakout.</p>
       </Panel>
-      <Panel title="Length">
-        {s.by_length.length ? <BarChart bars={s.by_length.map((g) => ({ label: g.key, value: g.median_score, note: `${n(g)}, median ${fmt(g.median_views)} views` }))} /> : <p className="text-ink-3">No duration data.</p>}
-      </Panel>
+      {s.by_length.length > 0 && <Panel title="Length"><BarChart bars={s.by_length.map((g) => ({ label: g.key, value: g.median_score, note: `${n(g)}, median ${fmt(g.median_views)} views` }))} /></Panel>}
       <Panel title="Format">
         <BarChart bars={s.by_type.map((g) => ({ label: g.key, value: g.median_score, note: n(g) }))} />
       </Panel>
-      <Panel title={`Day posted (${s.timezone})`}>
-        {days.length ? <BarChart bars={days.map((g) => ({ label: g.key, value: g.median_score, note: n(g) }))} /> : <p className="text-ink-3">No posting dates yet.</p>}
-      </Panel>
-      <Panel title="Hour posted">
-        {hours.length ? <BarChart bars={(hours.length > 12 ? s.by_hour.slice(0, 10) : hours).map((g) => ({ label: g.key, value: g.median_score, note: n(g) }))} /> : <p className="text-ink-3">No posting times yet.</p>}
-      </Panel>
-      <Panel title="Hashtags" className="@3xl:col-span-2">
-        {s.hashtags.length ? (
+      {days.length > 0 && <Panel title={`Day posted (${s.timezone})`}><BarChart bars={days.map((g) => ({ label: g.key, value: g.median_score, note: n(g) }))} /></Panel>}
+      {hours.length > 0 && <Panel title="Hour posted"><BarChart bars={(hours.length > 12 ? s.by_hour.slice(0, 10) : hours).map((g) => ({ label: g.key, value: g.median_score, note: n(g) }))} /></Panel>}
+      {s.hashtags.length > 0 && (
+        <Panel title="Hashtags" className="@3xl:col-span-2">
           <div className="flex flex-wrap gap-2">
             {s.hashtags.map((h) => (
               <span key={h.tag} className="rounded-full border border-line-soft bg-raised px-3 py-1 text-caption" title={`Used ${h.uses}×, median ${h.median_score?.toFixed(2)}× views`}>
@@ -183,10 +178,8 @@ function Overview({ data }: { data: RD }) {
               </span>
             ))}
           </div>
-        ) : (
-          <p className="text-ink-3">No hashtags used.</p>
-        )}
-      </Panel>
+        </Panel>
+      )}
     </div>
   );
 }

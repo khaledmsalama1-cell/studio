@@ -78,7 +78,7 @@ export default function SettingsPage() {
         <div className="max-w-[880px] min-w-0">
           <ErrorNote error={err} />
           {!data ? (
-            <p className="text-ink-3">Loading…</p>
+            <div className="bone h-48 !rounded-panel" />
           ) : section === "agents" ? (
             <AgentsSection />
           ) : section === "connections" ? (

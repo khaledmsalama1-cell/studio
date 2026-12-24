@@ -1,4 +1,5 @@
 // Brand rules, kept out of components so they can be tested on their own.
+import type { Scene } from "@/shared/api/types";
 
 type BrandJson = { audio?: { voices?: Record<string, Record<string, unknown>> } } & Record<string, unknown>;
 
@@ -70,4 +71,38 @@ export function contrastRatio(a: string, b: string) {
   if (!/^#[0-9a-f]{6}$/i.test(a) || !/^#[0-9a-f]{6}$/i.test(b)) return null;
   const [x, y] = [luminance(a), luminance(b)].sort((m, n) => n - m);
   return (x + 0.05) / (y + 0.05);
+}
+/** A colour moved towards black or white, by as little as it takes to be readable on another */
+export function readable(fg: string, bg: string, min: number) {
+  if ((contrastRatio(fg, bg) ?? min) >= min) return fg;
+  const to = luminance(bg) > 0.18 ? 0 : 255;
+  const mix = (t: number) => `#${[1, 3, 5].map((i) => Math.round(parseInt(fg.slice(i, i + 2), 16) * (1 - t) + to * t).toString(16).padStart(2, "0")).join("")}`.toUpperCase();
+  for (let t = 0.02; t < 1; t += 0.02) if (contrastRatio(mix(t), bg)! >= min) return mix(t);
+  return mix(1);
+}
+
+/** Typefaces people start brands with, to pick from while typing one */
+export const fontNames = (starters: { fonts: { display?: { family?: string }; body?: { family?: string } } }[]) => [...new Set(starters.flatMap((s) => [s.fonts.display?.family, s.fonts.body?.family]).filter(Boolean) as string[])].sort();
+
+/** A few scenes in the brand's own words, to see its look on */
+export function sampleScenes(brand: any): Record<"reel" | "post" | "square", Scene> {
+  const line = brand.voice?.examples?.[0];
+  const points: string[] = [brand.products?.[0]?.benefits, brand.content_pillars?.map((p: any) => p.name), brand.essence?.values].find((x) => x?.filter(Boolean).length) || ["First point", "Second point", "Third point"];
+  return {
+    reel: { type: "hook", text: brand.tagline || brand.name },
+    post: { type: "list", text: brand.products?.[0]?.name || brand.name, items: points.filter(Boolean).slice(0, 3) },
+    square: line ? { type: "quote", text: line, author: brand.name } : { type: "cta", text: brand.name, button: brand.ctas?.[0] || "Follow for more" },
+  };
+}
+
+/** What a brand still needs before the work made with it looks and sounds like it, and where that's filled in */
+export function gaps(brand: any, has: { logo: boolean; photos: boolean }) {
+  return [
+    !has.logo && { label: "Add a logo", section: "logos" },
+    !(brand.voice?.tone?.length && brand.voice?.examples?.length) && { label: "Say how it sounds", section: "voice" },
+    !brand.audio?.voices?.narrator?.voice_id && { label: "Choose a narrator", section: "voice" },
+    !has.photos && { label: "Add photos", section: "media" },
+    !brand.audience?.length && { label: "Say who it's for", section: "guidelines" },
+    !brand.content_pillars?.length && { label: "Pick topics to post about", section: "guidelines" },
+  ].filter(Boolean) as { label: string; section: string }[];
 }

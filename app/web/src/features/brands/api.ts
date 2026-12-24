@@ -32,8 +32,9 @@ export const uploadBrandAssets = (slug: string, form: FormData) => api.post(`/ap
 export const extractBrandFromSite = (slug: string, body: { url: string }) => startJob(`/api/brands/${slug}/extract`, body);
 
 export const getBrand = (slug: string) => api.get<BrandResp>(`/api/brands/${slug}`);
-/** Make a voice the brand's narrator */
+/** Make a voice the brand's narrator. Resolves to the one it had, to be able to go back */
 export async function setBrandNarrator(slug: string, voice: { provider: string; voice_id: string }) {
   const { brand } = await getBrand(slug);
   await saveBrand(slug, withNarrator(brand, voice));
+  return brand.audio?.voices?.narrator as { provider: string; voice_id: string } | undefined;
 }

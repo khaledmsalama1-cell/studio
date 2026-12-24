@@ -13,6 +13,7 @@ import { ROOT, readJSON, fileUrl, relPath } from "../../core/paths.mjs";
 import { bin, venvPython } from "../../core/scripts.mjs";
 import { saveSettings } from "../../core/settings.mjs";
 import { bad, need } from "../../core/http.mjs";
+import { projectName } from "../projects/projects.mjs";
 
 const run = promisify(execFile);
 const LIB = path.join(ROOT, "library");
@@ -93,11 +94,11 @@ export function listMedia() {
       for (const id of fs.readdirSync(bdir)) {
         const dir = path.join(bdir, id);
         if (!fs.existsSync(path.join(dir, "project.json"))) continue;
-        const meta = { brand, project: id, projectName: id.replace(/^\d{4}-\d{2}-\d{2}-/, "") };
+        const meta = { brand, project: id, projectName: projectName(id) };
         const out = path.join(dir, "out");
         if (fs.existsSync(out)) {
           const thumb = fs.existsSync(path.join(out, "thumbnail.jpg")) ? fileUrl(path.join(out, "thumbnail.jpg")) : null;
-          for (const f of fs.readdirSync(out)) if (kind(f) && f !== "thumbnail.jpg" && !f.startsWith(".")) items.push(item(path.join(out, f), "render", { ...meta, poster: kind(f) === "video" ? thumb : null }));
+          for (const f of fs.readdirSync(out)) if (kind(f) && f !== "thumbnail.jpg" && !f.startsWith(".")) items.push(item(path.join(out, f), "render", { ...meta, poster: f === `${id}.mp4` ? thumb : null })); // other sizes have another shape
         }
         const assets = path.join(dir, "assets");
         for (const f of walk(assets, 1)) if (AUDIO.test(f)) items.push(item(f, path.basename(f).startsWith("voiceover") ? "voiceover" : "project-audio", meta));
