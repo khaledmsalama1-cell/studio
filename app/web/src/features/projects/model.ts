@@ -94,6 +94,9 @@ export const reviewPrompt = (dir: string) => `Run the qa-reviewer agent on ${dir
 export const splitWhen = (when?: string | null) => ({ date: when?.slice(0, 10) || "", time: when?.slice(11, 16) || "" });
 export const joinWhen = (date: string, time: string) => (date && time ? `${date}T${time}` : date);
 
+/** Platforms whose numbers can be fetched from a post's link. The others only show them to you */
+export const FETCHED = new Set(["instagram", "tiktok", "youtube", "facebook"]);
+
 /** A project's display name: its folder name without the date */
 export const projectName = (id: string) => id.replace(/^\d{4}-\d{2}-\d{2}-/, "");
 /** The main render (not one of the extra sizes) */

@@ -52,6 +52,7 @@ npm run build -- projects/acme-studio/<date>-launch-teaser
 npm run preview -- projects/acme-studio/<date>-launch-teaser           # live studio
 npm run render -- projects/acme-studio/<date>-launch-teaser --variants 1x1,16x9
 npm run ready -- projects/acme-studio/<date>-launch-teaser             # what to fix before posting
+npm run results -- projects/acme-studio/<date>-launch-teaser --add <link>  # after posting: how it did
 ```
 
 ```

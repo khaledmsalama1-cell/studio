@@ -14,6 +14,7 @@ async function ytdlp(args, { cookies } = {}) {
     const { stdout } = await run("yt-dlp", [...base, ...args], { maxBuffer: 256 * 1024 * 1024 });
     return JSON.parse(stdout);
   } catch (e) {
+    if (e.code === "ENOENT") throw new Error("yt-dlp isn't installed. Add it on the studio's Apps page, or run: uv tool install yt-dlp");
     const msg = (e.stderr || e.message || "").split("\n").filter((l) => l.startsWith("ERROR")).join(" ") || e.message;
     throw new Error(`yt-dlp: ${msg}`);
   }

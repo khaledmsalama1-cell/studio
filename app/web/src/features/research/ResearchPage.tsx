@@ -53,7 +53,7 @@ export default function Research() {
                     <Link to={`/research/${r.brand}/${r.key}`} className="font-medium hover:text-cobalt">
                       {r.name}
                     </Link>
-                    <span className="ml-2 text-ink-3">@{r.handle}</span>
+                    <span className="ml-2 text-ink-3">{r.provider === "studio" ? "Made in the studio" : `@${r.handle}`}</span>
                   </td>
                   <td className="px-3 py-3">{PLATFORM_LABEL[r.platform] || r.platform}</td>
                   <td className="px-3 py-3 text-ink-2">{brandName(r.brand)}</td>

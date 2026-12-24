@@ -77,6 +77,9 @@ export type Check = { level: "fix" | "tip"; text: string; scene?: number; tab?: 
 /** One platform's section of caption.md */
 export type PlatformPost = { platform: string | null; name: string; heading: string; title: string; text: string; length: number; max: number | null; titleMax: number | null; url: string | null };
 
+/** One post's link and numbers, from results.json. A platform that hides a number leaves it out */
+export type PostResult = { url: string; views?: number; likes?: number; comments?: number; shares?: number; saves?: number; posted_at?: string; checked_at?: string };
+
 export type FileItem = { name: string; url: string; size: number; kind: "video" | "image" | "file"; mtime: number };
 
 export type ProjectDetail = {
@@ -100,6 +103,10 @@ export type ProjectDetail = {
   caption: string;
   posts: PlatformPost[];
   checks: Check[];
+  /** What was posted, by platform id */
+  results: Record<string, PostResult>;
+  /** The brand's usual views by platform id, once there are three posts to compare */
+  typicalViews: Record<string, number>;
   captions: { source: string; script: string; words: { text: string; start: number; end: number }[] } | null;
   timing: { total: number; scenes: { type: string; start: number; duration: number }[] } | null;
   script: string;

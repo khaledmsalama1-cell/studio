@@ -2,6 +2,11 @@
 
 Why the studio is built the way it is. Add an entry when a choice would surprise the next person, or when you undo one. Newest first.
 
+## 13. A brand's own posts are one more research report (Dec 2026)
+
+Numbers sit with the project that made the post (`results.json`), and `writeReports()` turns them into the same report social research makes. So the charts, the insights and the agents need nothing new. The studio knows one thing a scraper doesn't: the line the video really opens with.
+**Cost:** a report is only as good as the links people paste, and "your usual" needs three posts per platform before it means anything.
+
 ## 12. Deleting moves a folder to a trash inside the repo (Dec 2026)
 
 Projects hold hours of work and paid voiceovers, and not everything is committed. Delete moves the folder to `app/.data/trash/<time>/` and offers Undo, so no "Are you sure?" is needed. Only the Trash dialog deletes for good, and that asks twice.

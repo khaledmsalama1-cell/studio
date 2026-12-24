@@ -23,6 +23,7 @@
     "render": "node scripts/render.mjs",
     "variants": "node scripts/variants.mjs",
     "ready": "node scripts/ready.mjs",
+    "results": "node scripts/results.mjs",
     "doctor": "node scripts/doctor.mjs",
     "setup:hooks": "git config core.hooksPath .githooks",
     "check:secrets": "node scripts/check-secrets.mjs --all",

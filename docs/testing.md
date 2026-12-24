@@ -18,10 +18,11 @@ node ../scripts/check-secrets.mjs --all  # no keys or personal emails in tracked
 | `publish.test.mjs` | Every rule of the ready check, and reading `caption.md` |
 | `plan.test.mjs` | Month grid, late and undated projects, day labels |
 | `project-folders.test.mjs` | Duplicate, rename, delete and restore on real folders, also while a video plays; saves that would overwrite a newer version |
+| `results.test.mjs` | Which links count, typed and fetched numbers, and the report they make |
 | `web-models.test.mjs`, `server-services.test.mjs` | The rules behind each page and service |
 | `commands.test.mjs` | Finding and running command-line tools on Windows and elsewhere |
 
-`project-folders.test.mjs` makes a `projects/zz-test-<number>` folder and removes it at the end. If you stop the tests halfway, delete it yourself.
+Two of them make `zz-…-<number>` folders in `projects/` and `brands/` and remove them at the end. If you stop the tests halfway, delete them yourself.
 
 New rules go in `model.ts` or a service with a test. Views aren't unit-tested; check them by hand.
 

@@ -11,6 +11,7 @@ import { getSettings } from "../../core/settings.mjs";
 import { loadEnvInto } from "../../core/env.mjs";
 import { cached as registryCache } from "../registry/registry.mjs";
 import { checkFolder, parsePosts } from "../../../../scripts/lib/publish.mjs";
+import { typicalViews } from "../../../../scripts/lib/results.mjs";
 import { today, writeJSON } from "../../../../scripts/lib/util.mjs";
 
 export const projectsDir = path.join(ROOT, "projects");
@@ -159,6 +160,8 @@ export function getProjectDetail(brand, id) {
     caption,
     posts: parsePosts(caption),
     checks: checkFolder(dir),
+    results: readJSON(file("results.json"), {}),
+    typicalViews: typicalViews(brand),
     captions: readJSON(file("captions.json")),
     timing: readJSON(file("timing.json")),
     script: readText(file("script.txt")),
@@ -229,7 +232,7 @@ export function voiceProvider(brandJson, content, requested, studioDefault, hasE
 /** Frame times to capture: the ones asked for, else 60% into each scene */
 export const snapshotTimes = (timing, at) => (at?.length ? at : timing.scenes.map((s) => +(s.start + Math.min(s.duration * 0.6, s.duration - 0.1)).toFixed(2))).join(",");
 
-/** Start a pipeline step for a project: voice, build, sync, render, snapshot or preview */
+/** Start a pipeline step for a project: voice, build, sync, render, snapshot, preview or results */
 export function runStep(brand, id, step, body = {}) {
   const dir = projectDir(brand, id);
   const meta = { brand, project: id };
@@ -262,6 +265,7 @@ export function runStep(brand, id, step, body = {}) {
     fs.rmSync(out, { recursive: true, force: true });
     return run("snapshot", "Frames", ["--yes", "hyperframes@0.9.81", "snapshot", ".", "--at", snapshotTimes(timing, body.at), "--no-end", "-o", out], "npx", dir);
   }
+  if (step === "results") return run("results", "Post numbers", [script("results.mjs"), dir]);
   if (step === "preview") return run("preview", "Preview", [script("preview.mjs"), dir]);
   throw bad("Unknown step");
 }

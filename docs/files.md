@@ -13,6 +13,7 @@ There is no database. Everything the studio knows is a file in this repo, and th
 | `assets/` | `npm run voice`, uploads | `voiceover.mp3`, `music.mp3`, photos and clips, `brand/` logos |
 | `captions.json` | `npm run voice` | Every script word with its start and end |
 | `timing.json`, `index.html` | `npm run build` | Scene timings and the composition |
+| `results.json` | `npm run results`, the app | After posting: each post's link and numbers |
 | `out/` | `npm run render` | `<project>.mp4`, `<project>-1x1.mp4` and so on, `slide-01.png` and so on, `thumbnail.jpg` |
 
 ### project.json
@@ -48,12 +49,16 @@ The description.
 
 Headings are matched by platform name: Instagram, TikTok, YouTube or Shorts, LinkedIn, Facebook, X or Twitter, Threads, Pinterest. One section can cover two ("Instagram & Facebook"). HTML comments are ignored. Limits live in `PLATFORMS` in `scripts/lib/publish.mjs`.
 
+### results.json
+
+`{ "tiktok": { url, views, likes, comments, shares, saves, posted_at, checked_at } }`, one post per platform. Fetched for Instagram, TikTok, YouTube and Facebook, typed by hand for the rest. A number the platform hides is left out, not zero.
+
 ## Other folders
 
 | Path | What it holds |
 |---|---|
 | `brands/<slug>/brand.json` | The brand DNA. Fields: [brand.md](brand.md), schema: `docs/brand.schema.json` |
-| `brands/<slug>/research/` | Website and social research |
+| `brands/<slug>/research/` | Website and social research. `social/posted-<platform>/` is the brand's own posts, rewritten from every `results.json`; don't edit it |
 | `projects/<brand>/calendars/*.md`, `campaigns/*.md` | Plans written by agents, shown on the Plan page. The first `# Heading` is the title |
 | `library/` | Imported media and voice samples |
 | `.env` | API keys. Never committed |
@@ -72,7 +77,7 @@ Served on `127.0.0.1` only, to the app's own page (Host and Origin are checked).
 
 | Area | Routes |
 |---|---|
-| Projects | `GET, POST /api/projects` · `GET, DELETE /api/projects/:brand/:id` · `PUT …/content?rev=`, `…/brief`, `…/caption`, `…/status`, `…/plan` · `POST …/duplicate`, `…/rename`, `…/assets` · `POST …/run/voice`, `build`, `render`, `snapshot`, `preview`, `sync` |
+| Projects | `GET, POST /api/projects` · `GET, DELETE /api/projects/:brand/:id` · `PUT …/content?rev=`, `…/brief`, `…/caption`, `…/status`, `…/plan`, `…/results` · `DELETE …/results/:platform` · `POST /api/projects/:brand/results` · `POST …/duplicate`, `…/rename`, `…/assets` · `POST …/run/voice`, `build`, `render`, `snapshot`, `preview`, `sync`, `results` |
 | Brands | `GET, POST /api/brands` · `GET, PUT, DELETE /api/brands/:slug` · `POST …/logo`, `…/assets`, `…/extract` · `GET /api/brand-starters` · `POST /api/brands/from-starter` |
 | Plan, trash | `GET /api/plan/docs` · `GET /api/trash` · `POST /api/trash/:key/restore` · `DELETE /api/trash/:key` |
 | Research | `GET, POST /api/research` · `GET /api/research/:brand/:key` · `POST …/hooks` |

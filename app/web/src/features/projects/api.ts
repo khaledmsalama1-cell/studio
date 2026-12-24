@@ -23,5 +23,10 @@ export const deleteProject = (brand: string, id: string) => api.del<{ key: strin
 /** brief.md or caption.md. `was` is the text being replaced, so a newer version isn't overwritten */
 export const saveProjectText = (brand: string, id: string, file: string, body: { text: string; was?: string }) => api.put(`/api/projects/${brand}/${id}/${file}`, body);
 export const uploadProjectAssets = (brand: string, id: string, form: FormData) => api.post<{ saved: string[] }>(`/api/projects/${brand}/${id}/assets`, form);
-/** voice | build | render | snapshot | preview | sync */
+/** Save a post's link, and its views when they're typed by hand */
+export const savePostResult = (brand: string, id: string, body: { url: string; views?: string }) => api.put(`/api/projects/${brand}/${id}/results`, body);
+export const removePostResult = (brand: string, id: string, platform: string) => api.del(`/api/projects/${brand}/${id}/results/${platform}`);
+/** Fetch the numbers of everything a brand posted */
+export const fetchBrandResults = (brand: string) => startJob(`/api/projects/${brand}/results`);
+/** voice | build | render | snapshot | preview | sync | results */
 export const runProjectStep = (brand: string, id: string, step: string, body?: unknown) => startJob(`/api/projects/${brand}/${id}/run/${step}`, body);

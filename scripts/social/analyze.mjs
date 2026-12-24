@@ -34,7 +34,8 @@ export function analyze(dir) {
   for (const p of posts) {
     const inter = (p.likes || 0) + (p.comments || 0) + (p.shares || 0) + (p.saves || 0);
     p._inter = inter;
-    p._er = p.views ? inter / p.views : followers ? inter / followers : null;
+    const shown = [p.likes, p.comments, p.shares, p.saves].some((n) => n != null); // hidden isn't zero
+    p._er = !shown ? null : p.views ? inter / p.views : followers ? inter / followers : null;
   }
   const medViews = median(posts.map((p) => p.views));
   const medInter = median(posts.map((p) => p._inter));

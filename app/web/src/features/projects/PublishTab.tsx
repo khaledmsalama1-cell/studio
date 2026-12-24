@@ -7,13 +7,15 @@ import { useCopy } from "@/shared/hooks/useCopy";
 import { Button, Empty, ErrorNote, Field, Input, LinkButton, Panel, cx } from "@/shared/ui/ui";
 import { setProjectStatus, setPublishAt } from "./api";
 import { mainVideo, splitWhen, joinWhen } from "./model";
+import { Results } from "./Results";
 
 export function PublishTab({ data, go, onReview, reviewing, who }: { data: PD; go: (c: Pick<Check, "scene" | "tab" | "step">) => void; onReview: () => void; reviewing: boolean; who: string }) {
   const posts = data.posts.filter((p) => p.text || p.title);
   return (
     <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
       <div className="min-w-0 space-y-6">
-        <Checklist checks={data.checks} isStatic={data.content.static} go={go} onReview={onReview} reviewing={reviewing} who={who} />
+        {(data.project.status === "posted" || !!Object.keys(data.results).length) && <Results data={data} />}
+        {data.project.status !== "posted" && <Checklist checks={data.checks} isStatic={data.content.static} go={go} onReview={onReview} reviewing={reviewing} who={who} />}
         <Panel title="Captions" actions={<Button size="sm" variant="ghost" onClick={() => go({ tab: "caption" })}>Edit</Button>}>
           {posts.length ? (
             <ul className="-my-5 divide-y divide-line-soft">{posts.map((p) => <PostRow key={p.heading} post={p} />)}</ul>

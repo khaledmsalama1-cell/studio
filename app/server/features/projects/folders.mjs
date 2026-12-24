@@ -8,8 +8,8 @@ import { moveFolder, trashFolder } from "../../core/trash.mjs";
 import { slugify, today, writeJSON } from "../../../../scripts/lib/util.mjs";
 import { projectDir, projectJSON, projectsDir } from "./projects.mjs";
 
-// Renders and captured frames belong to the original; the copy makes its own
-const NOT_COPIED = new Set(["out", ".ui-snapshots", ".hyperframes", "snapshots", ".remotion-props.json"]);
+// Renders, captured frames and post numbers belong to the original; the copy makes its own
+const NOT_COPIED = new Set(["out", "results.json", ".ui-snapshots", ".hyperframes", "snapshots", ".remotion-props.json"]);
 
 /** A project folder name that isn't taken: <date>-<name>, then -2, -3… */
 function freeId(brand, date, name) {

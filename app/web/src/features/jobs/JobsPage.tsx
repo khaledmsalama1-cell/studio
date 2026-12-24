@@ -5,7 +5,7 @@ import { useJobs } from "@/app/Layout";
 import { JobLog, Duration } from "./JobLog";
 import { Badge, Empty, PageHeader, cx, statusLabel } from "@/shared/ui/ui";
 
-const KIND: Record<string, string> = { claude: "Claude", voice: "Voiceover", build: "Build", render: "Render", snapshot: "Frames", preview: "Preview", research: "Research", hooks: "Hooks", extract: "Website scan", install: "Install" };
+const KIND: Record<string, string> = { claude: "Claude", voice: "Voiceover", build: "Build", render: "Render", snapshot: "Frames", preview: "Preview", research: "Research", hooks: "Hooks", results: "Post numbers", extract: "Website scan", install: "Install" };
 
 export default function Jobs() {
   const { jobs } = useJobs();

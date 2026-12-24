@@ -7,10 +7,10 @@ import { useRun } from "@/shared/hooks/useRun";
 import { BarChart } from "@/shared/ui/BarChart";
 import { Markdown } from "@/shared/ui/Markdown";
 import { Button, Empty, ErrorNote, Panel, Select, Tabs, cx } from "@/shared/ui/ui";
-import { PLATFORM_LABEL } from "./model";
 import { askAgent } from "@/features/agents/api";
+import { fetchBrandResults } from "@/features/projects/api";
 import { extractHooks, startResearch, useResearch } from "./api";
-import { DAY_ORDER, rankPosts } from "./model";
+import { DAY_ORDER, PLATFORM_LABEL, PROVIDER_NOTE, rankPosts } from "./model";
 
 type Tab = "overview" | "posts" | "hooks" | "insights";
 
@@ -25,6 +25,7 @@ export default function ResearchDetail() {
   const { profile, posts } = data.data;
   const s = data.summary;
   const meta = { brand, research: key };
+  const own = data.data.provider === "studio"; // the brand's posts made here, not a scraped account
 
   return (
     <>
@@ -35,7 +36,7 @@ export default function ResearchDetail() {
         <div className="min-w-0">
           <h1 className="text-title">{profile.name}</h1>
           <p className="mt-1.5 text-body text-ink-2">
-            {PLATFORM_LABEL[profile.platform]} · @{profile.handle} · {count(posts.length, "post")} via {data.data.provider} · updated {ago(data.data.scraped_at)}
+            {PLATFORM_LABEL[profile.platform]} · {own ? `${count(posts.length, "post")} made in the studio` : `@${profile.handle} · ${count(posts.length, "post")} via ${data.data.provider}`} · updated {ago(data.data.scraped_at)}
             {profile.url && (
               <a href={profile.url} target="_blank" rel="noreferrer" className="ml-2 inline-flex items-center gap-1 text-cobalt hover:underline">
                 Open profile <ExternalLink className="size-3.5" />
@@ -45,9 +46,15 @@ export default function ResearchDetail() {
           {profile.bio && <p className="mt-2 max-w-[70ch] text-body text-ink-3">{profile.bio}</p>}
         </div>
         <div className="flex flex-wrap gap-2">
-          <Button icon={<RefreshCw className="size-4" />} busy={!!running("research", { brand })} onClick={() => run(() => startResearch({ platform: profile.platform, target: profile.handle?.startsWith("post") ? profile.url : profile.handle, brand: brand === "_" ? undefined : brand, limit: Math.max(30, posts.length) }))}>
-            Refresh
-          </Button>
+          {(!own || PROVIDER_NOTE[profile.platform]) && (
+            <Button
+              icon={<RefreshCw className="size-4" />}
+              busy={!!running(own ? "results" : "research", { brand })}
+              onClick={() => run(() => (own ? fetchBrandResults(brand) : startResearch({ platform: profile.platform, target: profile.handle?.startsWith("post") ? profile.url : profile.handle, brand: brand === "_" ? undefined : brand, limit: Math.max(30, posts.length) })))}
+            >
+              Refresh
+            </Button>
+          )}
           <Button
             variant="primary"
             icon={<Sparkles className="size-4" />}
@@ -90,7 +97,8 @@ export default function ResearchDetail() {
         tabs={[
           { id: "overview", label: "What performs" },
           { id: "posts", label: "Posts", count: posts.length },
-          { id: "hooks", label: "Hooks", count: data.hooks?.length },
+          // The studio's own posts already list the line they open with
+          ...(own ? [] : [{ id: "hooks" as const, label: "Hooks", count: data.hooks?.length }]),
           { id: "insights", label: "Insights" },
         ]}
       />
@@ -156,10 +164,10 @@ function Overview({ data }: { data: RD }) {
         <BarChart bars={s.by_type.map((g) => ({ label: g.key, value: g.median_score, note: n(g) }))} />
       </Panel>
       <Panel title={`Day posted (${s.timezone})`}>
-        <BarChart bars={days.map((g) => ({ label: g.key, value: g.median_score, note: n(g) }))} />
+        {days.length ? <BarChart bars={days.map((g) => ({ label: g.key, value: g.median_score, note: n(g) }))} /> : <p className="text-ink-3">No posting dates yet.</p>}
       </Panel>
       <Panel title="Hour posted">
-        {hours.length > 12 ? <BarChart bars={[...s.by_hour].slice(0, 10).map((g) => ({ label: g.key, value: g.median_score, note: n(g) }))} /> : <BarChart bars={hours.map((g) => ({ label: g.key, value: g.median_score, note: n(g) }))} />}
+        {hours.length ? <BarChart bars={(hours.length > 12 ? s.by_hour.slice(0, 10) : hours).map((g) => ({ label: g.key, value: g.median_score, note: n(g) }))} /> : <p className="text-ink-3">No posting times yet.</p>}
       </Panel>
       <Panel title="Hashtags" className="lg:col-span-2">
         {s.hashtags.length ? (

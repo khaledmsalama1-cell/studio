@@ -7,7 +7,7 @@ export function findReport(list: ResearchSummary[], platform: string, target: st
   return list.find((x) => x.platform === platform && x.handle?.toLowerCase() === handle) || list[0];
 }
 
-export const PLATFORM_LABEL: Record<string, string> = { instagram: "Instagram", tiktok: "TikTok", youtube: "YouTube", facebook: "Facebook", linkedin: "LinkedIn" };
+export const PLATFORM_LABEL: Record<string, string> = { instagram: "Instagram", tiktok: "TikTok", youtube: "YouTube", facebook: "Facebook", linkedin: "LinkedIn", x: "X", threads: "Threads", pinterest: "Pinterest" };
 
 /** How each platform is scraped, shown under the platform picker */
 export const PROVIDER_NOTE: Record<string, Record<string, string>> = {
