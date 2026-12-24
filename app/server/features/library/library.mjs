@@ -4,11 +4,13 @@
 //   - Media: renders and voiceovers from every project, files imported into library/, and any folders you
 //     add (e.g. where Voice Studio or another tool saves its exports).
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import crypto from "node:crypto";
 import { execFile, execFileSync } from "node:child_process";
 import { promisify } from "node:util";
-import { ROOT, readJSON, fileUrl } from "../../core/paths.mjs";
+import { ROOT, readJSON, fileUrl, relPath } from "../../core/paths.mjs";
+import { bin, venvPython } from "../../core/scripts.mjs";
 import { saveSettings } from "../../core/settings.mjs";
 import { bad, need } from "../../core/http.mjs";
 
@@ -131,10 +133,9 @@ export async function voiceSample({ provider, voiceId, text, modelId, settings }
     fs.writeFileSync(out, Buffer.from(await res.arrayBuffer()));
   } else if (provider === "kokoro") {
     const wav = out.replace(/\.mp3$/, ".wav");
-    const venv = path.join(ROOT, ".venv-voice/bin/python");
-    const e = { ...process.env, ...(fs.existsSync(venv) ? { HYPERFRAMES_PYTHON: venv } : {}) };
+    const e = { ...process.env, ...(fs.existsSync(venvPython) ? { HYPERFRAMES_PYTHON: venvPython } : {}) };
     try {
-      await run("npx", ["--yes", "hyperframes@0.9.81", "tts", line, "-o", wav, "-v", voiceId], { cwd: ROOT, env: e, timeout: 180000 });
+      await run(...bin("npx", ["--yes", "hyperframes@0.9.81", "tts", line, "-o", wav, "-v", voiceId]), { cwd: ROOT, env: e, timeout: 180000 });
       await run("ffmpeg", ["-y", "-loglevel", "error", "-i", wav, "-b:a", "160k", out]);
     } catch (err) {
       const msg = String(err.stderr || err.message);
@@ -168,7 +169,7 @@ export function importMedia(files) {
     const dest = path.join(LIB, k === "audio" ? "audio" : k === "video" ? "video" : "images", name);
     fs.mkdirSync(path.dirname(dest), { recursive: true });
     fs.writeFileSync(dest, f.bytes);
-    return path.relative(ROOT, dest);
+    return relPath(dest);
   });
 }
 
@@ -176,9 +177,9 @@ export function importMedia(files) {
 export function setMediaFolders(folders) {
   need(Array.isArray(folders), "folders must be a list");
   const clean = folders.map((raw) => {
-    const f = path.resolve(String(raw).replace(/^~(?=$|\/)/, process.env.HOME || "~"));
+    const f = path.resolve(String(raw).replace(/^~(?=$|[\\/])/, os.homedir()));
     need(fs.existsSync(f) && fs.statSync(f).isDirectory(), `Not a folder: ${raw}`);
-    need(f !== "/" && f !== process.env.HOME, "Pick a specific folder, not your whole home or disk");
+    need(f !== path.parse(f).root && f !== os.homedir(), "Pick a specific folder, not your whole home or disk");
     return f;
   });
   saveSettings({ mediaFolders: [...new Set(clean)] });

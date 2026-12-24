@@ -19,6 +19,30 @@ export function parseArgs(argv = process.argv.slice(2)) {
   return args;
 }
 
+/** A path for printing, JSON and commands: relative to the repo (or `base`), always with forward slashes. */
+export const relPath = (abs, base = ROOT) => path.relative(base, abs).split(path.sep).join("/");
+
+/** Python of the local voice environment made by `npm run setup:voice` */
+export const venvPython = path.join(ROOT, ".venv-voice", process.platform === "win32" ? "Scripts/python.exe" : "bin/python");
+
+/**
+ * [command, args] ready for spawn/execFile. On Windows npm-installed commands (npx, npm, codex, gemini…) are .cmd
+ * wrappers Node can't start without a shell, and a shell would interpret scripts and prompts passed as arguments,
+ * so this runs the program the wrapper points to.
+ */
+export function bin(cmd, args = []) {
+  if (process.platform !== "win32" || path.extname(cmd)) return [cmd, args];
+  for (const dir of (process.env.PATH || "").split(path.delimiter)) {
+    if (fs.existsSync(path.join(dir, `${cmd}.exe`))) return [cmd, args];
+    const wrapper = path.join(dir, `${cmd}.cmd`);
+    if (!fs.existsSync(wrapper)) continue;
+    // The last path in a wrapper is the program; earlier ones look for node.exe
+    const target = [...fs.readFileSync(wrapper, "utf8").matchAll(/%~?dp0%?\\([^"%]+\.(?:[cm]?js|exe))"/gi)].at(-1)?.[1];
+    if (target) return /\.exe$/i.test(target) ? [path.join(dir, target), args] : [process.execPath, [path.join(dir, target), ...args]];
+  }
+  return [cmd, args];
+}
+
 export function die(msg) {
   console.error(`\x1b[31m✖\x1b[0m ${msg}`);
   process.exit(1);

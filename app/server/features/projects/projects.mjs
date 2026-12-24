@@ -2,7 +2,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { execFileSync } from "node:child_process";
-import { ROOT, DATA, slugOk, readJSON, readText, fileUrl } from "../../core/paths.mjs";
+import { ROOT, DATA, slugOk, readJSON, readText, fileUrl, relPath } from "../../core/paths.mjs";
 import { startJob } from "../../core/jobs.mjs";
 import { bad, need } from "../../core/http.mjs";
 import { node, script } from "../../core/scripts.mjs";
@@ -104,7 +104,7 @@ function filesUnder(d, base, out = []) {
     if (e.name.startsWith(".")) continue;
     const abs = path.join(d, e.name);
     if (e.isDirectory()) filesUnder(abs, base, out);
-    else out.push({ path: path.relative(base, abs), url: fileUrl(abs), size: fs.statSync(abs).size });
+    else out.push({ path: relPath(abs, base), url: fileUrl(abs), size: fs.statSync(abs).size });
   }
   return out;
 }
@@ -121,7 +121,7 @@ export function getProjectDetail(brand, id) {
   return {
     brand,
     id,
-    dir: path.relative(ROOT, dir),
+    dir: relPath(dir),
     project: readJSON(file("project.json")),
     content: readJSON(file("content.json")),
     brief: readText(file("brief.md")),
@@ -164,7 +164,7 @@ export function saveAssets(brand, id, files) {
     const dest = path.join(dir, "assets", name);
     fs.mkdirSync(path.dirname(dest), { recursive: true });
     fs.writeFileSync(dest, f.bytes);
-    return path.relative(dir, dest);
+    return relPath(dest, dir);
   });
 }
 

@@ -6,7 +6,7 @@
 // Formats: reel, promo, landscape (video) · carousel, post, square, story (static PNG)
 import fs from "node:fs";
 import path from "node:path";
-import { ROOT, parseArgs, die, ok, readJSON, writeJSON, slugify, copyDir } from "./lib/util.mjs";
+import { ROOT, relPath, parseArgs, die, ok, readJSON, writeJSON, slugify, copyDir } from "./lib/util.mjs";
 import { loadBrand, brandCSS, brandTokens, copyLogos } from "./lib/brand.mjs";
 
 const args = parseArgs();
@@ -37,7 +37,7 @@ if (engine === "remotion" && preset.static) die("Remotion engine is for video fo
 const date = new Date().toISOString().slice(0, 10);
 const name = slugify(args.name || format);
 const dir = path.join(ROOT, "projects", brand.slug, `${date}-${name}`);
-if (fs.existsSync(dir) && !args.force) die(`${path.relative(ROOT, dir)} already exists (use --force to overwrite)`);
+if (fs.existsSync(dir) && !args.force) die(`${relPath(dir)} already exists (use --force to overwrite)`);
 
 // 1. Engine files
 fs.mkdirSync(dir, { recursive: true });
@@ -122,11 +122,11 @@ fs.writeFileSync(
 `
 );
 
-ok(`Created ${path.relative(ROOT, dir)}`);
+ok(`Created ${relPath(dir)}`);
 console.log(`
 Next:
   1. Fill brief.md and edit content.json (scenes, "say" lines)
-  ${preset.static ? "2." : "2. npm run voice -- " + path.relative(ROOT, dir) + "      # ElevenLabs voiceover + word timings\n  3."} npm run build -- ${path.relative(ROOT, dir)}
-  ${preset.static ? "3." : "4."} npm run preview -- ${path.relative(ROOT, dir)}    # live studio
-  ${preset.static ? "4." : "5."} npm run render -- ${path.relative(ROOT, dir)}
+  ${preset.static ? "2." : "2. npm run voice -- " + relPath(dir) + "      # ElevenLabs voiceover + word timings\n  3."} npm run build -- ${relPath(dir)}
+  ${preset.static ? "3." : "4."} npm run preview -- ${relPath(dir)}    # live studio
+  ${preset.static ? "4." : "5."} npm run render -- ${relPath(dir)}
 `);

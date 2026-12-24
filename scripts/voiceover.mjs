@@ -9,7 +9,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { execFileSync } from "node:child_process";
-import { ROOT, parseArgs, die, ok, readJSON, writeJSON, loadEnv } from "./lib/util.mjs";
+import { bin, relPath, venvPython, parseArgs, die, ok, readJSON, writeJSON, loadEnv } from "./lib/util.mjs";
 import { loadBrand } from "./lib/brand.mjs";
 
 loadEnv();
@@ -40,9 +40,8 @@ const out = path.join(dir, outRel);
 fs.mkdirSync(path.dirname(out), { recursive: true });
 
 // Local Kokoro/Whisper helpers use the venv made by `npm run setup:voice`, if present.
-const venvPy = path.join(ROOT, ".venv-voice/bin/python");
-const env = { ...process.env, ...(fs.existsSync(venvPy) && !process.env.HYPERFRAMES_PYTHON ? { HYPERFRAMES_PYTHON: venvPy } : {}) };
-const run = (cmd, argv) => execFileSync(cmd, argv, { stdio: ["ignore", "pipe", "inherit"], cwd: dir, env }).toString();
+const env = { ...process.env, ...(fs.existsSync(venvPython) && !process.env.HYPERFRAMES_PYTHON ? { HYPERFRAMES_PYTHON: venvPython } : {}) };
+const run = (cmd, argv) => execFileSync(...bin(cmd, argv), { stdio: ["ignore", "pipe", "inherit"], cwd: dir, env }).toString();
 const toMp3 = (src) => {
   run("ffmpeg", ["-y", "-loglevel", "error", "-i", src, "-ar", "44100", "-ac", "2", "-b:a", "192k", out]);
 };
@@ -85,8 +84,8 @@ if (provider === "elevenlabs") {
 
 writeJSON(path.join(dir, "captions.json"), { source: provider, script, words });
 const dur = words.at(-1)?.end ?? 0;
-ok(`Voiceover → ${path.relative(ROOT, out)} (${provider}, ${words.length} words, ${dur.toFixed(1)}s)`);
-console.log(`Next: npm run build -- ${path.relative(ROOT, dir)}`);
+ok(`Voiceover → ${relPath(out)} (${provider}, ${words.length} words, ${dur.toFixed(1)}s)`);
+console.log(`Next: npm run build -- ${relPath(dir)}`);
 
 // ---------- helpers ----------
 
@@ -128,7 +127,13 @@ function transcribe(file) {
   }
   const model = lang === "en" ? "small.en" : "small";
   // --json prints one result line pointing at transcript.json
-  const out = run("npx", ["--yes", "hyperframes@0.9.81", "transcribe", file, "--model", model, "--language", lang, "--json", "-d", dir]);
+  let out;
+  try {
+    out = run("npx", ["--yes", "hyperframes@0.9.81", "transcribe", file, "--model", model, "--language", lang, "--json", "-d", dir]);
+  } catch (e) {
+    if (!String(e.stdout).includes("whisper_unavailable")) throw e;
+    die("The voiceover is saved, but timing its captions needs a speech model. Install Parakeet once (Apps page, or `npx hyperframes@0.9.81 models install parakeet`, about 600 MB), then run this again.");
+  }
   const result = out.trim().split("\n").map((l) => { try { return JSON.parse(l); } catch { return null; } }).filter(Boolean).at(-1) || {};
   const tPath = result.transcriptPath || path.join(dir, "transcript.json");
   if (!fs.existsSync(tPath)) die("Transcription produced no transcript.json");

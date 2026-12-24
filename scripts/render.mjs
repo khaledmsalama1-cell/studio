@@ -5,7 +5,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { execFileSync } from "node:child_process";
-import { ROOT, parseArgs, die, ok, readJSON, writeRemotionProps } from "./lib/util.mjs";
+import { ROOT, bin, relPath, parseArgs, die, ok, readJSON, writeRemotionProps } from "./lib/util.mjs";
 
 const HF = ["--yes", "hyperframes@0.9.81"];
 const args = parseArgs();
@@ -16,7 +16,7 @@ const content = readJSON(path.join(dir, "content.json"));
 const outDir = path.join(dir, "out");
 fs.mkdirSync(outDir, { recursive: true });
 const base = path.basename(dir);
-const sh = (cmd, argv, cwd = dir) => execFileSync(cmd, argv, { stdio: "inherit", cwd });
+const sh = (cmd, argv, cwd = dir) => execFileSync(...bin(cmd, argv), { stdio: "inherit", cwd });
 
 if (project.engine === "remotion") {
   const engineDir = path.join(ROOT, "engines/remotion");
@@ -45,7 +45,7 @@ if (project.engine === "remotion") {
     if (pngs.length < n) die(`Expected ${n} frames from snapshot, got ${pngs.length} in ${tmp}`);
     pngs.slice(0, n).forEach((f, i) => fs.copyFileSync(path.join(tmp, f), path.join(outDir, n > 1 ? `slide-${String(i + 1).padStart(2, "0")}.png` : `${base}.png`)));
     fs.rmSync(tmp, { recursive: true, force: true });
-    ok(`Exported ${n} image${n > 1 ? "s" : ""} → ${path.relative(ROOT, outDir)}`);
+    ok(`Exported ${n} image${n > 1 ? "s" : ""} → ${relPath(outDir)}`);
   } else {
     const file = path.join(outDir, `${base}.mp4`);
     sh("npx", [...HF, "render", "-o", file, ...(args.quality ? ["--quality", args.quality] : [])]);
@@ -54,9 +54,9 @@ if (project.engine === "remotion") {
 }
 
 function finishVideo(file) {
-  ok(`Rendered ${path.relative(ROOT, file)}`);
+  ok(`Rendered ${relPath(file)}`);
   const variants = args.variants;
   if (variants) sh("node", [path.join(ROOT, "scripts/variants.mjs"), file, "--formats", variants], ROOT);
   sh("ffmpeg", ["-y", "-loglevel", "error", "-ss", "0.8", "-i", file, "-frames:v", "1", path.join(outDir, "thumbnail.jpg")]);
-  ok(`Thumbnail → ${path.relative(ROOT, path.join(outDir, "thumbnail.jpg"))}`);
+  ok(`Thumbnail → ${relPath(path.join(outDir, "thumbnail.jpg"))}`);
 }

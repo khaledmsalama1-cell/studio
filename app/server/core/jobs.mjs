@@ -1,10 +1,11 @@
 // Job runner: every long action (scrape, voice, build, render, Claude task) is a child process
 // whose output streams to the UI over SSE. Jobs survive page reloads; history persists to .data/jobs.json.
-import { spawn } from "node:child_process";
+import { spawn, execFile } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import { randomUUID } from "node:crypto";
 import { DATA } from "./paths.mjs";
+import { bin } from "./scripts.mjs";
 
 const HISTORY = path.join(DATA, "jobs.json");
 const MAX_LINES = 4000;
@@ -57,7 +58,7 @@ export function startJob({ kind, title, cmd, args, cwd, meta = {}, onLine, env }
 
   const childEnv = { ...process.env, FORCE_COLOR: "0", NO_COLOR: "1", ...env };
   for (const k of Object.keys(childEnv)) if (childEnv[k] === undefined) delete childEnv[k];
-  const proc = spawn(cmd, args, { cwd, env: childEnv, stdio: ["ignore", "pipe", "pipe"] });
+  const proc = spawn(...bin(cmd, args), { cwd, env: childEnv, stdio: ["ignore", "pipe", "pipe"] });
   job.proc = proc;
   const push = (raw) => {
     for (const line of strip(raw).split("\n")) {
@@ -106,7 +107,9 @@ export function cancelJob(id) {
   const j = jobs.get(id);
   if (!j?.proc) return false;
   j.status = "cancelled";
-  j.proc.kill("SIGTERM");
+  // Windows doesn't pass a kill on to child processes, so a render would keep going in the background
+  if (process.platform === "win32") execFile("taskkill", ["/pid", String(j.proc.pid), "/t", "/f"], () => {});
+  else j.proc.kill("SIGTERM");
   setTimeout(() => j.proc?.kill("SIGKILL"), 4000);
   return true;
 }

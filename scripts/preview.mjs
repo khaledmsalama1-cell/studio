@@ -5,13 +5,13 @@
 import fs from "node:fs";
 import path from "node:path";
 import { execFileSync } from "node:child_process";
-import { ROOT, parseArgs, die, readJSON, writeRemotionProps } from "./lib/util.mjs";
+import { ROOT, bin, parseArgs, die, readJSON, writeRemotionProps } from "./lib/util.mjs";
 
 const args = parseArgs();
 const dir = path.resolve(args._[0] || ".");
 if (!fs.existsSync(path.join(dir, "project.json"))) die(`No project.json in ${dir}`);
 const project = readJSON(path.join(dir, "project.json"));
-const sh = (cmd, argv, cwd) => execFileSync(cmd, argv, { stdio: "inherit", cwd });
+const sh = (cmd, argv, cwd) => execFileSync(...bin(cmd, argv), { stdio: "inherit", cwd });
 
 if (project.engine === "remotion") {
   const engineDir = path.join(ROOT, "engines/remotion");

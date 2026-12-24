@@ -11,8 +11,10 @@ import { startJob, addEvent } from "../../core/jobs.mjs";
 import { getSettings, saveSettings } from "../../core/settings.mjs";
 import { bad, need } from "../../core/http.mjs";
 import { writeEnvKeys } from "../../core/env.mjs";
+import { bin } from "../../core/scripts.mjs";
 
-const run = promisify(execFile);
+const exec = promisify(execFile);
+const run = (cmd, args, opts) => exec(...bin(cmd, args), opts);
 
 // Every headless task gets this, whichever agent runs it
 
@@ -95,9 +97,9 @@ const cleanEnv = (id) => {
 };
 
 // ---------------------------------------------------------------- status
-async function version(bin) {
+async function version(cmd) {
   try {
-    const { stdout } = await run(bin, ["--version"], { timeout: 15000 });
+    const { stdout } = await run(cmd, ["--version"], { timeout: 15000 });
     return stdout.trim().split("\n")[0];
   } catch {
     return null;
@@ -316,7 +318,7 @@ export function updateAgentPrefs({ active, auth }) {
 /** Codex keeps its own credentials; this is its documented way to sign in with a key */
 const codexLogin = (key) =>
   new Promise((resolve, reject) => {
-    const p = execFile("codex", ["login", "--with-api-key"], { timeout: 30000, env: cleanEnv("codex") }, (e) => (e ? reject(e) : resolve()));
+    const p = execFile(...bin("codex", ["login", "--with-api-key"]), { timeout: 30000, env: cleanEnv("codex") }, (e) => (e ? reject(e) : resolve()));
     p.stdin.end(key);
   });
 
@@ -379,5 +381,5 @@ export async function testAgent(id) {
 export function installAgent(id) {
   requireAgent(id);
   cache.delete(id);
-  return startJob({ kind: "setup", title: `Install ${AGENTS[id].name}`, cmd: process.platform === "win32" ? "npm.cmd" : "npm", args: ["install", "-g", AGENTS[id].pkg], cwd: ROOT });
+  return startJob({ kind: "setup", title: `Install ${AGENTS[id].name}`, cmd: "npm", args: ["install", "-g", AGENTS[id].pkg], cwd: ROOT });
 }
