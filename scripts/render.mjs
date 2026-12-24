@@ -43,6 +43,8 @@ if (project.engine === "remotion") {
     sh("npx", [...HF, "snapshot", ".", "--at", at, "--no-end", "-o", tmp]);
     const pngs = fs.readdirSync(tmp).filter((f) => f.endsWith(".png")).sort((a, b) => parseFloat(a.replace(/[^\d.]/g, "")) - parseFloat(b.replace(/[^\d.]/g, "")));
     if (pngs.length < n) die(`Expected ${n} frames from snapshot, got ${pngs.length} in ${tmp}`);
+    // Slides from a longer version would otherwise be posted with the new ones
+    for (const f of fs.readdirSync(outDir)) if (/^slide-\d+\.png$/.test(f)) fs.rmSync(path.join(outDir, f));
     pngs.slice(0, n).forEach((f, i) => fs.copyFileSync(path.join(tmp, f), path.join(outDir, n > 1 ? `slide-${String(i + 1).padStart(2, "0")}.png` : `${base}.png`)));
     fs.rmSync(tmp, { recursive: true, force: true });
     ok(`Exported ${n} image${n > 1 ? "s" : ""} → ${relPath(outDir)}`);

@@ -6,7 +6,7 @@
 // Formats: reel, promo, landscape (video) · carousel, post, square, story (static PNG)
 import fs from "node:fs";
 import path from "node:path";
-import { ROOT, relPath, parseArgs, die, ok, readJSON, writeJSON, slugify, copyDir } from "./lib/util.mjs";
+import { ROOT, relPath, parseArgs, die, ok, readJSON, writeJSON, slugify, copyDir, today } from "./lib/util.mjs";
 import { loadBrand, brandCSS, brandTokens, copyLogos } from "./lib/brand.mjs";
 
 const args = parseArgs();
@@ -34,7 +34,7 @@ if (args.width || args.height) {
 }
 if (engine === "remotion" && preset.static) die("Remotion engine is for video formats (reel, promo, landscape).");
 
-const date = new Date().toISOString().slice(0, 10);
+const date = today();
 const name = slugify(args.name || format);
 const dir = path.join(ROOT, "projects", brand.slug, `${date}-${name}`);
 if (fs.existsSync(dir) && !args.force) die(`${relPath(dir)} already exists (use --force to overwrite)`);

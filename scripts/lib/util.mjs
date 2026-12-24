@@ -61,6 +61,9 @@ export function writeJSON(p, data) {
   fs.writeFileSync(p, JSON.stringify(data, null, 2) + "\n");
 }
 
+/** Today's date here, not in UTC, as YYYY-MM-DD */
+export const today = (d = new Date()) => [d.getFullYear(), d.getMonth() + 1, d.getDate()].map((n) => String(n).padStart(2, "0")).join("-");
+
 export function slugify(s) {
   return String(s)
     .toLowerCase()

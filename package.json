@@ -22,6 +22,7 @@
     "preview": "node scripts/preview.mjs",
     "render": "node scripts/render.mjs",
     "variants": "node scripts/variants.mjs",
+    "ready": "node scripts/ready.mjs",
     "doctor": "node scripts/doctor.mjs",
     "setup:hooks": "git config core.hooksPath .githooks",
     "check:secrets": "node scripts/check-secrets.mjs --all",

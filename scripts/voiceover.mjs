@@ -11,6 +11,7 @@ import path from "node:path";
 import { execFileSync } from "node:child_process";
 import { bin, relPath, venvPython, parseArgs, die, ok, readJSON, writeJSON, loadEnv } from "./lib/util.mjs";
 import { loadBrand } from "./lib/brand.mjs";
+import { alignToScript } from "./lib/align.mjs";
 
 loadEnv();
 const args = parseArgs();
@@ -46,6 +47,8 @@ const toMp3 = (src) => {
   run("ffmpeg", ["-y", "-loglevel", "error", "-i", src, "-ar", "44100", "-ac", "2", "-b:a", "192k", out]);
 };
 
+// Your own recording may stray from the script; below this share of matching words, captions show what was said instead
+const OWN_TAKE_MATCH = 0.6;
 let words;
 
 if (provider === "elevenlabs") {
@@ -74,12 +77,15 @@ if (provider === "elevenlabs") {
   run("npx", ["--yes", "hyperframes@0.9.81", "tts", script, "-o", wav, "-v", args["voice-id"] || voice.voice_id || "af_heart", "-s", String(args.speed || 1)]);
   toMp3(wav);
   fs.rmSync(wav, { force: true });
-  words = transcribe(out);
+  words = alignToScript(script, transcribe(out)).words;
 } else if (provider === "file") {
   const src = path.resolve(args.audio);
   if (!fs.existsSync(src)) die(`Audio file not found: ${src}`);
   toMp3(src);
-  words = transcribe(out);
+  const heard = transcribe(out);
+  const aligned = alignToScript(script, heard);
+  words = aligned.match >= OWN_TAKE_MATCH ? aligned.words : heard;
+  if (script && words === heard) console.warn(`Only ${Math.round(aligned.match * 100)}% of the script was heard in this recording, so captions show what was said. Update the "say" lines to match it, or scenes may change at the wrong moment.`);
 } else die(`Unknown provider "${provider}" (elevenlabs | kokoro | --audio <file>)`);
 
 writeJSON(path.join(dir, "captions.json"), { source: provider, script, words });
