@@ -2,9 +2,22 @@
 
 Why the studio is built the way it is. Add an entry when a choice would surprise the next person, or when you undo one. Newest first.
 
+## 20. The build and the editor read the same layout numbers (Dec 2026)
+
+You edit on a drawing of the design, so it has to match the file you get. Where words go and when things are on screen live in `scripts/lib/layout.mjs` and `timeline.mjs`, without Node APIs, and both the build script and the browser load them. Every size is laid out with its short side at 1080 and then scaled, so a new size needs no numbers of its own.
+
+## 19. Making a design starts with the design (Dec 2026)
+
+Create used to ask for a name, an engine and a brand. Now a click makes the project, named after its format, and opens it. The brand is the one picked in the sidebar and the engine is a setting. An unwanted project costs nothing: deleting it can be undone.
+**Cost:** more half-started projects called "Reel 2". Home and Projects show them as pictures, which is how people recognise their work anyway.
+
+## 18. The editor replaces the project page and its steps (Dec 2026)
+
+Voiceover, Build, Preview and Render were four buttons because they're four scripts. Nobody making a reel needs to know that. Export runs what's needed, and the scripts are still there for the terminal and for agents. The rest of the redesign, and what it borrows from Canva, is in [design.md](design.md).
+
 ## 17. Yellow is the agent (Dec 2026)
 
-The old design used yellow for "live", "waiting" and warnings, and gave every page its own coloured cards. Now the interface is neutral, cobalt is what you can press, and yellow is only the agent, drawn as the disc from the logo. One look at the rail says whether it's busy or needs you.
+The old design used yellow for "live", "waiting" and warnings, and gave every page its own coloured cards. Now cobalt is the studio and what you can press, and yellow is only the agent, drawn as the disc from the logo. One look at the sidebar says whether it's busy or needs you.
 **Cost:** warnings can't be yellow. They're words, with a red mark when something is really wrong.
 
 ## 16. Other apps reach the studio through the running app (Dec 2026)
@@ -41,11 +54,11 @@ You and an agent often work on the same scenes, brief or captions. Each save say
 
 ## 9. One set of checks for "ready to post" (Dec 2026)
 
-`scripts/lib/publish.mjs` holds every rule a machine can check. The terminal, the Publish tab, the Plan page, Today and the agents all use it, so they can't disagree. Taste stays with the `qa-reviewer` agent.
+`scripts/lib/publish.mjs` holds every rule a machine can check. The terminal, the editor, the Plan page, Home and the agents all use it, so they can't disagree. Taste stays with the `qa-reviewer` agent.
 
 ## 8. The studio doesn't post for you (Dec 2026)
 
-Posting needs an app review by each platform and long-lived tokens on your computer. The Publish tab gets you to the last step instead: the file, the caption to copy, a link to the upload page, and Mark as posted. Scheduling tools can be added from the Apps page (Postiz).
+Posting needs an app review by each platform and long-lived tokens on your computer. Post, in the editor, gets you to the last step instead: the file, the caption to copy, a link to the upload page, and Mark as posted. Scheduling tools can be added from the Apps page (Postiz).
 
 ## 7. The plan is a date on each project, not a separate calendar (Dec 2026)
 

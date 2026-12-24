@@ -54,5 +54,5 @@ for (const dir of dirs) {
   for (const [platform, { url }] of Object.entries(posts)) if (PLATFORMS.includes(platform) && platformOfLink(url) === platform) await update(dir, platform, url);
 }
 writeReports(brand);
-if (failed.length && !got) die(`No numbers came back. ${failed[0]}\nYou can type the views yourself on the project's Publish tab.`);
+if (failed.length && !got) die(`No numbers came back. ${failed[0]}\nYou can type the views yourself in the project, under Post.`);
 ok(`${got} updated${failed.length ? `, ${failed.length} failed` : ""}. Reports: ${relPath(path.join(ROOT, "brands", brand, "research/social"))}/posted-<platform>/report.md`);

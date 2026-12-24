@@ -133,7 +133,7 @@ export default function PlanPage() {
       {!!planDocs.length && (
         <section>
           <h2 className="mb-3 text-section">Written plans</h2>
-          <ul className="grid gap-x-8 @3xl:grid-cols-2">
+          <ul className="grid grid-cols-1 gap-x-8 @3xl:grid-cols-2">
             {planDocs.map((d) => (
               <li key={d.path} className="border-t border-line-soft">
                 <button onClick={() => setDoc(d)} className="flex w-full items-center gap-3 py-3 text-left hover:text-cobalt">

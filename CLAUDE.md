@@ -70,13 +70,13 @@ Music: put a licensed track at `assets/music.mp3` and set `content.json → musi
 
 Two registries extend the studio (synced on the Apps page → Sources → Refresh, cached in `app/.data/registry/`):
 - **studio-apps** (github.com/khaledmsalama1-cell/studio-apps): 160+ tools, services, skills and MCP connectors. Read `app/.data/registry/apps.json` when the user asks what tool to use for something.
-- **studio-templates** (github.com/khaledmsalama1-cell/studio-templates): 100+ content templates and 100 fictional brand starters (`brands` in `app/.data/registry/templates.json`) the user can start a brand from. Create from one with `npm run new -- --brand <slug> --template <file.json> --topic "..."` (or Create → Templates in the UI).
+- **studio-templates** (github.com/khaledmsalama1-cell/studio-templates): 100+ content templates and 100 fictional brand starters (`brands` in `app/.data/registry/templates.json`) the user can start a brand from. Create from one with `npm run new -- --brand <slug> --template <file.json> --topic "..."` (or the Templates page in the UI).
 
 Extra tools, skills and MCP connectors are added from the Apps page (local catalogue: `apps/catalog.json`, which wins over the registry and is the only place install commands may be defined). What is installed right now is listed in `apps/INSTALLED.md`: read it when choosing how to do a task, and prefer those tools.
 
 ## Studio UI
 
-`npm run app` serves a local web UI (`app/`, organised by feature with logic kept apart from UI: follow the code layout and code standards in `docs/app.md`, and run `npm test` in `app/`) that edits the same files and runs the same npm scripts. Tasks from the UI go to the agent picked in Settings → Agents: Claude Code, OpenAI Codex or Gemini CLI (`app/server/features/agents/agents.mjs`; Codex reads `AGENTS.md`, Gemini reads `GEMINI.md`, both point back here). The app shows the person the skills and steps you use. Claude can ask questions and get commands approved while it works, but the person may have stepped away: ask only what changes the result, early and all at once. Codex and Gemini run headless: finish the work and put questions in the final message. Agents in other apps reach the studio through `scripts/mcp.mjs`.
+`npm run app` serves a local web UI (`app/`, organised by feature with logic kept apart from UI: follow the code layout and code standards in `docs/app.md` and the design rules in `docs/design.md`, and run `npm test` in `app/`) that edits the same files and runs the same npm scripts. Tasks from the UI go to the agent picked in Settings → Agents: Claude Code, OpenAI Codex or Gemini CLI (`app/server/features/agents/agents.mjs`; Codex reads `AGENTS.md`, Gemini reads `GEMINI.md`, both point back here). The app shows the person the skills and steps you use. Claude can ask questions and get commands approved while it works, but the person may have stepped away: ask only what changes the result, early and all at once. Codex and Gemini run headless: finish the work and put questions in the final message. Agents in other apps reach the studio through `scripts/mcp.mjs`.
 
 ## Where things are
 

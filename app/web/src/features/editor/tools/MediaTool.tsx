@@ -15,10 +15,9 @@ export function MediaTool() {
   const { data: library } = useLibrary();
   const [mine, setMine] = useState(true);
   const here = ed.media.filter((a) => !SOUND.test(a.path));
-  const others = useMemo(
-    () => (library?.items || []).filter((m) => m.kind !== "audio" && m.source !== "render" && m.project !== ed.id && (!mine || !m.brand || m.brand === ed.brand)).slice(0, 60),
-    [library, mine, ed.id, ed.brand]
-  );
+  const others = useMemo(() => (library?.items || []).filter((m) => m.kind !== "audio" && m.source !== "render" && m.project !== ed.id), [library, ed.id]);
+  const own = others.filter((m) => !m.brand || m.brand === ed.brand);
+  const shown = (mine ? own : others).slice(0, 60);
   return (
     <>
       <label className={cx(buttonClass({ variant: "primary" }), "mb-6 w-full cursor-pointer focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-cobalt")}>
@@ -29,9 +28,9 @@ export function MediaTool() {
       <Group title="In this project" hint={here.length ? `Click one to put it on this ${ed.noun}, or drag it there` : "Drop files on the canvas too. Use only what you own or have a licence for"}>
         {here.length > 0 && <Tiles items={here.map((a) => ({ url: a.url, name: a.path.split("/").pop()!, path: a.path }))} onUse={media.use} current={ed.scene.src} />}
       </Group>
-      {!!library?.items.length && (
-        <Group title="From your library" action={<Chip on={mine} onClick={() => setMine(!mine)} className="!h-7 !px-3 !text-caption">Only {ed.look.brandName}</Chip>}>
-          {others.length ? <Tiles items={others.map((m) => ({ url: m.url, name: m.name, poster: m.poster }))} onUse={media.use} /> : <p className="text-caption text-ink-3">No photos or clips in the library {mine ? `for ${ed.look.brandName} ` : ""}yet</p>}
+      {others.length > 0 && (
+        <Group title="From your library" action={own.length < others.length && <Chip on={mine} onClick={() => setMine(!mine)} className="!h-7 min-w-0 truncate !px-3 !text-caption" title={`Only what was made for ${ed.look.brandName}`}>{ed.look.brandName}</Chip>}>
+          {shown.length ? <Tiles items={shown.map((m) => ({ url: m.url, name: m.name, poster: m.poster }))} onUse={media.use} /> : <p className="text-caption text-ink-3">Nothing for {ed.look.brandName} yet. Turn the filter off to see other brands' photos</p>}
         </Group>
       )}
     </>

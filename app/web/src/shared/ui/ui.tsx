@@ -93,7 +93,7 @@ export function Field({ label, hint, children, className }: { label: string; hin
 const size = (c = "", box = "w-full h-10") => box.split(" ").filter((d) => !new RegExp(`(^|\\s)!?${d.slice(0, 2)}`).test(c)).join(" ");
 const control = "rounded-lg border border-line bg-raised px-3 text-body text-ink placeholder:text-ink-3 transition-[border-color,box-shadow] duration-150 hover:border-ink-3 focus:border-cobalt focus:outline-none focus:ring-3 focus:ring-cobalt/20 disabled:opacity-50";
 export const Input = forwardRef<HTMLInputElement, InputHTMLAttributes<HTMLInputElement>>(function Input({ className, ...p }, ref) {
-  return <input ref={ref} className={cx(control, size(className), className)} {...p} />;
+  return <input ref={ref} data-first={p.autoFocus || undefined} className={cx(control, size(className), className)} {...p} />;
 });
 export const Textarea = forwardRef<HTMLTextAreaElement, TextareaHTMLAttributes<HTMLTextAreaElement>>(function Textarea({ className, ...p }, ref) {
   return <textarea ref={ref} className={cx(control, size(className, "w-full"), "py-2 leading-relaxed", className)} {...p} />;
@@ -120,8 +120,14 @@ export function Select({ className, children, ...p }: SelectHTMLAttributes<HTMLS
 }
 
 export function Tabs<T extends string>({ value, onChange, tabs }: { value: T; onChange: (v: T) => void; tabs: { id: T; label: string; count?: number }[] }) {
+  const row = useRef<HTMLDivElement>(null);
+  // On a phone the open tab may be past the edge. Not scrollIntoView: that would move the page too
+  useEffect(() => {
+    const on = row.current?.querySelector<HTMLElement>("[aria-selected=true]");
+    if (on) row.current!.scrollLeft = on.offsetLeft - 48;
+  }, [value]);
   return (
-    <div role="tablist" className="flex gap-1 overflow-x-auto shadow-[inset_0_-1px_0_var(--line-soft)] [scrollbar-width:none]">
+    <div ref={row} role="tablist" className="relative flex gap-1 overflow-x-auto shadow-[inset_0_-1px_0_var(--line-soft)] [scrollbar-width:none]">
       {tabs.map((t) => (
         <button
           key={t.id}
@@ -143,7 +149,11 @@ export function Dialog({ open, onClose, title, children, wide }: { open: boolean
   useEffect(() => {
     const d = ref.current;
     if (!d) return;
-    if (open && !d.open) d.showModal();
+    if (open && !d.open) {
+      d.showModal();
+      // The browser picks the close button. React focused the autoFocus field before the dialog was on screen, which does nothing
+      d.querySelector<HTMLElement>("[data-first]")?.focus();
+    }
     if (!open && d.open) d.close();
   }, [open]);
   return (

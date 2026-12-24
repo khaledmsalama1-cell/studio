@@ -20,7 +20,7 @@ claude                         # open Claude Code here
 npm run app                    # …or use the web UI: http://127.0.0.1:4317
 ```
 
-**Studio UI** — a local web app for all of it: brand DNA editor, project editor with a live scene strip and one-click voice/build/render, a posting plan, ready-to-copy captions, research reports with charts, and your agent beside every page. See [docs/app.md](docs/app.md).
+**Studio UI** — a local web app for all of it: a design editor where you type on the design and play it with its voice, templates drawn in your brand, a posting plan, ready-to-copy captions, research reports with charts, and your agent beside every page. See [docs/app.md](docs/app.md).
 
 **The agent, wherever you are.** In the app, Claude shows the skills and steps it uses, asks before it runs something new, and takes messages while it works; Codex and Gemini work too. In a terminal, `claude` in this folder has the same skills. From anywhere else on your computer, connect the studio once:
 
@@ -124,6 +124,7 @@ brand.json ─► content.json ─► voiceover.mp3 + captions.json ─► index
 
 ## Docs
 - [Studio UI](docs/app.md) — the web app, how it runs jobs and Claude, security model
+- [Design](docs/design.md) — what the app should look and feel like, tokens, parts to reuse
 - [Setup](docs/setup.md) — ElevenLabs key + MCP, local voice, Remotion, connectors
 - [Social research](docs/social-research.md) — scrapers per platform, Apify / Meta Graph setup, report format
 - [Brand DNA](docs/brand.md) — every brand.json field and where it's used

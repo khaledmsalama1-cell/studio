@@ -49,7 +49,7 @@ export function Voices() {
   const group = (title: string, voices: Voice[], note?: string) =>
     voices.length > 0 && (
       <Group title={title} note={note}>
-        <ul className="-mx-3 grid gap-x-6 @3xl:grid-cols-2">
+        <ul className="-mx-3 grid grid-cols-1 gap-x-6 @3xl:grid-cols-2">
           {voices.map((v) => {
             const narrates = data?.usage[v.voice_id]?.filter((u) => u.role === "narrator") || [];
             const others = narrates.filter((u) => u.brand !== brand?.slug);

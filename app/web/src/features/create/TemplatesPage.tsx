@@ -81,7 +81,7 @@ function Starters({ list, brand }: { list: Template[]; brand: { slug: string; na
     <section className="mt-16">
       <h2 className="text-section">Starters from the video engines</h2>
       <p className="mt-1 mb-5 max-w-[65ch] text-body text-ink-2">Official Remotion and HyperFrames projects with their own motion. {who} can set one up for {brand.name}</p>
-      <ul className="grid gap-x-8 @2xl:grid-cols-2">
+      <ul className="grid grid-cols-1 gap-x-8 @2xl:grid-cols-2">
         {list.map((t) => (
           <li key={t.id} className="flex items-center gap-3 border-t border-line-soft py-3">
             <span className="min-w-0 flex-1">

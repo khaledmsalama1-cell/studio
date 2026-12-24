@@ -22,7 +22,7 @@ export function LayoutsTool() {
           {(Object.keys(FIELDS) as Scene["type"][]).map((t) => (
             <li key={t}>
               <button aria-pressed={scene.type === t} onClick={() => scene.type !== t && ed.setScene((s) => changeSceneType(s, t))} className="group w-full text-left">
-                <span className={cx(tile, scene.type === t && "!ring-2 !ring-cobalt")}>
+                <span aria-hidden className={cx(tile, scene.type === t && "!ring-2 !ring-cobalt")}>
                   <Stage width={W} height={H}>
                     <Frame scene={layoutSample(scene, t)} index={sel} total={scenes.length} look={ed.look} mediaUrl={ed.assetUrl(scene.src)} caption={null} />
                   </Stage>
@@ -61,7 +61,7 @@ function Templates({ tile }: { tile: string }) {
               }}
               className="group w-full text-left"
             >
-              <span className={tile}>
+              <span aria-hidden className={tile}>
                 <Stage width={ed.width} height={ed.height}>
                   <Frame scene={fill(t.scenes![0])} index={0} total={t.scenes!.length} look={ed.look} caption={null} />
                 </Stage>

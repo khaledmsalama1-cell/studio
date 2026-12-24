@@ -50,7 +50,7 @@ export function ColorsSection({ draft, set, data, logo }: Edit & { data: BrandRe
       <div className="min-w-0 @4xl:sticky @4xl:top-6 @4xl:self-start">
         <LookPreview draft={draft} logo={logo} />
         <h2 className="mt-8 mb-3 text-ui">Can it be read?</h2>
-        <ul className="grid gap-x-6 gap-y-1 @xl:grid-cols-2">
+        <ul className="grid grid-cols-1 gap-x-6 gap-y-1 @xl:grid-cols-2">
           {PAIRS.map(([label, fg, bg, min]) => {
             const r = contrastRatio(c[fg], c[bg]);
             const fine = r != null && r >= min;

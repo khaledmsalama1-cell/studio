@@ -66,7 +66,7 @@ Headings are matched by platform name: Instagram, TikTok, YouTube or Shorts, Lin
 
 ## The ready check
 
-`npm run ready -- <project>` lists what stands between a project and posting, and exits with 1 while there's something to fix. The Publish tab, the Plan page and Today show the same results (`checkFolder()` in `scripts/lib/publish.mjs`).
+`npm run ready -- <project>` lists what stands between a project and posting, and exits with 1 while there's something to fix. The editor, the Plan page and Home show the same results (`checkFolder()` in `scripts/lib/publish.mjs`).
 
 - **Fix:** empty or sample scenes, missing media, words the brand avoids, a voiceover or export older than the script, brand colours that changed since, a video too long for a planned platform, a missing caption or one over the limit.
 - **Tip:** more than seven words on screen, or a number that isn't in `brand.json` or the brief.

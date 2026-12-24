@@ -20,6 +20,7 @@ node ../scripts/check-secrets.mjs --all  # no keys or personal emails in tracked
 | `project-folders.test.mjs` | Duplicate, rename, delete and restore on real folders, also while a video plays; saves that would overwrite a newer version |
 | `results.test.mjs` | Which links count, typed and fetched numbers, and the report they make |
 | `agents.test.mjs` | Approvals, questions and messages while an agent works (against a stand-in for Claude), stopping, skills, watching files, the MCP server |
+| `editor.test.mjs` | Scenes, coloured words, undo, captions and time, layout on every size, and what a stopped export means |
 | `web-models.test.mjs`, `server-services.test.mjs` | The rules behind each page and service |
 | `commands.test.mjs` | Finding and running command-line tools on Windows and elsewhere |
 
@@ -29,7 +30,7 @@ New rules go in `model.ts` or a service with a test. Views aren't unit-tested; c
 
 ## Checking a UI change by hand
 
-- 390, 768, 1024 and 1280 px wide, light and dark, no sideways scrolling
+- 390, 768, 1024 and 1440 px wide, light and dark, no sideways scrolling
 - With the agent open beside it (Ctrl J): the page gets narrower, not covered
 - Keyboard only: reach it, see the focus ring, close it with Escape
 - Empty, loading and error states, and long names
@@ -38,10 +39,14 @@ New rules go in `model.ts` or a service with a test. Views aren't unit-tested; c
 
 For the agent, talk to a real one with Settings → Permissions → Claude model on Haiku: pick a skill with `/`, ask for a command that isn't allowed, answer a question, add a message halfway, stop it, plan first. Then edit a project in an editor and watch it change.
 
-For the pipeline, make a real one: `npm run new`, `voice --provider kokoro`, `build`, `render`, `ready`.
+In the editor: type on the design, undo it, drop a picture, drag a scene, record a voiceover, play it, export it, and compare the file with what you saw. If you changed how scenes are drawn, do it for a reel, a post and a 1280×720 image.
 
-## Last full check: 24 December 2026, Windows 11
+The same without the app: `npm run new`, `voice --provider kokoro`, `build`, `render`, `ready`.
 
-Passed: the four commands above on Node 26. Every page and tab at 390, 768, 1024 and 1440 px, with and without the agent beside it: no sideways scrolling, no console errors. With Claude (Haiku): a skill from the menu, a question, a message halfway, a command allowed for good, stop, a plan turned down, continuing in a terminal, and Claude in another folder using the studio over MCP. An edit from outside showing up within a second, and typing while the page keeps refreshing. Earlier that day, before the new design: a reel from script to MP4 with the Kokoro voice, plan, publish, conflicts, rename and delete during playback, undo and trash.
+## Last full check: 25 December 2026, Windows 11
 
-Not checked: macOS, Safari and Firefox, a real phone, screen readers, Remotion, ElevenLabs, Codex and Gemini tasks, and connecting Claude Desktop or Cursor.
+**The new interface.** Every page and panel at 390, 768, 1024 and 1440 px, light and dark, with and without the agent beside it: 342 views. One list was too wide on a phone, since fixed; nothing else scrolled sideways, and no console errors. By hand in Chrome: a reel from one click to MP4 (text, dropped picture, undo, Kokoro voiceover, playing, export), a stopped export and its explanation, images at 1280×720, 1584×396 and 300×250 compared with their exported files, dragging media, duplicate, rename, delete and undo, files dropped on the library, colours saved and discarded on a brand, a narrator changed and undone, the first run without a brand, and Home and the editor with only the keyboard.
+
+**The agent** (24 December, before this interface): with Claude (Haiku) a skill from the menu, a question, a message halfway, a command allowed for good, stop, a plan turned down, continuing in a terminal, and Claude in another folder using the studio over MCP. An edit from outside showing up within a second.
+
+Not checked: macOS, Safari and Firefox, a real phone, screen readers, exporting with Remotion after its photo scenes changed, ElevenLabs, Codex and Gemini tasks, a live look-up from the new Research page, and connecting Claude Desktop or Cursor.

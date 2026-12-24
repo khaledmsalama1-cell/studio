@@ -76,7 +76,7 @@ export function Group({ title, hint, action, children }: { title: string; hint?:
   return (
     <div className="mb-7 last:mb-0">
       <div className="mb-2.5 flex min-h-8 items-center justify-between gap-2">
-        <h3 className="text-body font-semibold tracking-normal [font-stretch:100%]">{title}</h3>
+        <h3 className="flex-none text-body font-semibold tracking-normal [font-stretch:100%]">{title}</h3>
         {action}
       </div>
       {children}
