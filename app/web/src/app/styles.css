@@ -1,66 +1,71 @@
 @import "tailwindcss";
-@import "@fontsource-variable/bricolage-grotesque";
-@import "@fontsource-variable/figtree";
+@import "@fontsource-variable/instrument-sans/wdth.css";
 
 /* `dark:` follows the .dark class that lib/theme.ts puts on <html> (system, light or dark) */
 @custom-variant dark (&:where(.dark, .dark *));
 
 /*
-  Studio tokens. Chrome stays graphite so each brand's own palette carries the colour;
-  cobalt marks actions, the yellow tally light marks anything live. Every colour is a
-  variable so dark mode is one block below, not a second set of classes.
+  Studio tokens. The app is one flat sheet beside an ink rail, so the only colour on screen is the work itself.
+  Cobalt marks actions. Yellow is the agent and anything live, and nothing else: it's the disc from the logo.
+  Every colour is a variable, so dark mode is one block below, not a second set of classes.
 */
 :root {
-  --ground: #eceef0;
-  --surface: #f8f9fa;
-  --raised: #ffffff;
-  --ink: #1c2024;
-  --ink-2: #4a525b;
-  --ink-3: #656d76;
-  --line: rgb(28 32 36 / 0.16);
-  --line-soft: rgb(28 32 36 / 0.08);
-  --inverse: #1c2024;
-  --on-inverse: #f8f9fa;
+  --surface: #ffffff; /* the sheet pages are laid out on */
+  --ground: #f3f4f5; /* wells: switch tracks, tiles, message bubbles */
+  --raised: #ffffff; /* fields, and anything floating */
+  --rail: #17181b;
+  --ink: #17191c;
+  --ink-2: #4b5158;
+  --ink-3: #666d75;
+  --line: rgb(23 25 28 / 0.18);
+  --line-soft: rgb(23 25 28 / 0.09);
+  --hover: rgb(23 25 28 / 0.045);
+  --inverse: #17191c;
+  --on-inverse: #ffffff;
   --cobalt: #2747e8;
   --cobalt-fill: #2747e8;
   --cobalt-fill-hover: #1a35c4;
-  --cobalt-soft: #e4e9fd;
+  --cobalt-soft: #e8ecfe;
   --signal: #f5c518;
-  --signal-soft: #fdf3c9;
+  --signal-line: #c99a00; /* yellow thin enough to be a line needs this on white */
+  --signal-soft: #fdf5d3;
   --danger: #be3329;
-  --danger-soft: #fbe5e3;
+  --danger-soft: #fbe9e7;
   --ok: #1f7a49;
-  --ok-soft: #dff1e6;
-  --stage: #15171a;
+  --ok-soft: #e2f3e9;
+  --stage: #17181b;
   --stage-ink: #d9dde2;
-  --float-shadow: 0 8px 24px rgb(0 0 0 / 0.08), 0 1px 2px rgb(0 0 0 / 0.05);
+  --float-shadow: 0 12px 32px rgb(0 0 0 / 0.1), 0 2px 4px rgb(0 0 0 / 0.05);
   color-scheme: light;
 }
 
 .dark {
-  --ground: #141415;
-  --surface: #19191b;
-  --raised: #232325;
-  --ink: #ededed;
-  --ink-2: #a1a1a6;
-  --ink-3: #8a8a90;
-  --line: rgb(237 237 237 / 0.14);
-  --line-soft: rgb(237 237 237 / 0.08);
-  --inverse: #ededed;
-  --on-inverse: #141415;
-  --cobalt: #8ea2ff;
+  --surface: #17181a;
+  --ground: #202124;
+  --raised: #242528;
+  --rail: #0e0f10;
+  --ink: #ececed;
+  --ink-2: #a9abb0;
+  --ink-3: #8c8f95;
+  --line: rgb(236 236 237 / 0.17);
+  --line-soft: rgb(236 236 237 / 0.09);
+  --hover: rgb(236 236 237 / 0.06);
+  --inverse: #ececed;
+  --on-inverse: #17181a;
+  --cobalt: #93a5ff;
   --cobalt-fill: #3b5bf5;
-  --cobalt-fill-hover: #4763f7;
-  --cobalt-soft: rgb(142 162 255 / 0.14);
+  --cobalt-fill-hover: #4c69f8;
+  --cobalt-soft: rgb(147 165 255 / 0.14);
   --signal: #f5c518;
-  --signal-soft: rgb(245 197 24 / 0.16);
+  --signal-line: #f5c518;
+  --signal-soft: rgb(245 197 24 / 0.14);
   --danger: #f17575;
   --danger-soft: rgb(229 72 77 / 0.16);
   --ok: #4cc38a;
   --ok-soft: rgb(76 195 138 / 0.14);
-  --stage: #0d0e0f;
+  --stage: #0b0c0d;
   --stage-ink: #d9dde2;
-  --float-shadow: 0 8px 24px rgb(0 0 0 / 0.4);
+  --float-shadow: 0 12px 32px rgb(0 0 0 / 0.45);
   color-scheme: dark;
 }
 
@@ -68,6 +73,8 @@
   --color-ground: var(--ground);
   --color-surface: var(--surface);
   --color-raised: var(--raised);
+  --color-rail: var(--rail);
+  --color-hover: var(--hover);
   --color-ink: var(--ink);
   --color-ink-2: var(--ink-2);
   --color-ink-3: var(--ink-3);
@@ -80,6 +87,7 @@
   --color-cobalt-fill-hover: var(--cobalt-fill-hover);
   --color-cobalt-soft: var(--cobalt-soft);
   --color-signal: var(--signal);
+  --color-signal-line: var(--signal-line);
   --color-signal-soft: var(--signal-soft);
   --color-danger: var(--danger);
   --color-danger-soft: var(--danger-soft);
@@ -91,9 +99,8 @@
 }
 
 @theme {
-  --font-display: "Bricolage Grotesque Variable", system-ui, sans-serif;
-  --font-sans: "Figtree Variable", system-ui, sans-serif;
-  --radius-panel: 14px;
+  --font-sans: "Instrument Sans Variable", system-ui, sans-serif;
+  --radius-panel: 12px;
   /* One type scale for the whole app */
   --text-meta: 12px;
   --text-meta--line-height: 16px;
@@ -103,14 +110,12 @@
   --text-body--line-height: 20px;
   --text-ui: 15px;
   --text-ui--line-height: 22px;
-  --text-section: 20px;
-  --text-section--line-height: 28px;
-  --text-title: 32px;
-  --text-title--line-height: 1.15;
-  --text-title--letter-spacing: -0.03em;
-  --text-display: 44px;
-  --text-display--line-height: 1.05;
-  --text-display--letter-spacing: -0.03em;
+  --text-section: 19px;
+  --text-section--line-height: 26px;
+  --text-title: 34px;
+  --text-title--line-height: 1.1;
+  --text-display: 48px;
+  --text-display--line-height: 1.02;
   --ease-out-studio: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
@@ -122,19 +127,20 @@
     height: 100%;
   }
   body {
-    background: var(--ground);
+    background: var(--surface);
     color: var(--ink);
     font-family: var(--font-sans);
     font-size: 15px;
     line-height: 1.5;
     -webkit-font-smoothing: antialiased;
   }
+  /* One family: headings are the same letters set narrower and heavier, like a poster */
   h1,
   h2,
   h3 {
-    font-family: var(--font-display);
-    font-weight: 500;
-    letter-spacing: -0.02em;
+    font-weight: 600;
+    font-stretch: 84%;
+    letter-spacing: -0.008em;
     line-height: 1.15;
     text-wrap: balance;
   }
@@ -173,6 +179,12 @@
   }
 }
 
+/* Headline lettering for anything that isn't a heading: names, big figures */
+@utility font-display {
+  font-weight: 600;
+  font-stretch: 84%;
+}
+
 /* Overlays are the only things that animate in. They leave at once, so nothing waits on them */
 dialog[open],
 dialog[open]::backdrop,
@@ -204,6 +216,14 @@ dialog[open]::backdrop,
   overscroll-behavior: contain;
 }
 
+/* The side panel when it slides over the page, on small screens */
+@utility sheet {
+  transition: transform 260ms cubic-bezier(0.32, 0.72, 0, 1);
+  @starting-style {
+    transform: translateX(100%);
+  }
+}
+
 /* The tally light: only on things that are live right now */
 @keyframes tally {
   0%, 100% { opacity: 1; }
@@ -217,8 +237,11 @@ dialog[open]::backdrop,
   box-shadow: 0 0 0 3px var(--signal-soft);
   animation: tally 1.6s ease-in-out infinite;
 }
+.tally {
+  animation: tally 1.6s ease-in-out infinite;
+}
 
-/* Rendered markdown (briefs, reports, Claude answers) */
+/* Rendered markdown (briefs, reports, an agent's answers) */
 .prose-studio { line-height: 1.6; }
 .prose-studio > * + * { margin-top: 0.75em; }
 .prose-studio h1 { font-size: 24px; }

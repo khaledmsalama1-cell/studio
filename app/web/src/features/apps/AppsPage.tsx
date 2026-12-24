@@ -3,9 +3,10 @@ import { Link } from "react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { Check, ExternalLink, FolderOpen, Link2, Plug, Trash2 } from "lucide-react";
 import { useRun } from "@/shared/hooks/useRun";
-import { useJobs } from "@/app/Layout";
+import { useShell } from "@/app/Layout";
 import { Button, Chip, Dialog, ErrorNote, Field, Input, LinkButton, PageHeader, SearchField, cx } from "@/shared/ui/ui";
 import { ScrollRow } from "@/shared/ui/ScrollRow";
+import { useWho } from "@/features/agents/api";
 import { addAppFromLink, connectApp, installApp, refreshRegistry, removeApp, setAppFolder, useApps, useRegistry } from "./api";
 import type { App, Source } from "./api";
 import { filterApps } from "./model";
@@ -15,7 +16,7 @@ import { useCategoryName } from "./useCategoryName";
 function Mark({ app, size = 44 }: { app: Pick<App, "name" | "color">; size?: number }) {
   const initials = app.name.replace(/[^A-Za-z0-9 ]/g, "").split(/\s+/).map((w) => w[0]).join("").slice(0, 2).toUpperCase() || app.name.slice(0, 2);
   return (
-    <span className="flex flex-none items-center justify-center rounded-xl font-display font-medium text-white" style={{ width: size, height: size, background: app.color, fontSize: size * 0.36, letterSpacing: "-0.02em" }}>
+    <span className="flex flex-none items-center justify-center rounded-xl font-display text-white ring-1 ring-white/10 ring-inset" style={{ width: size, height: size, background: app.color, fontSize: size * 0.36, letterSpacing: "-0.02em" }}>
       {initials}
     </span>
   );
@@ -25,7 +26,8 @@ const state = (a: App) => (a.builtin ? "Built in" : a.installed ? (a.connector ?
 
 export default function Apps() {
   const { data } = useApps();
-  const { jobs } = useJobs();
+  const { jobs } = useShell();
+  const who = useWho();
   const qc = useQueryClient();
   const [q, setQ] = useState("");
   const [cat, setCat] = useState("for-you");
@@ -39,10 +41,8 @@ export default function Apps() {
   }, [running, qc]);
 
   const all = useMemo(() => [...(data?.apps || []), ...(data?.custom || [])], [data]);
-  const featured = all.find((a) => a.featured && !a.installed) || all.find((a) => a.featured);
   const searching = !!q.trim();
   const filtered = filterApps(all, q, cat);
-  const picks = all.filter((a) => a.featured);
   const current = open && all.find((a) => a.id === open.id);
 
   return (
@@ -75,25 +75,11 @@ export default function Apps() {
         </section>
       ) : (
         <>
-          {featured && <Hero app={featured} onOpen={() => setOpen(featured)} />}
-          <PicksRow apps={picks} onOpen={setOpen} />
-          {!!data?.custom.length && (
-            <section className="mb-12">
-              <h2 className="mb-4 text-section">Added from links</h2>
-              <AppGrid apps={data.custom} onOpen={setOpen} />
-            </section>
-          )}
-          <h2 className="mb-6 text-section">Collections</h2>
-          {(data?.categories || []).map(([id, label]) => {
-            const list = all.filter((a) => a.category === id && !a.custom);
-            if (!list.length) return null;
-            return (
-              <section key={id} className="mb-10">
-                <h3 className="mb-3 text-ui font-medium text-ink-2">{label}</h3>
-                <AppGrid apps={list} onOpen={setOpen} />
-              </section>
-            );
-          })}
+          <Group title="Worth adding" apps={all.filter((a) => a.featured && !a.installed && !a.builtin)} onOpen={setOpen} />
+          <Group title={`What ${who} has now`} apps={all.filter((a) => a.installed || a.builtin || a.custom)} max={6} more={() => setCat("installed")} onOpen={setOpen} />
+          {(data?.categories || []).map(([id, label]) => (
+            <Group key={id} title={label} apps={all.filter((a) => a.category === id && !a.custom)} max={6} more={() => setCat(id)} onOpen={setOpen} />
+          ))}
         </>
       )}
 
@@ -105,74 +91,39 @@ export default function Apps() {
   );
 }
 
-// ---------------------------------------------------------------- hero + picks
-function Hero({ app, onOpen }: { app: App; onOpen: () => void }) {
+// ---------------------------------------------------------------- lists
+/** One kind of app. Long ones show the first few, and the rest behind "See all" */
+function Group({ title, apps, max = apps.length, more, onOpen }: { title: string; apps: App[]; max?: number; more?: () => void; onOpen: (a: App) => void }) {
+  if (!apps.length) return null;
   return (
-    <section className="mb-12 grid overflow-hidden rounded-[20px] border border-line-soft bg-surface md:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
-      <div className="flex flex-col justify-center gap-4 p-6 md:p-10">
-        <span className="text-caption text-ink-2">Featured · {app.name}</span>
-        <h2 className="text-title">{app.tagline || app.name}</h2>
-        <p className="max-w-[56ch] text-body text-ink-2">{app.description}</p>
-        <div className="flex flex-wrap gap-2 pt-1">
-          <Button variant="primary" onClick={onOpen}>
-            {app.installed ? `Open ${app.name}` : `Add ${app.name}`}
-          </Button>
-          {app.links && Object.entries(app.links)[0] && (
-            <LinkButton href={Object.entries(app.links)[0][1]} variant="ghost" icon={<ExternalLink className="size-4" />}>
-              {Object.entries(app.links)[0][0]}
-            </LinkButton>
-          )}
-        </div>
+    <section className="mb-10">
+      <div className="mb-2 flex items-baseline justify-between gap-4">
+        <h2 className="text-section">{title}</h2>
+        {apps.length > max && <button onClick={more} className="text-caption text-cobalt hover:underline">See all {apps.length}</button>}
       </div>
-      <div className="hidden min-h-[260px] items-center justify-center md:flex" style={{ background: `color-mix(in oklab, ${app.color} 14%, var(--surface))` }}>
-        <Mark app={app} size={112} />
-      </div>
-    </section>
-  );
-}
-
-function PicksRow({ apps, onOpen }: { apps: App[]; onOpen: (a: App) => void }) {
-  const catName = useCategoryName();
-  return (
-    <section className="mb-12">
-      <h2 className="mb-4 text-section">Top picks for the studio</h2>
-      <ScrollRow className="gap-4">
-        {apps.map((a) => (
-          <button key={a.id} onClick={() => onOpen(a)} className="group flex w-[280px] flex-none flex-col overflow-hidden rounded-[var(--radius-panel)] border border-line-soft bg-surface text-left transition-colors duration-150 hover:border-ink-3/50">
-            <span className="relative block h-[160px] w-full overflow-hidden p-5" style={{ background: `color-mix(in oklab, ${a.color} 16%, var(--surface))` }}>
-              <span className="relative z-10 block max-w-[22ch] font-display text-[17px] leading-snug font-medium">{a.tagline}</span>
-              <span className="absolute -right-4 -bottom-6">
-                <Mark app={a} size={104} />
-              </span>
-            </span>
-            <span className="flex w-full items-center gap-3 px-4 py-3">
-              <span className="min-w-0 flex-1">
-                <span className="block truncate text-body font-medium">{a.name}</span>
-                <span className="block truncate text-meta text-ink-3">{catName(a.category)}</span>
-              </span>
-              <StatusPill app={a} />
-            </span>
-          </button>
-        ))}
-      </ScrollRow>
+      <AppGrid apps={apps.slice(0, max)} onOpen={onOpen} />
     </section>
   );
 }
 
 function AppGrid({ apps, onOpen }: { apps: App[]; onOpen: (a: App) => void }) {
   return (
-    <div className="grid grid-cols-[repeat(auto-fill,minmax(300px,1fr))] gap-3">
+    <ul className="-mx-3 grid grid-cols-[repeat(auto-fill,minmax(min(100%,300px),1fr))] gap-x-4">
       {apps.map((a) => (
-        <button key={a.id} onClick={() => onOpen(a)} className="flex items-center gap-4 rounded-xl border border-line-soft bg-surface p-4 text-left transition-colors duration-150 hover:border-ink-3/50">
-          <Mark app={a} />
-          <span className="min-w-0 flex-1">
-            <span className="block truncate text-body font-medium">{a.name}</span>
-            <span className="line-clamp-2 text-caption text-ink-2">{a.tagline || a.description}</span>
-          </span>
-          <StatusPill app={a} />
-        </button>
+        <li key={a.id}>
+          <button onClick={() => onOpen(a)} className="flex w-full items-start gap-3.5 rounded-xl p-3 text-left transition-colors duration-150 hover:bg-hover">
+            <Mark app={a} />
+            <span className="min-w-0 flex-1">
+              <span className="flex items-center gap-2">
+                <span className="truncate text-body font-medium">{a.name}</span>
+                {(a.installed || a.builtin) && <Check className="size-4 flex-none text-ok" aria-label={state(a)} />}
+              </span>
+              <span className="line-clamp-2 text-caption text-ink-2">{a.tagline || a.description}</span>
+            </span>
+          </button>
+        </li>
       ))}
-    </div>
+    </ul>
   );
 }
 
@@ -187,7 +138,7 @@ function AppDialog({ app, all, onClose }: { app: App | null; all: App[]; onClose
   const catName = useCategoryName();
   const qc = useQueryClient();
   const { run, error: runErr } = useRun();
-  const { jobs } = useJobs();
+  const { jobs } = useShell();
   const [keys, setKeys] = useState<Record<string, string>>({});
   const [folder, setFolder] = useState("");
   const [busy, setBusy] = useState("");
@@ -216,7 +167,7 @@ function AppDialog({ app, all, onClose }: { app: App | null; all: App[]; onClose
 
   return (
     <Dialog open={!!app} onClose={onClose} title={app.name} wide>
-      <div className="grid gap-8 md:grid-cols-[minmax(0,1fr)_240px]">
+      <div className="grid gap-8 @2xl:grid-cols-[minmax(0,1fr)_240px]">
         <div className="space-y-5">
           <div className="flex items-center gap-4">
             <Mark app={app} size={56} />
@@ -271,8 +222,8 @@ function AppDialog({ app, all, onClose }: { app: App | null; all: App[]; onClose
             </Field>
           )}
 
-          {app.mcp?.oauth && !app.installed && <p className="rounded-lg bg-signal-soft px-3 py-2 text-caption">After adding, sign in once: run <code className="font-mono">claude</code> in the studio folder, type <code className="font-mono">/mcp</code>, pick {app.name} and finish the browser sign-in.</p>}
-          {missing.length > 0 && <p className="rounded-lg bg-signal-soft px-3 py-2 text-caption">Needs {missing.map((m) => all.find((x) => x.id === m)?.name || m).join(", ")} first</p>}
+          {app.mcp?.oauth && !app.installed && <p className="rounded-lg bg-ground px-3 py-2 text-caption">After adding, sign in once: run <code className="font-mono">claude</code> in the studio folder, type <code className="font-mono">/mcp</code>, pick {app.name} and finish the browser sign-in.</p>}
+          {missing.length > 0 && <p className="rounded-lg bg-ground px-3 py-2 text-caption">Needs {missing.map((m) => all.find((x) => x.id === m)?.name || m).join(", ")} first</p>}
           <ErrorNote error={err || runErr} />
 
           <div className="flex flex-wrap gap-2 border-t border-line-soft pt-5">
@@ -335,7 +286,7 @@ function AppDialog({ app, all, onClose }: { app: App | null; all: App[]; onClose
             </div>
           )}
           <p className="text-meta text-ink-3">
-            Installed apps are listed for Claude in apps/INSTALLED.md. Start a new chat after adding skills or connectors. Edit apps/catalog.json to add your own.
+            Your agent finds installed apps in apps/INSTALLED.md. Start a new conversation after adding skills or connectors. Edit apps/catalog.json to add your own.
           </p>
         </aside>
       </div>
@@ -351,7 +302,7 @@ function AddLinkDialog({ open, onClose }: { open: boolean; onClose: () => void }
   const [err, setErr] = useState<unknown>(null);
   const [done, setDone] = useState<string | null>(null);
   const qc = useQueryClient();
-  const { openJob } = useJobs();
+  const { openJob } = useShell();
   const kind = /github\.com|^[\w.-]+\/[\w.-]+$/.test(input.trim()) ? "skills" : /^https?:\/\//.test(input.trim()) ? "mcp-url" : input.trim() ? "package" : null;
   const examples: [string, string][] = [
     ["remotion-dev/skills", "Skills repo on GitHub"],
@@ -361,7 +312,7 @@ function AddLinkDialog({ open, onClose }: { open: boolean; onClose: () => void }
   return (
     <Dialog open={open} onClose={() => (onClose(), setDone(null), setInput(""), setToken(""))} title="Add from a link">
       <div className="space-y-4">
-        <p className="text-body text-ink-2">Paste a GitHub repo of Claude skills (from skills.sh or anywhere), the URL of an MCP connector, or an MCP package name.</p>
+        <p className="text-body text-ink-2">Paste a GitHub repo of agent skills (from skills.sh or anywhere), the URL of an MCP connector, or an MCP package name.</p>
         <Field label="Link or package">
           <Input value={input} onChange={(e) => (setInput(e.target.value), setDone(null))} placeholder="owner/repo, https://…/mcp, or @scope/package" autoFocus className="font-mono text-caption" />
         </Field>
@@ -382,7 +333,7 @@ function AddLinkDialog({ open, onClose }: { open: boolean; onClose: () => void }
             <Input type="password" value={token} onChange={(e) => setToken(e.target.value)} />
           </Field>
         )}
-        <p className="rounded-lg bg-signal-soft px-3 py-2 text-caption">Skills and connectors act with Claude's permissions. Only add ones from sources you trust, and read a skill's SKILL.md if you're unsure.</p>
+        <p className="rounded-lg bg-ground px-3 py-2 text-caption">Skills and connectors act with your agent's permissions. Only add ones from sources you trust, and read a skill's SKILL.md if you're unsure.</p>
         <ErrorNote error={err} />
         {done && <p className="rounded-lg bg-ok-soft px-3 py-2 text-caption text-ok">{done}</p>}
         <div className="flex justify-end gap-2">
@@ -398,8 +349,8 @@ function AddLinkDialog({ open, onClose }: { open: boolean; onClose: () => void }
               setErr(null);
               try {
                 const r = await addAppFromLink({ input, token: token || undefined });
-                if (r.job) openJob(r.job.id);
-                setDone(r.job ? `Adding ${r.added.name}. Progress is in the dock below` : `Added ${r.added.name} to .mcp.json`);
+                if (r.job) openJob(r.job);
+                setDone(r.job ? `Adding ${r.added.name}. Progress is under Activity` : `Added ${r.added.name} to .mcp.json`);
                 setInput("");
                 setToken("");
                 qc.invalidateQueries({ queryKey: ["apps"] });

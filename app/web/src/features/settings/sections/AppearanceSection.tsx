@@ -11,8 +11,8 @@ export function AppearanceSection() {
     { id: "system", label: "Match system", icon: Laptop },
   ];
   return (
-    <Section title="Theme" desc="Also on the switch at the bottom of the sidebar.">
-      <div role="radiogroup" aria-label="Theme" className="grid gap-4 sm:grid-cols-3">
+    <Section title="Theme">
+      <div role="radiogroup" aria-label="Theme" className="grid gap-4 @xl:grid-cols-3">
         {opts.map((o) => {
           const on = pref === o.id;
           return (
@@ -41,21 +41,23 @@ export function AppearanceSection() {
 }
 /** A tiny drawing of the studio in light or dark */
 export function Mini({ dark, half }: { dark: boolean; half?: boolean }) {
-  const c = dark ? { bg: "#16171b", rail: "#1d1f24", line: "#2c2f36", ink: "#e9eaee", card: "#23252b" } : { bg: "#eef0f3", rail: "#f7f8fa", line: "#dde1e7", ink: "#1b1d22", card: "#ffffff" };
+  const c = dark ? { sheet: "#17181a", rail: "#0e0f10", line: "#2e2f32", ink: "#ececed" } : { sheet: "#ffffff", rail: "#17181b", line: "#dfe1e4", ink: "#17191c" };
   return (
-    <div className={cx("flex h-28 overflow-hidden", half ? "w-1/2" : "w-full")} style={{ background: c.bg }}>
-      <div className="flex w-1/4 min-w-10 flex-col gap-1.5 p-2" style={{ background: c.rail }}>
-        <span className="h-2 w-5 rounded-sm" style={{ background: c.ink, opacity: 0.8 }} />
-        <span className="h-2.5 rounded-sm bg-[#2f55e6]" />
+    <div className={cx("flex h-28 overflow-hidden", half ? "w-1/2" : "w-full")} style={{ background: c.sheet }}>
+      <div className="flex w-6 flex-none flex-col items-center gap-1.5 py-2" style={{ background: c.rail }}>
+        <span className="size-3 rounded-sm bg-[#3b5bf5]" />
         {[0, 1, 2].map((i) => (
-          <span key={i} className="h-1.5 rounded-sm" style={{ background: c.line }} />
+          <span key={i} className="h-1 w-2.5 rounded-sm bg-white/25" />
         ))}
+        <span className="mt-auto size-2.5 rounded-full border-[1.5px] border-[#f5c518]" />
       </div>
-      <div className="flex flex-1 flex-col gap-2 p-2.5">
-        <span className="h-2.5 w-1/2 rounded-sm" style={{ background: c.ink, opacity: 0.85 }} />
-        <div className="grid flex-1 grid-cols-2 gap-1.5">
-          <span className="rounded-md bg-[#3b2416]" />
-          <span className="rounded-md" style={{ background: c.card, boxShadow: `inset 0 0 0 1px ${c.line}` }} />
+      <div className="flex min-w-0 flex-1 flex-col gap-3 p-3">
+        <span className="h-2 w-2/5 rounded-sm" style={{ background: c.ink }} />
+        <span className="h-4 rounded border" style={{ borderColor: c.line }} />
+        <div className="flex flex-1 items-end gap-1.5">
+          <span className="h-full w-5 rounded-[2px] bg-[#3b2416]" />
+          <span className="h-4/5 w-6 rounded-[2px] bg-[#c0621e]" />
+          {!half && <span className="h-3/5 w-10 rounded-[2px] bg-[#1f3a4a]" />}
         </div>
       </div>
     </div>

@@ -48,7 +48,7 @@ export type Option<T> = { id: T; title: string; desc?: string; icon?: typeof Plu
 /** Pick one of a few options, shown as cards */
 export function Choice<T extends string>({ value, onChange, options, cols = 3, label }: { value: T; onChange: (v: T) => void; options: Option<T>[]; cols?: 2 | 3 | 4; label: string }) {
   return (
-    <div role="radiogroup" aria-label={label} className={cx("grid gap-3", cols === 2 ? "sm:grid-cols-2" : cols === 3 ? "sm:grid-cols-3" : "sm:grid-cols-2 xl:grid-cols-4")}>
+    <div role="radiogroup" aria-label={label} className={cx("grid gap-3", cols === 2 ? "@xl:grid-cols-2" : cols === 3 ? "@xl:grid-cols-3" : "@xl:grid-cols-2 @5xl:grid-cols-4")}>
       {options.map((o) => {
         const on = o.id === value;
         return (

@@ -1,13 +1,14 @@
 import { useMemo, useState } from "react";
 import { Link, useParams } from "react-router";
-import { ExternalLink, Mic, RefreshCw, Sparkles } from "lucide-react";
+import { ExternalLink, Mic, RefreshCw } from "lucide-react";
 import type { Post, ResearchDetail as RD } from "@/shared/api/types";
 import { ago, count, fmt, pct } from "@/shared/format";
 import { useRun } from "@/shared/hooks/useRun";
 import { BarChart } from "@/shared/ui/BarChart";
 import { Markdown } from "@/shared/ui/Markdown";
 import { Button, Empty, ErrorNote, Panel, Select, Tabs, cx } from "@/shared/ui/ui";
-import { askAgent } from "@/features/agents/api";
+import { Disc } from "@/features/agents";
+import { askAgent, useWho } from "@/features/agents/api";
 import { fetchBrandResults } from "@/features/projects/api";
 import { extractHooks, startResearch, useResearch } from "./api";
 import { DAY_ORDER, PLATFORM_LABEL, PROVIDER_NOTE, rankPosts } from "./model";
@@ -15,6 +16,7 @@ import { DAY_ORDER, PLATFORM_LABEL, PROVIDER_NOTE, rankPosts } from "./model";
 type Tab = "overview" | "posts" | "hooks" | "insights";
 
 export default function ResearchDetail() {
+  const who = useWho();
   const { brand = "", key = "" } = useParams();
   const { data, error } = useResearch(brand, key);
   const [tab, setTab] = useState<Tab>("overview");
@@ -57,25 +59,27 @@ export default function ResearchDetail() {
           )}
           <Button
             variant="primary"
-            icon={<Sparkles className="size-4" />}
+            icon={<Disc className="size-3.5 !border-signal" />}
             busy={!!running("claude", { brand, research: key })}
             onClick={() => {
               setTab("insights");
               run(() => askAgent({
-                prompt: `Use the social-research skill, step 4. Read ${data.dir}/report.md${data.hooks ? `, ${data.dir}/hooks.md (and look at the frame images)` : ""} and summary.json${brand !== "_" ? `, plus brands/${brand}/brand.json and any other reports in brands/${brand}/research/social/` : ""}. Write ${brand !== "_" ? `brands/${brand}/research/social/insights.md` : `${data.dir}/insights.md`} with patterns backed by numbers, hook templates, recommendations and 5 content ideas.`,
+                text: "Write the insights: what works here, with the numbers, and five content ideas",
+                skill: "social-research",
+                prompt: `Do step 4 of the skill. Read ${data.dir}/report.md${data.hooks ? `, ${data.dir}/hooks.md (and look at the frame images)` : ""} and summary.json${brand !== "_" ? `, plus brands/${brand}/brand.json and any other reports in brands/${brand}/research/social/` : ""}. Write ${brand !== "_" ? `brands/${brand}/research/social/insights.md` : `${data.dir}/insights.md`} with patterns backed by numbers, hook templates, recommendations and 5 content ideas.`,
                 title: `Insights · ${profile.name}`,
-                meta,
+                about: { brand, research: key, label: profile.name },
               }));
             }}
           >
-            Write insights with Claude
+            Ask {who} what works here
           </Button>
         </div>
       </div>
       <ErrorNote error={runErr} />
 
       {/* Headline numbers: the few figures that set the bar for everything else */}
-      <dl className="mb-8 grid grid-cols-2 gap-px overflow-hidden rounded-[var(--radius-panel)] border border-line-soft bg-line-soft sm:grid-cols-3 lg:grid-cols-6">
+      <dl className="mb-8 grid grid-cols-2 gap-px overflow-hidden rounded-[var(--radius-panel)] border border-line-soft bg-line-soft @xl:grid-cols-3 @3xl:grid-cols-6">
         {[
           ["Followers", fmt(profile.followers)],
           ["Typical views", fmt(s.median_views)],
@@ -86,7 +90,7 @@ export default function ResearchDetail() {
         ].map(([k, v]) => (
           <div key={k} className="bg-surface px-5 py-4">
             <dt className="text-caption text-ink-2">{k}</dt>
-            <dd className="mt-1 font-display text-section font-medium tabular-nums">{v}</dd>
+            <dd className="mt-1 font-display text-section tabular-nums">{v}</dd>
           </div>
         ))}
       </dl>
@@ -127,7 +131,7 @@ export default function ResearchDetail() {
               Downloads the top videos, transcribes their first six seconds and grabs the opening frames.
             </Empty>
           ))}
-        {tab === "insights" && (data.insights ? <Panel><Markdown text={data.insights} className="max-w-[80ch]" /></Panel> : <Empty title="No insights written yet">Ask Claude to turn this report{brand !== "_" ? " and the brand's other research" : ""} into recommendations and content ideas. Progress shows in the activity dock below.</Empty>)}
+        {tab === "insights" && (data.insights ? <Panel><Markdown text={data.insights} className="max-w-[80ch]" /></Panel> : <Empty title="No insights written yet">Ask {who} to turn this report{brand !== "_" ? " and the brand's other research" : ""} into recommendations and content ideas.</Empty>)}
       </div>
     </>
   );
@@ -139,13 +143,13 @@ function Overview({ data }: { data: RD }) {
   const hours = [...s.by_hour].sort((a, b) => a.key.localeCompare(b.key));
   const n = (g: { posts: number }) => `${count(g.posts, "post")}${g.posts < 5 ? ", small sample" : ""}`;
   return (
-    <div className="grid gap-6 lg:grid-cols-2">
-      <Panel title="Top posts" className="lg:col-span-2">
+    <div className="grid gap-6 @3xl:grid-cols-2">
+      <Panel title="Top posts" className="@3xl:col-span-2">
         <ol className="divide-y divide-line-soft">
           {s.top.slice(0, 8).map((p, i) => (
             <li key={p.url} className="grid grid-cols-[28px_64px_1fr_auto] items-center gap-3 py-2.5 text-body">
               <span className="text-ink-3 tabular-nums">{i + 1}</span>
-              <span className="font-display text-ui font-medium tabular-nums">{p.score.toFixed(1)}×</span>
+              <span className="font-display text-ui tabular-nums">{p.score.toFixed(1)}×</span>
               <a href={p.url} target="_blank" rel="noreferrer" className="truncate hover:text-cobalt">
                 {p.hook}
               </a>
@@ -169,7 +173,7 @@ function Overview({ data }: { data: RD }) {
       <Panel title="Hour posted">
         {hours.length ? <BarChart bars={(hours.length > 12 ? s.by_hour.slice(0, 10) : hours).map((g) => ({ label: g.key, value: g.median_score, note: n(g) }))} /> : <p className="text-ink-3">No posting times yet.</p>}
       </Panel>
-      <Panel title="Hashtags" className="lg:col-span-2">
+      <Panel title="Hashtags" className="@3xl:col-span-2">
         {s.hashtags.length ? (
           <div className="flex flex-wrap gap-2">
             {s.hashtags.map((h) => (
@@ -212,7 +216,7 @@ function Posts({ posts, medianViews }: { posts: Post[]; medianViews: number | nu
           </thead>
           <tbody className="divide-y divide-line-soft">
             {rows.map((p) => (
-              <tr key={p.id || p.url} className="hover:bg-raised">
+              <tr key={p.id || p.url} className="hover:bg-hover">
                 <td className="max-w-[360px] px-4 py-2">
                   <a href={p.url} target="_blank" rel="noreferrer" className="line-clamp-2 hover:text-cobalt">
                     {p.caption.split("\n")[0] || "(no caption)"}
@@ -239,7 +243,7 @@ function Hooks({ hooks }: { hooks: NonNullable<RD["hooks"]> }) {
   return (
     <div className="space-y-4">
       {hooks.map((h) => (
-        <div key={h.url} className="grid gap-4 rounded-[var(--radius-panel)] border border-line-soft bg-surface p-4 md:grid-cols-[auto_1fr]">
+        <div key={h.url} className="grid gap-4 rounded-[var(--radius-panel)] border border-line-soft bg-surface p-4 @2xl:grid-cols-[auto_1fr]">
           <div className="flex gap-1.5">
             {h.frames.length ? (
               h.frames.map((f) => <img key={f} src={f} alt="" className="h-40 rounded-md object-cover" />)
@@ -249,7 +253,7 @@ function Hooks({ hooks }: { hooks: NonNullable<RD["hooks"]> }) {
           </div>
           <div className="min-w-0">
             <div className="mb-2 flex items-baseline gap-3">
-              <span className="font-display text-section font-medium tabular-nums">{h.score?.toFixed(1)}×</span>
+              <span className="font-display text-section tabular-nums">{h.score?.toFixed(1)}×</span>
               <span className="text-caption text-ink-2">{fmt(h.views)} views</span>
               <a href={h.url} target="_blank" rel="noreferrer" className="ml-auto text-caption text-cobalt hover:underline">
                 Open post

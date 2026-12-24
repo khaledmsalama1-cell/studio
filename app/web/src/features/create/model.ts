@@ -12,7 +12,7 @@ export type Entry = {
   keywords: string;
   look: "phone" | "stack" | "flat" | "story" | "screen";
   sample: (b: BrandSummary) => Scene;
-  claim?: string; // what Claude should make, if a description is given
+  claim?: string; // what the agent should make, if a description is given
   template?: string; // id in the studio-templates registry
 };
 
@@ -72,5 +72,5 @@ export function groupTemplates(templates: Template[], format: string, category: 
 }
 
 /** What the agent is asked when someone starts from an idea */
-export const ideaPrompt = (brandSlug: string, idea: string) =>
-  `For brand ${brandSlug}: ${idea.trim()}. Pick the right formats, create the projects and write the scripts. Don't record voiceovers or render yet; list the projects you made.`;
+export const ideaPrompt = (idea: string) =>
+  `${idea.trim()}. Pick the right formats, create the projects and write the scripts. Don't record voiceovers or render yet; list the projects you made.`;

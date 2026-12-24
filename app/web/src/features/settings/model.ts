@@ -32,3 +32,14 @@ export const connectionState = (saved: boolean, checking: boolean, check?: { ok:
 
 /** An agent card's status line */
 export const agentState = (a: { installed: boolean; signedIn: boolean }) => (!a.installed ? "Not installed" : !a.signedIn ? "Not signed in" : "Ready");
+
+/** How each agent or app is connected to the studio's MCP server (scripts/mcp.mjs) */
+export function connectWays(root: string): { name: string; how: string; code: string }[] {
+  const file = [root, "scripts", "mcp.mjs"].join(root.includes("\\") ? "\\" : "/");
+  return [
+    { name: "Claude Code", how: "Run this once in a terminal. The studio is then there in every folder", code: `claude mcp add studio --scope user -- node "${file}"` },
+    { name: "Claude Desktop and Cursor", how: "Claude Desktop: Settings, Developer, Edit config. Cursor: Settings, MCP, Add. Then restart the app", code: JSON.stringify({ mcpServers: { studio: { command: "node", args: [file] } } }, null, 2) },
+    { name: "Codex", how: "Run this once in a terminal", code: `codex mcp add studio -- node "${file}"` },
+    { name: "Gemini", how: "Run this once in a terminal", code: `gemini mcp add --scope user studio node "${file}"` },
+  ];
+}

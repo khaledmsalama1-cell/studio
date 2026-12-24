@@ -1,5 +1,5 @@
 import type { ComponentType } from "react";
-import { createBrowserRouter, useRouteError } from "react-router";
+import { createBrowserRouter, redirect, useRouteError } from "react-router";
 import { Button, Empty } from "@/shared/ui/ui";
 import { HomePage } from "@/features/home";
 import { Layout } from "./Layout";
@@ -36,7 +36,8 @@ export const router = createBrowserRouter([
           { path: "/apps", lazy: page(() => import("@/features/apps").then((m) => m.AppsPage)) },
           { path: "/research", lazy: page(() => import("@/features/research").then((m) => m.ResearchPage)) },
           { path: "/research/:brand/:key", lazy: page(() => import("@/features/research").then((m) => m.ResearchDetailPage)) },
-          { path: "/claude", lazy: page(() => import("@/features/agents").then((m) => m.ChatPage)) },
+          { path: "/agent", lazy: page(() => import("@/features/agents").then((m) => m.AgentPage)) },
+          { path: "/claude", loader: () => redirect("/agent") }, // its old address
           { path: "/jobs", lazy: page(() => import("@/features/jobs").then((m) => m.JobsPage)) },
           { path: "/settings", lazy: page(() => import("@/features/settings").then((m) => m.SettingsPage)) },
           { path: "*", element: <p className="text-ink-2">This page doesn't exist. Use the menu to find your way back.</p> },

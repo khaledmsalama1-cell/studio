@@ -1,13 +1,17 @@
-import { useEffect, useState } from "react";
-import { Check, Download, ExternalLink, Film, Hammer, Mic, ScanEye } from "lucide-react";
+import { useEffect, useState, type ReactNode } from "react";
+import { Check, ExternalLink, Settings2 } from "lucide-react";
 import type { JobSummary, ProjectDetail as PD } from "@/shared/api/types";
 import { count } from "@/shared/format";
-import { Button, LinkButton, Select, cx } from "@/shared/ui/ui";
+import { Button, LinkButton, cx } from "@/shared/ui/ui";
+import { Popover, popItem } from "@/shared/ui/Popover";
 import { useSettings } from "@/features/settings/api";
 import { getJob } from "@/features/jobs/api";
 import { findPreviewUrl, WORDS_PER_SECOND } from "./model";
 
-/** The production steps. They're a real sequence, so they're numbered */
+type StepState = "todo" | "done" | "old";
+const ENGINES: Record<string, string> = { elevenlabs: "ElevenLabs", kokoro: "Kokoro, free and local" };
+
+/** The production steps in one row. They're a real sequence, so they're numbered */
 export function Pipeline({ isStatic, engine, data, spokenWords, busy, onVoice, onBuild, onFrames, onRender, onPreview, brandVoice }: {
   isStatic: boolean; engine: string; data: PD; spokenWords: number; busy: (k: string) => boolean;
   onVoice: (b: object) => void; onBuild: () => void; onFrames: () => void; onRender: (v: string[]) => void; onPreview: () => Promise<JobSummary | null | undefined>; brandVoice?: { provider?: string; voice_id?: string };
@@ -24,52 +28,55 @@ export function Pipeline({ isStatic, engine, data, spokenWords, busy, onVoice, o
   // A step is out of date when the publish checklist says so. The one to do next has the only primary button
   const needs = (step: string) => data.checks.some((c) => c.step === step);
   const next = needs("voice") ? "voice" : needs("render") ? "render" : null;
-  const old = (step: string) => (needs(step) ? " · out of date" : "");
-  const steps = [
-    !isStatic && {
+  const state = (step: string, made: boolean): StepState => (!made ? "todo" : needs(step) ? "old" : "done");
+  const options = "flex size-8 flex-none items-center justify-center rounded-lg text-ink-3 transition-colors duration-150 hover:bg-hover hover:text-ink";
+  const steps: { key: string; title: string; status: string; state: StepState; body: ReactNode }[] = [];
+  if (!isStatic)
+    steps.push({
       key: "voice",
       title: "Voiceover",
-      status: data.captions ? `${count(data.captions.words.length, "word")} · ${(data.captions.words.at(-1)?.end ?? 0).toFixed(1)}s${old("voice")}` : `${count(spokenWords, "word")} to read, about ${Math.round(secs)}s`,
-      done: !!data.captions && !needs("voice"),
+      status: data.captions ? `${count(data.captions.words.length, "word")}, ${(data.captions.words.at(-1)?.end ?? 0).toFixed(1)}s` : `About ${Math.round(secs)}s to read`,
+      state: state("voice", !!data.captions),
       body: (
-        <div className="flex gap-2">
-          <Select value={provider} onChange={(e) => setProvider(e.target.value)} className="h-8 text-caption" aria-label="Voice engine">
-            <option value="elevenlabs">ElevenLabs</option>
-            <option value="kokoro">Kokoro (free)</option>
-          </Select>
-          <Button size="sm" variant={next === "voice" ? "primary" : "secondary"} icon={<Mic className="size-4" />} busy={busy("voice")} disabled={!spokenWords} onClick={() => onVoice({ provider })}>
+        <>
+          <Popover label={`Voice engine: ${ENGINES[provider] || provider}`} area="bottom span-left" triggerClass={options} trigger={<Settings2 className="size-4" strokeWidth={1.75} />}>
+            {Object.entries(ENGINES).map(([id, name]) => (
+              <button key={id} aria-pressed={provider === id} onClick={() => setProvider(id)} className={popItem}>
+                <Check className={cx("size-4", provider !== id && "invisible")} />
+                {name}
+              </button>
+            ))}
+          </Popover>
+          <Button size="sm" variant={next === "voice" ? "primary" : "secondary"} busy={busy("voice")} disabled={!spokenWords} onClick={() => onVoice({ provider })}>
             {data.captions ? "Redo" : "Record"}
           </Button>
-        </div>
+        </>
       ),
-    },
-    hf && {
+    });
+  if (hf)
+    steps.push({
       key: "build",
       title: "Build",
-      status: data.timing ? `${count(data.timing.scenes.length, "scene")}${isStatic ? "" : ` · ${data.timing.total.toFixed(1)}s`}` : "Lays scenes on the timeline",
-      done: !!data.timing,
+      status: data.timing ? `${count(data.timing.scenes.length, "scene")}${isStatic ? "" : `, ${data.timing.total.toFixed(1)}s`}` : "Lays out the scenes",
+      state: state("build", !!data.timing),
       body: (
-        <div className="flex gap-2">
-          <Button size="sm" icon={<Hammer className="size-4" />} busy={busy("build")} onClick={onBuild}>
-            Build
-          </Button>
-          <Button size="sm" variant="ghost" icon={<ScanEye className="size-4" />} busy={busy("snapshot")} disabled={!data.timing} onClick={onFrames}>
-            Frames
-          </Button>
-        </div>
+        <>
+          <Button size="sm" variant="ghost" busy={busy("snapshot")} disabled={!data.timing} onClick={onFrames}>Frames</Button>
+          <Button size="sm" busy={busy("build")} onClick={onBuild}>Build</Button>
+        </>
       ),
-    },
-    !isStatic && {
+    });
+  if (!isStatic)
+    steps.push({
       key: "preview",
       title: "Preview",
-      status: previewUrl ? "Studio is open" : hf ? "Scrub the timeline in HyperFrames Studio" : "Opens Remotion Studio",
-      done: !!previewUrl,
+      status: previewUrl ? "It's open" : hf ? "Scrub the timeline" : "Opens Remotion",
+      state: previewUrl ? "done" : "todo",
       body: previewUrl ? (
-        <LinkButton href={previewUrl} size="sm" icon={<ExternalLink className="size-4" />}>Open studio</LinkButton>
+        <LinkButton href={previewUrl} size="sm" icon={<ExternalLink className="size-4" />}>Open</LinkButton>
       ) : (
         <Button
           size="sm"
-          icon={<Film className="size-4" />}
           busy={busy("preview")}
           onClick={async () => {
             const job = await onPreview();
@@ -86,39 +93,40 @@ export function Pipeline({ isStatic, engine, data, spokenWords, busy, onVoice, o
           Open
         </Button>
       ),
-    },
-    {
-      key: "render",
-      title: isStatic ? "Export images" : "Render",
-      status: data.outputs.length ? `${count(data.outputs.filter((o) => o.kind !== "file").length, "file")} in out/${old("render")}` : isStatic ? "PNG per slide" : "MP4 + thumbnail",
-      done: data.outputs.length > 0 && !needs("render"),
-      body: (
-        <div className="flex flex-wrap items-center gap-2">
-          {!isStatic &&
-            ["1x1", "4x5", "16x9"].map((v) => (
-              <label key={v} className="flex items-center gap-1 text-meta text-ink-2">
-                <input type="checkbox" className="accent-cobalt" checked={variants.includes(v)} onChange={(e) => setVariants(e.target.checked ? [...variants, v] : variants.filter((x) => x !== v))} />
-                {v.replace("x", ":")}
+    });
+  steps.push({
+    key: "render",
+    title: "Export",
+    status: data.outputs.length ? count(data.outputs.filter((o) => o.kind !== "file").length, "file") : isStatic ? "One image per slide" : `Video${variants.length ? ` in ${variants.length + 1} sizes` : ""}`,
+    state: state("render", data.outputs.length > 0),
+    body: (
+      <>
+        {!isStatic && (
+          <Popover label="Extra sizes" area="bottom span-left" triggerClass={options} trigger={<Settings2 className="size-4" strokeWidth={1.75} />}>
+            <p className="px-4 pt-1 pb-1 text-meta text-ink-3">Also export as</p>
+            {[["1x1", "Square, 1:1"], ["4x5", "Feed, 4:5"], ["16x9", "Landscape, 16:9"]].map(([v, name]) => (
+              <label key={v} className={cx(popItem, "cursor-pointer")}>
+                <input type="checkbox" className="size-4 accent-cobalt" checked={variants.includes(v)} onChange={(e) => setVariants(e.target.checked ? [...variants, v] : variants.filter((x) => x !== v))} />
+                {name}
               </label>
             ))}
-          <Button size="sm" variant={next === "render" ? "primary" : "secondary"} icon={<Download className="size-4" />} busy={busy("render")} onClick={() => onRender(variants)}>
-            {isStatic ? "Export" : "Render"}
-          </Button>
-        </div>
-      ),
-    },
-  ].filter(Boolean) as { key: string; title: string; status: string; done: boolean; body: React.ReactNode }[];
+          </Popover>
+        )}
+        <Button size="sm" variant={next === "render" ? "primary" : "secondary"} busy={busy("render")} onClick={() => onRender(variants)}>Export</Button>
+      </>
+    ),
+  });
 
   return (
-    <ol className={cx("grid gap-px overflow-hidden rounded-[var(--radius-panel)] border border-line-soft bg-line-soft sm:grid-cols-2", steps.length === 4 ? "xl:grid-cols-4" : steps.length === 3 ? "xl:grid-cols-3" : "")}>
+    <ol className={cx("grid gap-px overflow-hidden rounded-[var(--radius-panel)] border border-line-soft bg-line-soft", steps.length > 1 && "@xl:grid-cols-2", steps.length === 4 ? "@5xl:grid-cols-4" : steps.length === 3 && "@4xl:grid-cols-3")}>
       {steps.map((s, i) => (
-        <li key={s.key} className="flex flex-col gap-3 bg-surface p-4">
-          <div className="flex items-center gap-2.5">
-            <span className={cx("flex size-6 flex-none items-center justify-center rounded-full text-meta font-medium tabular-nums", s.done ? "bg-ok-soft text-ok" : "bg-line-soft text-ink-2")}>{s.done ? <Check className="size-3.5" strokeWidth={2} /> : i + 1}</span>
-            <span className="font-medium">{s.title}</span>
-          </div>
-          <p className="text-caption text-ink-2">{s.status}</p>
-          <div className="mt-auto">{s.body}</div>
+        <li key={s.key} className="flex min-h-16 items-center gap-3 bg-surface py-2 pr-3 pl-4">
+          <span className={cx("flex size-6 flex-none items-center justify-center rounded-full text-meta font-medium tabular-nums", s.state === "done" ? "bg-ok-soft text-ok" : s.state === "old" ? "bg-danger-soft text-danger" : "bg-ground text-ink-2")}>{s.state === "done" ? <Check className="size-3.5" strokeWidth={2} /> : i + 1}</span>
+          <span className="min-w-0 flex-1">
+            <span className="block truncate text-body font-medium">{s.title}</span>
+            <span className={cx("block truncate text-meta", s.state === "old" ? "text-danger" : "text-ink-3")}>{s.state === "old" ? "Out of date" : s.status}</span>
+          </span>
+          <span className="flex flex-none items-center gap-1">{s.body}</span>
         </li>
       ))}
     </ol>

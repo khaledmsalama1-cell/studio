@@ -18,7 +18,7 @@ export function applyTheme(pref: ThemePref) {
   document.documentElement.classList.toggle("dark", dark);
 }
 
-// One shared preference: every useTheme() (sidebar switch, Settings) and every open tab sees the same value
+// One shared preference: every useTheme() and every open tab sees the same value
 const subs = new Set<() => void>();
 const notify = () => subs.forEach((f) => f());
 function subscribe(f: () => void) {

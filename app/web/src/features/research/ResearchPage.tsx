@@ -4,7 +4,7 @@ import { Plus } from "lucide-react";
 import type { BrandSummary } from "@/shared/api/types";
 import { ago, fmt } from "@/shared/format";
 import { useRun } from "@/shared/hooks/useRun";
-import { useJobs } from "@/app/Layout";
+import { useShell } from "@/app/Layout";
 import { Button, Dialog, Empty, ErrorNote, Field, Input, PageHeader, Select, cx } from "@/shared/ui/ui";
 import { getResearchList, startResearch, useResearchList } from "./api";
 import { findReport } from "./model";
@@ -48,7 +48,7 @@ export default function Research() {
             </thead>
             <tbody className="divide-y divide-line-soft">
               {data?.map((r) => (
-                <tr key={r.brand + r.key} className="hover:bg-raised">
+                <tr key={r.brand + r.key} className="hover:bg-hover">
                   <td className="px-5 py-3">
                     <Link to={`/research/${r.brand}/${r.key}`} className="font-medium hover:text-cobalt">
                       {r.name}
@@ -82,7 +82,7 @@ function NewResearchDialog({ open, onClose, defaultBrand, brands }: { open: bool
   const [tab, setTab] = useState("shorts");
   const { data: settings } = useSettings({ enabled: open });
   const { run, error, pending } = useRun();
-  const { jobs } = useJobs();
+  const { jobs } = useShell();
   const nav = useNavigate();
   const [started, setStarted] = useState<string | null>(null);
   useEffect(() => setBrand(defaultBrand), [defaultBrand]);
@@ -157,8 +157,8 @@ function NewResearchDialog({ open, onClose, defaultBrand, brands }: { open: bool
         </div>
         <p className="text-caption text-ink-2">{PROVIDER_NOTE[platform].auto}</p>
         {needsKey && (
-          <p className="rounded-lg bg-signal-soft px-3 py-2 text-caption">
-            No Instagram/Facebook source is set up. Add an Apify token or Meta credentials in <Link to="/settings" className="font-medium underline">Settings</Link>, paste single post links instead, or ask Claude to collect posts through your browser.
+          <p className="rounded-lg bg-ground px-3 py-2 text-caption">
+            No Instagram/Facebook source is set up. Add an Apify token or Meta credentials in <Link to="/settings" className="font-medium underline">Settings</Link>, paste single post links instead, or ask your agent to collect posts through your browser.
           </p>
         )}
         <ErrorNote error={error} />

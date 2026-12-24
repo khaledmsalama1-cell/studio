@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { useJobs } from "@/app/Layout";
+import { useShell } from "@/app/Layout";
 import { useConfirm } from "@/shared/hooks/useConfirm";
 import { installAgent, removeAgentKey, testAgent, type AgentStatus } from "@/features/agents/api";
 
@@ -12,7 +12,7 @@ type TestResult = { ok: boolean; reply: string; seconds: number };
  */
 export function useAgentSetup(a: AgentStatus, watching: boolean, setWatching: (on: boolean) => void) {
   const qc = useQueryClient();
-  const { openJob, jobs } = useJobs();
+  const { openJob, jobs } = useShell();
   const [how, setHow] = useState<"account" | "key" | null>(null);
   const [test, setTest] = useState<TestResult | null>(null);
   const [testing, setTesting] = useState(false);
@@ -49,7 +49,7 @@ export function useAgentSetup(a: AgentStatus, watching: boolean, setWatching: (o
       }
     },
     installing,
-    install: async () => (installing ? openJob(installing.id) : openJob((await installAgent(a.id)).job.id)),
+    install: async () => (installing ? openJob(installing) : openJob((await installAgent(a.id)).job)),
     removeArmed: remove.armed,
     removeKey: () => remove.confirm(async () => (await removeAgentKey(a.id), refresh())),
   };

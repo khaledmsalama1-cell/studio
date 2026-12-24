@@ -1,13 +1,14 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useNavigate } from "react-router";
 import { useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, Clapperboard, ExternalLink, Film, Images, LayoutGrid, LayoutTemplate, MessageSquareText, Ruler, Smartphone, Sparkles, X } from "lucide-react";
+import { ArrowLeft, Clapperboard, ExternalLink, Film, Images, LayoutGrid, LayoutTemplate, MessageSquareText, Ruler, Smartphone, X } from "lucide-react";
 import type { BrandSummary, Meta, Scene } from "@/shared/api/types";
 import { useRun } from "@/shared/hooks/useRun";
 import { SceneFrame, Stage } from "@/shared/scene/ScenePreview";
 import { Button, Chip, ErrorNote, Field, Input, LinkButton, SearchField, Select, Textarea, cx, navItem, statusLabel } from "@/shared/ui/ui";
 import { ScrollRow } from "@/shared/ui/ScrollRow";
-import { askAgent } from "@/features/agents/api";
+import { Disc } from "@/features/agents";
+import { askAgent, useWho } from "@/features/agents/api";
 import { createProject } from "@/features/projects/api";
 import { useBrands } from "@/features/brands/api";
 import { useMeta } from "@/shared/api/queries";
@@ -96,7 +97,7 @@ export function CreateDialog({ open, onClose, start }: { open: boolean; onClose:
                 </Select>
               </label>
             )}
-            <button onClick={onClose} className="rounded-md p-1.5 text-ink-3 transition-colors duration-150 hover:bg-line-soft hover:text-ink" aria-label="Close">
+            <button onClick={onClose} className="rounded-md p-1.5 text-ink-3 transition-colors duration-150 hover:bg-hover hover:text-ink" aria-label="Close">
               <X className="size-5" />
             </button>
           </div>
@@ -204,7 +205,7 @@ function Tile({ entry, brand, preset, onPick }: { entry: Entry; brand: BrandSumm
   const h = preset?.height || 1920;
   return (
     <button onClick={onPick} className="group flex flex-col self-start text-left">
-      <div className="flex h-[210px] items-center justify-center rounded-xl bg-ground transition-[background-color] duration-150 group-hover:bg-line-soft group-focus-visible:ring-2 group-focus-visible:ring-cobalt">
+      <div className="flex h-[210px] items-center justify-center rounded-xl bg-ground transition-[background-color] duration-150 group-hover:bg-hover group-focus-visible:ring-2 group-focus-visible:ring-cobalt">
         <Thumb entry={entry} brand={brand} w={w} h={h} height={w > h ? 104 : 150} />
       </div>
       <div className="mt-2.5 text-body font-medium">{entry.name}</div>
@@ -216,21 +217,22 @@ function Tile({ entry, brand, preset, onPick }: { entry: Entry; brand: BrandSumm
 }
 
 function AskTile({ query, brand, onDone }: { query: string; brand: BrandSummary; onDone: () => void }) {
-  const nav = useNavigate();
+  const who = useWho();
+  const { run } = useRun();
   return (
     <button
       onClick={() => {
         onDone();
-        nav("/claude", { state: { prompt: `For brand ${brand.slug}: ${query}. Pick the right format(s), create the project(s) and write the scripts. Don't record voiceovers or render yet.` } });
+        run(() => askAgent({ text: query, prompt: ideaPrompt(query), about: { brand: brand.slug, label: brand.name } }));
       }}
       className="mt-8 flex w-full items-center gap-4 rounded-xl border border-dashed border-line p-4 text-left transition-colors duration-150 hover:border-ink-3/60"
     >
       <span className="flex size-10 flex-none items-center justify-center rounded-lg bg-cobalt-soft text-cobalt">
-        <Sparkles className="size-5" strokeWidth={1.5} />
+        <Disc className="size-5" />
       </span>
       <span>
-        <span className="block text-body font-medium">Ask Claude to make “{query}”</span>
-        <span className="block text-caption text-ink-3">Claude picks the formats for {brand.name}, creates the projects and writes the scripts</span>
+        <span className="block text-body font-medium">Ask {who} to make “{query}”</span>
+        <span className="block text-caption text-ink-3">{who} picks the formats for {brand.name}, creates the projects and writes the scripts</span>
       </span>
     </button>
   );
@@ -240,6 +242,7 @@ function AskTile({ query, brand, onDone }: { query: string; brand: BrandSummary;
 function Details({ entry, brand, brands, setBrand, preset, custom, remotion, onBack, onDone, idea, publishAt }: {
   entry: Entry; brand: BrandSummary; brands: BrandSummary[]; setBrand: (s: string) => void; preset?: Meta["formats"][number]; custom: { w: number; h: number } | null; remotion: boolean; onBack: () => void; onDone: () => void; idea: string; publishAt?: string;
 }) {
+  const who = useWho();
   const w = custom?.w || preset?.width || 1080;
   const h = custom?.h || preset?.height || 1920;
   const video = !preset?.static;
@@ -269,11 +272,12 @@ function Details({ entry, brand, brands, setBrand, preset, custom, remotion, onB
       qc.invalidateQueries();
       if (about.trim())
         await run(() => askAgent({
+          text: about.trim(),
           prompt: entry.template
             ? `projects/${r.brand}/${r.id} was created from the "${entry.name}" template. Keep its scene structure, but rewrite every scene's on-screen text${video ? " and voiceover line" : ""} for this topic in the brand's voice, using the scriptwriter agent: ${about.trim()}. Fill brief.md. ${video ? "Don't record the voiceover or render yet." : "Then render it."}`
             : `Write the ${entry.name.toLowerCase()} in projects/${r.brand}/${r.id}: fill brief.md, then write content.json with the scriptwriter agent (3 hook options in the brief first). Topic: ${about.trim()}. ${video ? "Don't record the voiceover or render yet." : "Then render it."}`,
           title: `Write · ${name || entry.name}`,
-          meta: { brand: r.brand, project: r.id },
+          about: { brand: r.brand, project: r.id, label: name || entry.name },
         }));
       onDone();
       nav(`/projects/${r.brand}/${r.id}`);
@@ -304,7 +308,7 @@ function Details({ entry, brand, brands, setBrand, preset, custom, remotion, onB
           <Field label="Name">
             <Input ref={nameRef} value={name} onChange={(e) => setName(e.target.value)} placeholder={entry.name} />
           </Field>
-          <Field label="What's it about?" hint="Optional. Claude writes the script from this as soon as the project opens">
+          <Field label="What's it about?" hint={`Optional. ${who} writes the script from this as soon as the project opens`}>
             <Textarea rows={3} value={about} onChange={(e) => setAbout(e.target.value)} placeholder="3 signs your coffee beans are stale" />
           </Field>
           <div className="grid gap-4 sm:grid-cols-2">
@@ -428,8 +432,9 @@ function CustomSize({ brand, value, onChange, onNext }: { brand: BrandSummary; v
 }
 
 function IdeaStart({ brand, onDone }: { brand: BrandSummary; onDone: () => void }) {
+  const who = useWho();
   const [idea, setIdea] = useState("");
-  const nav = useNavigate();
+  const { run } = useRun();
   const examples = useMemo(() => [`A week of reels for ${brand.name}`, "A launch carousel for our new product", "Turn our best review into a quote card and a reel"], [brand.name]);
   return (
     <form
@@ -437,13 +442,13 @@ function IdeaStart({ brand, onDone }: { brand: BrandSummary; onDone: () => void 
         e.preventDefault();
         if (!idea.trim()) return;
         onDone();
-        nav("/claude", { state: { prompt: ideaPrompt(brand.slug, idea) } });
+        run(() => askAgent({ text: idea, prompt: ideaPrompt(idea), about: { brand: brand.slug, label: brand.name } }));
       }}
       className="max-w-[640px] space-y-5"
     >
       <div>
         <h3 className="text-section">Start from an idea</h3>
-        <p className="text-caption text-ink-3">Describe what you need. Claude picks the formats, creates the projects for {brand.name} and writes the scripts</p>
+        <p className="text-caption text-ink-3">Describe what you need. {who} picks the formats, creates the projects for {brand.name} and writes the scripts</p>
       </div>
       <Textarea rows={5} value={idea} onChange={(e) => setIdea(e.target.value)} placeholder="Three reels and a carousel for our winter sale" autoFocus />
       <div className="flex flex-wrap gap-2">
@@ -451,8 +456,8 @@ function IdeaStart({ brand, onDone }: { brand: BrandSummary; onDone: () => void 
           <Chip key={x} onClick={() => setIdea(x)}>{x}</Chip>
         ))}
       </div>
-      <Button type="submit" variant="primary" className="h-11 px-6" disabled={!idea.trim()} icon={<Sparkles className="size-4" />}>
-        Hand it to Claude
+      <Button type="submit" variant="primary" className="h-11 px-6" disabled={!idea.trim()} icon={<Disc className="size-3.5 !border-signal" />}>
+        Hand it to {who}
       </Button>
     </form>
   );
@@ -460,9 +465,10 @@ function IdeaStart({ brand, onDone }: { brand: BrandSummary; onDone: () => void 
 
 // ---------------------------------------------------------------- templates (studio-templates registry)
 function TemplatesView({ templates, error, brand, presets, onPick, onDone }: { templates: Template[]; error: string | null; brand: BrandSummary; presets: Record<string, Meta["formats"][number]>; onPick: (e: Entry) => void; onDone: () => void }) {
+  const who = useWho();
   const [format, setFormat] = useState("");
   const [category, setCategory] = useState("");
-  const nav = useNavigate();
+  const { run } = useRun();
   const { studio, external, formats, categories, list } = groupTemplates(templates, format, category);
   if (!templates.length)
     return (
@@ -504,7 +510,7 @@ function TemplatesView({ templates, error, brand, presets, onPick, onDone }: { t
       {!format && !category && external.length > 0 && (
         <div className="mt-10">
           <h3 className="mb-1 text-section">Starters from other engines</h3>
-          <p className="mb-4 text-caption text-ink-3">Official Remotion templates and HyperFrames examples. Open one, or ask Claude to set it up for this brand</p>
+          <p className="mb-4 text-caption text-ink-3">Official Remotion templates and HyperFrames examples. Open one, or ask {who} to set it up for this brand</p>
           <div className="grid grid-cols-[repeat(auto-fill,minmax(280px,1fr))] gap-3">
             {external.map((t) => (
               <div key={t.id} className="flex flex-col gap-2 rounded-xl border border-line-soft bg-surface p-4">
@@ -519,10 +525,10 @@ function TemplatesView({ templates, error, brand, presets, onPick, onDone }: { t
                     size="sm"
                     onClick={() => {
                       onDone();
-                      nav("/claude", { state: { prompt: `Set up the ${t.name} starter (${t.url}) for brand ${brand.slug}. ${t.engine === "remotion" ? "Add it as a new composition in engines/remotion driven by the brand's props, keeping the shared engine working." : "Create a new HyperFrames project from it and apply the brand's colours and fonts."} Tell me how to use it when you're done.` } });
+                      run(() => askAgent({ text: `Set up the ${t.name} starter`, about: { brand: brand.slug, label: brand.name }, prompt: `Set up the ${t.name} starter (${t.url}) for this brand. ${t.engine === "remotion" ? "Add it as a new composition in engines/remotion driven by the brand's props, keeping the shared engine working." : "Create a new HyperFrames project from it and apply the brand's colours and fonts."} Tell me how to use it when you're done.` }));
                     }}
                   >
-                    Ask Claude to set it up
+                    Ask {who} to set it up
                   </Button>
                 </div>
               </div>

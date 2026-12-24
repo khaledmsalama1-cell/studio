@@ -5,14 +5,14 @@ import { Field, Input, Select, Textarea, cx } from "@/shared/ui/ui";
 import { Popover, popItem } from "@/shared/ui/Popover";
 import { changeSceneType, speakingSeconds, TYPE_LABEL, words } from "./model";
 
-export function AddScene({ onAdd, tall }: { onAdd: (t: Scene["type"]) => void; tall: boolean }) {
+export function AddScene({ onAdd, label }: { onAdd: (t: Scene["type"]) => void; label: string }) {
   return (
     <Popover
-      triggerClass={cx("flex flex-none flex-col items-center justify-center gap-1 self-start rounded-[5px] border border-dashed border-white/30 text-meta text-white/70 transition-colors duration-150 hover:border-white/70 hover:text-white", tall ? "aspect-[9/16] w-[112px]" : "aspect-video w-[160px]")}
+      triggerClass="flex h-10 flex-none items-center gap-2 rounded-lg px-2.5 text-body text-ink-2 transition-colors duration-150 hover:bg-hover hover:text-ink"
       trigger={
         <>
-          <Plus className="size-5" />
-          Add scene
+          <Plus className="size-[18px]" strokeWidth={1.75} />
+          {label}
         </>
       }
     >
@@ -25,12 +25,12 @@ export function AddScene({ onAdd, tall }: { onAdd: (t: Scene["type"]) => void; t
   );
 }
 
-export function SceneFields({ scene, onChange, isStatic, assets }: { scene: Scene; onChange: (s: Partial<Scene>) => void; isStatic: boolean; assets: string[] }) {
+export function SceneFields({ scene, onChange, isStatic, voiced, assets }: { scene: Scene; onChange: (s: Partial<Scene>) => void; isStatic: boolean; voiced: boolean; assets: string[] }) {
   const t = scene.type;
   const textWords = words(scene.text);
   return (
     <div className="space-y-4">
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className="grid gap-4 @xl:grid-cols-2">
         <Field label="Scene type">
           <Select value={t} onChange={(e) => onChange(changeSceneType(scene, e.target.value as Scene["type"]))}>
             {(Object.keys(TYPE_LABEL) as Scene["type"][]).map((k) => (
@@ -63,7 +63,7 @@ export function SceneFields({ scene, onChange, isStatic, assets }: { scene: Scen
         </Field>
       )}
       {t === "media" && (
-        <div className="grid gap-4 sm:grid-cols-[1fr_120px]">
+        <div className="grid gap-4 @xl:grid-cols-[1fr_120px]">
           <Field label="Photo or video" hint={assets.length ? "Upload more under Media below" : "Upload under Media below"}>
             <Select value={scene.src || ""} onChange={(e) => onChange({ src: e.target.value })}>
               <option value="">Choose a file…</option>
@@ -107,8 +107,8 @@ export function SceneFields({ scene, onChange, isStatic, assets }: { scene: Scen
           <Textarea rows={3} value={scene.say || ""} onChange={(e) => onChange({ say: e.target.value })} />
         </Field>
       )}
-      {!isStatic && (
-        <Field label="Length without voiceover (s)" hint="Used only when the project has no voiceover">
+      {!isStatic && !voiced && (
+        <Field label="Length in seconds" hint="Until there's a voiceover, which sets it instead">
           <Input type="number" min={0.5} step={0.5} value={scene.duration ?? 3} onChange={(e) => onChange({ duration: Number(e.target.value) })} className="w-32" />
         </Field>
       )}

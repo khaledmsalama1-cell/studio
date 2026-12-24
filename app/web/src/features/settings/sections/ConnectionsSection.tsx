@@ -68,7 +68,7 @@ export function Connection({ c, masked, save, children }: { c: (typeof CONNECTIO
               </Button>
             </>
           ) : (
-            <Button size="sm" variant={open ? "secondary" : "primary"} onClick={toggle}>
+            <Button size="sm" onClick={toggle}>
               {open ? "Cancel" : "Connect"}
             </Button>
           )}
@@ -154,7 +154,7 @@ export function VoicePicker({ value, save }: { value: string | null; save: Saver
       <p className="mb-3 text-body font-medium">
         Default voice <span className="font-normal text-ink-3">for brands that haven't picked one</span>
       </p>
-      <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
+      <div className="grid gap-2 @xl:grid-cols-2 @5xl:grid-cols-3">
         {list.map((v) => {
           const on = v.voice_id === value;
           const tags = [v.labels?.gender, v.labels?.accent, v.labels?.age].filter(Boolean).join(", ");

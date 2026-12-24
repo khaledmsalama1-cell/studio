@@ -5,15 +5,16 @@ import { Plus } from "lucide-react";
 import type { BrandSummary } from "@/shared/api/types";
 import { useRun } from "@/shared/hooks/useRun";
 import { useBrandFonts } from "@/shared/scene/ScenePreview";
-import { Button, Chip, Dialog, Empty, ErrorNote, Field, Input, Select, Textarea, cx } from "@/shared/ui/ui";
+import { Button, Chip, Dialog, Empty, ErrorNote, Field, Input, PageHeader, Select, Textarea, cx } from "@/shared/ui/ui";
 import { ScrollRow } from "@/shared/ui/ScrollRow";
-import { askAgent } from "@/features/agents/api";
+import { askAgent, useWho } from "@/features/agents/api";
+import { count } from "@/shared/format";
 import { DeletedNotice, TrashButton } from "@/features/trash";
 import { createBrand, createBrandFromStarter, useBrandStarters, useBrands } from "./api";
 import type { Starter } from "./api";
 import { byRecent, exploreStarters, industriesOf, recommendStarters, svgUrl } from "./model";
 
-// Which starter industries fit the user's brands: the starter a brand came from, else words in its name and tagline
+/** Your brands in their own colours and type, then templates to start another from */
 export default function Brands() {
   const { data, isLoading } = useBrands();
   const { data: st } = useBrandStarters();
@@ -23,157 +24,85 @@ export default function Brands() {
   const [industry, setIndustry] = useState("");
   const brands = useMemo(() => byRecent(data || []), [data]);
   const starters = st?.starters || [];
-  const latest = brands[0];
-
-  const recommended = useMemo(() => recommendStarters(brands, starters), [brands, starters]);
   const industries = useMemo(() => industriesOf(starters), [starters]);
-  const explore = exploreStarters(starters, industry, new Set(recommended.map((r) => r.id)));
-  const open = (s: Starter) => (setPicked(s), setParams({ new: "template" }));
+  // Closest to the brands you have first, then one of each industry
+  const shown = useMemo(() => {
+    if (industry) return exploreStarters(starters, industry, new Set());
+    const close = recommendStarters(brands, starters);
+    return [...close, ...exploreStarters(starters, "", new Set(close.map((s) => s.id)))];
+  }, [brands, starters, industry]);
+  const add = (s: Starter | null) => (setPicked(s), setParams({ new: "template" }));
+  const agent = useWho();
 
   return (
     <>
       <DeletedNotice />
-      {/* The page title, next to the latest brand in its own identity */}
-      <section className="mb-12 grid overflow-hidden rounded-[20px] border border-line-soft bg-surface md:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
-        <div className="flex flex-col justify-center p-6 md:p-10">
-          <h1 className="text-title">Brands</h1>
-          <p className="mt-3 max-w-[48ch] text-ui text-ink-2">
-            A brand's colours, type, voice and audience style every reel, post and caption you make for it. Start from one of {starters.length || 100} templates, your website, or just an idea.
-          </p>
-          <div className="mt-6 flex flex-wrap gap-2">
-            <Button variant="primary" icon={<Plus className="size-4" />} onClick={() => (setPicked(null), setParams({ new: "template" }))}>
-              Add a brand
-            </Button>
-            <Button onClick={() => setParams({ new: "website" })}>From your website</Button>
+      <PageHeader
+        title="Brands"
+        subtitle="The colours, type, voice and audience behind everything you make"
+        actions={
+          <>
             <TrashButton />
-          </div>
-        </div>
-        <LatestSpecimen b={latest} />
-      </section>
-
-      <section className="mb-12">
-        <div className="mb-4 flex items-end justify-between">
-          <h2 className="text-section">Your brands</h2>
-          <span className="text-caption text-ink-3 tabular-nums">{brands.length} {brands.length === 1 ? "brand" : "brands"} · most recent first</span>
-        </div>
-        {isLoading ? (
-          <p className="text-ink-3">Loading…</p>
-        ) : (
-          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-            {brands.map((b) => (
-              <BrandCard key={b.slug} b={b} />
-            ))}
-            <button onClick={() => (setPicked(null), setParams({ new: "template" }))} className="flex min-h-[208px] flex-col items-center justify-center gap-3 rounded-[var(--radius-panel)] border-2 border-dashed border-line text-ink-2 transition-colors duration-150 hover:border-ink-3/60 hover:text-ink">
-              <span className="flex size-11 items-center justify-center rounded-full bg-surface ring-1 ring-line-soft">
-                <Plus className="size-5" />
-              </span>
-              <span className="text-body">New brand</span>
-            </button>
-          </div>
-        )}
-      </section>
-
-      {recommended.length > 0 && (
-        <section className="mb-12">
-          <div className="mb-1 flex items-end justify-between">
-            <h2 className="text-section">Recommended for you</h2>
-            <button onClick={() => (setPicked(null), setParams({ new: "template" }))} className="text-body text-cobalt hover:underline">
-              See all {starters.length}
-            </button>
-          </div>
-          <p className="mb-4 text-caption text-ink-3">{brands.length ? "Brand templates close to what you're already making" : "A few brand templates to start from"}</p>
-          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-            {recommended.map((s) => (
-              <StarterCard key={s.id} s={s} onClick={() => open(s)} />
-            ))}
-          </div>
-        </section>
+            <Button onClick={() => setParams({ new: "website" })}>From your website</Button>
+            <Button variant="primary" icon={<Plus className="size-4" />} onClick={() => add(null)}>Add a brand</Button>
+          </>
+        }
+      />
+      {!isLoading && !brands.length && (
+        <Empty title="No brands yet" action={<Button variant="primary" onClick={() => setParams({ new: "website" })}>Start from your website</Button>}>
+          {agent} can read your website and set one up, or pick a template below and change what you like
+        </Empty>
       )}
+      <div className="grid gap-5 @xl:grid-cols-2 @5xl:grid-cols-3">
+        {brands.map((b) => (
+          <BrandCard key={b.slug} b={b} />
+        ))}
+      </div>
 
       {starters.length > 0 && (
-        <section className="mb-12">
-          <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
-            <h2 className="text-section">Explore brand templates</h2>
-            <span className="text-caption text-ink-3">{industry ? `${explore.length} in ${industries.find(([id]) => id === industry)?.[1]}` : `${industries.length} industries`}</span>
-          </div>
-          <div className="mb-5">
-            <ScrollRow className="gap-2" label="Industry">
-              <Chip on={!industry} onClick={() => setIndustry("")}>One of each</Chip>
-              {industries.map(([id, label]) => <Chip key={id} on={industry === id} onClick={() => setIndustry(id)}>{label}</Chip>)}
-            </ScrollRow>
-          </div>
-          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-            {explore.map((s) => (
-              <StarterCard key={s.id} s={s} onClick={() => open(s)} />
+        <section className="mt-14">
+          <h2 className="text-section">Start from a template</h2>
+          <p className="mt-1 mb-4 text-body text-ink-2">{count(starters.length, "complete brand")} to make your own: name, logo, colours, fonts, voice and content ideas</p>
+          <ScrollRow className="mb-5 gap-2" label="Industry">
+            <Chip on={!industry} onClick={() => setIndustry("")}>For you</Chip>
+            {industries.map(([id, label]) => <Chip key={id} on={industry === id} onClick={() => setIndustry(id)}>{label}</Chip>)}
+          </ScrollRow>
+          <div className="grid gap-4 @xl:grid-cols-2 @3xl:grid-cols-3 @5xl:grid-cols-4">
+            {shown.map((s) => (
+              <StarterCard key={s.id} s={s} onClick={() => add(s)} />
             ))}
           </div>
         </section>
       )}
-      {!starters.length && st && <Empty title="Brand templates aren't synced">{st.status.error || "Open Apps, find Sources and press Refresh to load them"}</Empty>}
+      {!starters.length && st && <div className="mt-14"><Empty title="Brand templates aren't synced">{st.status.error || "Open Apps, find Sources and press Refresh to load them"}</Empty></div>}
 
       <NewBrandDialog open={!!mode} initialMode={mode === "create" ? "create" : mode === "website" ? "website" : "template"} initialStarter={mode === "template" ? picked : null} onClose={() => (setParams({}), setPicked(null))} />
     </>
   );
 }
 
-/** The most recent brand, drawn as a specimen: display type, tagline, palette, logo */
-function LatestSpecimen({ b }: { b?: BrandSummary }) {
-  useBrandFonts(b?.fonts);
-  if (!b) return <div className="hidden min-h-[240px] bg-ground md:block" />;
-  const c = b.colors as Record<string, string>;
-  const disp = { fontFamily: `"${b.fonts.display?.family}", system-ui`, fontWeight: b.fonts.display?.weight || 700 };
-  return (
-    <Link to={`/brands/${b.slug}`} className="group relative flex min-h-[240px] items-end overflow-hidden p-7 pt-28 md:pt-32" style={{ background: c.primary, color: c.secondary }}>
-      <span className="pointer-events-none absolute top-0 right-7 text-[120px] leading-none md:text-[140px] select-none" style={{ ...disp, color: c.accent, letterSpacing: "-0.06em" }} aria-hidden>
-        Aa
-      </span>
-      {b.logo && (
-        <span className="absolute top-6 left-7 flex size-11 items-center justify-center rounded-lg" style={{ background: c.background }}>
-          <img src={b.logo} alt="" className="size-8 object-contain" />
-        </span>
-      )}
-      <div className="relative w-full">
-        <p className="text-meta opacity-80">Latest · {b.name}</p>
-        <p className="mt-1 mb-4 max-w-[24ch] text-[24px] leading-[1.1]" style={{ ...disp, letterSpacing: "-0.02em" }}>
-          {b.tagline || b.name}
-        </p>
-        <div className="flex h-2.5 overflow-hidden rounded-full shadow-[0_0_0_1px_rgb(255_255_255/0.18)]">
-          {["primary", "secondary", "accent", "background", "ink", "muted"].map((k) => (
-            <span key={k} className="flex-1" style={{ background: c[k] }} />
-          ))}
-        </div>
-        <p className="mt-3 text-meta underline-offset-2 opacity-80 group-hover:underline group-hover:opacity-100">Open the brand</p>
-      </div>
-    </Link>
-  );
-}
-
+const SWATCHES = ["primary", "secondary", "accent", "background", "ink", "muted"];
 export function BrandCard({ b }: { b: BrandSummary }) {
   useBrandFonts(b.fonts);
-  const c = b.colors;
+  const c = b.colors as Record<string, string>;
   return (
-    <Link to={`/brands/${b.slug}`} className="group block overflow-hidden rounded-[var(--radius-panel)] border border-line-soft bg-surface transition-colors duration-150 hover:border-ink-3/50">
+    <Link to={`/brands/${b.slug}`} className="group block">
       {/* The brand speaking for itself: its own ground, type and accent */}
-      <div className="relative flex h-36 items-end p-5" style={{ background: c.primary || "#222", color: c.secondary || "#fff" }}>
-        {b.logo && <img src={b.logo} alt="" className="absolute top-4 right-4 size-10 object-contain" />}
-        <div className="min-w-0 pr-12">
-          <div className="line-clamp-2 text-[26px] leading-[1.05] text-balance" style={{ fontFamily: `"${b.fonts.display?.family}", system-ui`, fontWeight: b.fonts.display?.weight || 700 }}>
-            {b.name}
-          </div>
-          {b.tagline && <div className="mt-2 line-clamp-1 text-caption opacity-80" style={{ fontFamily: `"${b.fonts.body?.family}", system-ui` }}>{b.tagline}</div>}
+      <div className="relative flex h-52 flex-col justify-end overflow-hidden rounded-[var(--radius-panel)] p-6 ring-1 ring-line-soft transition-shadow duration-150 ring-inset group-hover:ring-ink-3/60" style={{ background: c.primary || "#222", color: c.secondary || "#fff" }}>
+        {b.logo && <img src={b.logo} alt="" className="absolute top-5 left-6 size-10 object-contain object-left" />}
+        <div className="line-clamp-2 text-[32px] leading-[1.05] tracking-[-0.01em] text-balance" style={{ fontFamily: `"${b.fonts.display?.family}", system-ui`, fontWeight: b.fonts.display?.weight || 700 }}>
+          {b.name}
+        </div>
+        {b.tagline && <div className="mt-2 line-clamp-1 text-body opacity-80" style={{ fontFamily: `"${b.fonts.body?.family}", system-ui` }}>{b.tagline}</div>}
+        <div className="absolute top-6 right-6 flex gap-1">
+          {SWATCHES.map((k) => (
+            <span key={k} className="size-3 rounded-full ring-1 ring-current/25" style={{ background: c[k] }} />
+          ))}
         </div>
       </div>
-      <div className="flex h-2">
-        {["primary", "secondary", "accent", "background", "ink", "muted"].map((k) => (
-          <div key={k} className="flex-1" style={{ background: (c as Record<string, string>)[k] }} />
-        ))}
-      </div>
-      <div className="flex items-center justify-between px-5 py-3 text-caption text-ink-2">
-        <span>
-          {b.projects} {b.projects === 1 ? "project" : "projects"} · {b.research} research
-        </span>
-        <span className="text-ink-3">{b.fonts.display?.family}</span>
-      </div>
+      <p className="mt-2.5 text-caption text-ink-2">
+        {[count(b.projects, "project"), b.research > 0 && count(b.research, "report"), b.fonts.display?.family].filter(Boolean).join(" · ")}
+      </p>
     </Link>
   );
 }
@@ -190,6 +119,7 @@ function NewBrandDialog({ open, onClose, initialMode, initialStarter = null }: {
   const nav = useNavigate();
   const qc = useQueryClient();
   const { run } = useRun();
+  const who = useWho();
   useEffect(() => {
     if (open) (setMode(initialMode), setStarter(initialStarter), setName(""), setError(null));
   }, [open, initialMode, initialStarter]);
@@ -212,17 +142,21 @@ function NewBrandDialog({ open, onClose, initialMode, initialStarter = null }: {
       const { slug } = await createBrand({ name: brandName, url: fullUrl || undefined });
       qc.invalidateQueries();
       if (mode === "website" && fullUrl) {
-        // Claude's brand-dna skill scans the site (npm run brand:extract) and turns the raw signals into DNA
+        // The brand-dna skill scans the site (npm run brand:extract) and turns the raw signals into DNA
         await run(() => askAgent({
-          prompt: `Use the brand-dna skill for ${fullUrl}. The brand folder brands/${slug} already exists (skip brand:new). Scan the site, pick the logo, and write a complete brands/${slug}/brand.json.`,
+          text: fullUrl,
+          skill: "brand-dna",
+          prompt: `The website is ${fullUrl}. The brand folder brands/${slug} already exists (skip brand:new). Scan the site, pick the logo, and write a complete brands/${slug}/brand.json.`,
           title: `Brand DNA · ${brandName}`,
-          meta: { brand: slug },
+          about: { brand: slug, label: brandName },
         }));
       } else if (mode === "create") {
         await run(() => askAgent({
-          prompt: `Use the brand-create skill for brands/${slug}.\n\nThe brand folder brands/${slug} exists with the template brand.json. Here's the idea:\n${idea}\n\nYou can't ask me questions mid-task: make reasonable choices for discovery, then produce strategy, ONE identity direction, the logo SVGs, and brand.json. List what I should review and the alternatives you considered.`,
+          text: idea,
+          skill: "brand-create",
+          prompt: `The brand folder brands/${slug} exists with the template brand.json. Here's the idea:\n${idea}\n\nProduce strategy, ONE identity direction, the logo SVGs, and brand.json. List what I should review and the alternatives you considered.`,
           title: `Create brand · ${brandName}`,
-          meta: { brand: slug },
+          about: { brand: slug, label: brandName },
         }));
       }
       onClose();
@@ -237,7 +171,7 @@ function NewBrandDialog({ open, onClose, initialMode, initialStarter = null }: {
   const tabs: [Mode, string][] = [
     ["template", "From a template"],
     ["website", "From a website"],
-    ["create", "Create with Claude"],
+    ["create", "From an idea"],
   ];
   return (
     <Dialog open={open} onClose={onClose} title="Add a brand" wide={mode === "template"}>
@@ -251,7 +185,7 @@ function NewBrandDialog({ open, onClose, initialMode, initialStarter = null }: {
       <form onSubmit={submit} className="space-y-4">
         {mode === "template" ? (
           starter ? (
-            <div className="grid gap-6 sm:grid-cols-[240px_1fr]">
+            <div className="grid gap-6 @xl:grid-cols-[240px_1fr]">
               <StarterCard s={starter} />
               <div className="space-y-4">
                 <button type="button" onClick={() => setStarter(null)} className="text-caption text-ink-2 transition-colors duration-150 hover:text-ink">
@@ -270,7 +204,7 @@ function NewBrandDialog({ open, onClose, initialMode, initialStarter = null }: {
           )
         ) : mode === "website" ? (
           <>
-            <Field label="Website" hint="Claude scans up to 5 pages for colours, fonts, logo, products and tone, then writes the brand DNA">
+            <Field label="Website" hint={`${who} scans up to 5 pages for colours, fonts, logo, products and tone, then writes the brand DNA`}>
               <Input required value={url} onChange={(e) => setUrl(e.target.value)} placeholder="yourbrand.com" autoFocus />
             </Field>
             <Field label="Brand name" hint="Optional. Taken from the site if empty">
@@ -294,7 +228,7 @@ function NewBrandDialog({ open, onClose, initialMode, initialStarter = null }: {
               Cancel
             </Button>
             <Button type="submit" variant="primary" busy={busy}>
-              {mode === "template" ? "Use this brand" : mode === "website" ? "Scan and build DNA" : "Start with Claude"}
+              {mode === "template" ? "Use this brand" : mode === "website" ? "Scan the site" : `Start with ${who}`}
             </Button>
           </div>
         )}
@@ -309,36 +243,22 @@ function StarterCard({ s, onClick }: { s: Starter; onClick?: () => void }) {
   const c = s.colors;
   const body = (
     <>
-      <div className="relative flex h-[124px] flex-col justify-end p-4" style={{ background: c.primary, color: c.secondary }}>
-        <span className="absolute top-3 right-3 flex size-10 items-center justify-center rounded-lg" style={{ background: c.background }}>
-          <img src={svgUrl(s.logoSvg)} alt="" className="size-8" />
+      <span className="relative flex h-36 flex-col justify-end overflow-hidden rounded-xl p-4 ring-1 ring-line-soft transition-shadow duration-150 ring-inset group-hover:ring-ink-3/60" style={{ background: c.primary, color: c.secondary }}>
+        <span className="absolute top-3.5 left-4 flex size-9 items-center justify-center rounded-lg" style={{ background: c.background }}>
+          <img src={svgUrl(s.logoSvg)} alt="" className="size-7" />
         </span>
-        <div className="truncate text-[21px] leading-tight" style={{ fontFamily: `"${s.fonts.display?.family}", system-ui`, fontWeight: s.fonts.display?.weight || 700 }}>
+        <span className="truncate text-[22px] leading-tight" style={{ fontFamily: `"${s.fonts.display?.family}", system-ui`, fontWeight: s.fonts.display?.weight || 700 }}>
           {s.name}
-        </div>
-        <div className="mt-1 line-clamp-1 text-meta opacity-80" style={{ fontFamily: `"${s.fonts.body?.family}", system-ui` }}>
+        </span>
+        <span className="mt-0.5 line-clamp-1 text-meta opacity-80" style={{ fontFamily: `"${s.fonts.body?.family}", system-ui` }}>
           {s.tagline}
-        </div>
-      </div>
-      <div className="flex h-1.5">
-        {["primary", "secondary", "accent", "background", "ink", "muted"].map((k) => (
-          <span key={k} className="flex-1" style={{ background: c[k] }} />
-        ))}
-      </div>
-      <div className="flex items-center justify-between px-3 py-2 text-meta text-ink-3">
-        <span className="truncate">{s.industryLabel}</span>
-        <span className="truncate">{s.fonts.display?.family}</span>
-      </div>
+        </span>
+      </span>
+      <span className="mt-2 block truncate text-meta text-ink-2">{s.industryLabel}</span>
     </>
   );
-  const cls = "block overflow-hidden rounded-xl border border-line-soft bg-surface text-left";
-  return onClick ? (
-    <button type="button" onClick={onClick} className={cx(cls, "transition-colors duration-150 hover:border-ink-3/50")}>
-      {body}
-    </button>
-  ) : (
-    <div className={cls}>{body}</div>
-  );
+  const cls = "group block min-w-0 text-left";
+  return onClick ? <button type="button" onClick={onClick} className={cls}>{body}</button> : <div className={cls}>{body}</div>;
 }
 
 function StarterGallery({ onPick }: { onPick: (s: Starter) => void }) {

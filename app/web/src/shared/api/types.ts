@@ -178,21 +178,29 @@ export type JobSummary = {
   id: string;
   kind: string;
   title: string;
-  meta: { brand?: string; project?: string; research?: string; prompt?: string; sessionId?: string | null };
+  /** For agent tasks: `text` is what the person typed, `prompt` what was sent, `about` what they were looking at */
+  meta: { brand?: string; project?: string; research?: string; prompt?: string; text?: string; skill?: string; about?: string; agent?: string; sessionId?: string | null };
   status: "running" | "done" | "failed" | "cancelled" | "interrupted";
   started: number;
   ended: number | null;
   exitCode: number | null;
-  result: ClaudeResult | null;
+  result: ChatResult | null;
   lastLine: string;
+  /** How many answers an agent is waiting for */
+  waiting: number;
 };
-export type ClaudeResult = { text: string; cost?: number; turns?: number; error?: boolean; denials?: string[] };
-export type ClaudeEvent =
-  | { t: "text"; text: string }
-  | { t: "tool"; id: string; name: string; input: string }
+export type ChatResult = { text: string; cost?: number; turns?: number; error?: boolean; denials?: string[] };
+export type Question = { question: string; header?: string; multiSelect?: boolean; options: { label: string; description?: string }[] };
+/** What happens in an agent task, in order. `parent` is the step of a role that did it, when it wasn't the agent itself */
+export type ChatEvent =
+  | { t: "text"; text: string; parent?: string }
+  | { t: "tool"; id: string; name: string; input: string; skill?: string; role?: string; parent?: string }
   | { t: "tool_result"; id: string; error: boolean; text: string }
-  | ({ t: "result" } & ClaudeResult);
-export type JobDetail = JobSummary & { log: string[]; events: ClaudeEvent[] };
+  | { t: "user"; text: string }
+  | { t: "ask"; id: string; tool: string; input?: string; why?: string; rules?: string[]; plan?: string; questions?: Question[] }
+  | { t: "answer"; id: string; decision: "allow" | "always" | "deny" | "gone"; text?: string }
+  | ({ t: "result" } & ChatResult);
+export type JobDetail = JobSummary & { log: string[]; events: ChatEvent[]; /** The message still being written */ draft: string };
 
 export type Meta = { formats: { id: string; description: string; width: number; height: number; static: boolean }[]; sceneTypes: Scene["type"][]; remotionInstalled: boolean; root: string };
 

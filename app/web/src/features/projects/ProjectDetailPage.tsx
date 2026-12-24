@@ -4,14 +4,15 @@ import { useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft, ArrowRight, Check as Tick, CircleAlert, Copy, Trash2 } from "lucide-react";
 import type { Check, Scene } from "@/shared/api/types";
 import { count } from "@/shared/format";
+import { useShell } from "@/app/Layout";
 import { useRun } from "@/shared/hooks/useRun";
 import { SceneFrame, Stage } from "@/shared/scene/ScenePreview";
-import { Button, ErrorNote, Panel, Select, Tabs, cx, statusLabel } from "@/shared/ui/ui";
-import { AGENT_SHORT, askAgent, useAgents } from "@/features/agents/api";
+import { Button, ErrorNote, Select, Tabs, cx, statusLabel } from "@/shared/ui/ui";
+import { Disc } from "@/features/agents";
+import { askAgent, useWho } from "@/features/agents/api";
 import { runProjectStep, setProjectStatus } from "./api";
 import { useProjectEditor } from "./useProjectEditor";
-import { FORMAT_LABEL, STATUSES, TYPE_LABEL, addScene, duplicateScene, moveScene, patchScene, projectName, removeScene, reviewPrompt, totalWords } from "./model";
-import { AskTab } from "./AskTab";
+import { FORMAT_LABEL, STATUSES, TYPE_LABEL, addScene, duplicateScene, moveScene, patchScene, plainText, projectName, removeScene, reviewPrompt, totalWords } from "./model";
 import { AssetsTab, AudioTab, FramesTab } from "./MediaTabs";
 import { Pipeline } from "./Pipeline";
 import { ProjectMenu } from "./ProjectMenu";
@@ -20,7 +21,7 @@ import { AddScene, SceneFields } from "./SceneFields";
 import { Conflict } from "./Conflict";
 import { TextDoc } from "./TextDoc";
 
-type Tab = "brief" | "caption" | "audio" | "assets" | "frames" | "publish" | "ask";
+type Tab = "brief" | "caption" | "audio" | "assets" | "frames" | "publish";
 
 export default function ProjectDetail() {
   const { brand = "", id = "" } = useParams();
@@ -37,7 +38,8 @@ function Editor({ brand, id }: { brand: string; id: string }) {
   const strip = useRef<HTMLDivElement>(null);
   const tabs = useRef<HTMLDivElement>(null);
   const { run, running, error: runErr } = useRun();
-  const who = AGENT_SHORT[useAgents().activeId];
+  const who = useWho();
+  const { compose } = useShell();
 
   const action = async (name: string, body?: object) => {
     if (await save()) return run(() => runProjectStep(brand, id, name, body));
@@ -55,6 +57,7 @@ function Editor({ brand, id }: { brand: string; id: string }) {
   const scene = scenes[Math.min(sel, scenes.length - 1)];
   const capsOn = !isStatic && !!data.captions && content.captions?.enabled !== false;
   const meta = { brand, project: id };
+  const about = { ...meta, label: projectName(id) };
   const busy = (k: string) => !!running(k, meta);
 
   const setScenes = (next: Scene[]) => setContent({ ...content, scenes: next });
@@ -83,19 +86,18 @@ function Editor({ brand, id }: { brand: string; id: string }) {
 
   return (
     <>
-      <div className="mb-2 flex items-center gap-2 text-caption text-ink-3">
-        <Link to="/projects" className="hover:text-ink">Projects</Link><span aria-hidden>/</span><Link to={`/brands/${brand}`} className="hover:text-ink">{p.brand.name}</Link>
-      </div>
-      <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
-        <div>
+      <nav aria-label="Where this is" className="mb-1.5 flex items-center gap-2 text-caption text-ink-3">
+        <Link to="/projects" className="hover:text-ink">Projects</Link><span aria-hidden>/</span><Link to={`/projects?brand=${brand}`} className="hover:text-ink">{p.brand.name}</Link>
+      </nav>
+      <div className="mb-5 flex flex-wrap items-end justify-between gap-4">
+        <div className="min-w-0">
           <h1 className="text-title">{projectName(id)}</h1>
           <p className="mt-1.5 text-body text-ink-2 tabular-nums">
-            {FORMAT_LABEL[p.format] || p.format} · {W} × {H} · {isStatic ? count(scenes.length, "slide") : p.engine === "remotion" ? "Remotion" : "HyperFrames"}
-            {data.timing && !isStatic && ` · ${data.timing.total.toFixed(1)}s`}
+            {[FORMAT_LABEL[p.format] || p.format, `${W} × ${H}`, isStatic ? count(scenes.length, "slide") : data.timing && `${data.timing.total.toFixed(1)}s`, p.engine === "remotion" && "Remotion"].filter(Boolean).join(", ")}
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <span className="mr-1 text-caption text-ink-3">{saveError || conflict ? "Not saved" : dirty ? "Saving…" : "Saved"}</span>
+          <span role="status" className={cx("mr-1 text-caption text-ink-3", !dirty && !saveError && !conflict && "max-sm:hidden")}>{saveError || conflict ? "Not saved" : dirty ? "Saving…" : "Saved"}</span>
           {!done && (
             <Button variant="ghost" onClick={() => (setTab("publish"), show(tabs))} icon={fixes ? <CircleAlert className="size-[18px] text-danger" strokeWidth={1.5} /> : <Tick className="size-[18px] text-ok" strokeWidth={2} />}>
               {fixes ? `${count(fixes, "thing")} to fix` : "Ready to post"}
@@ -140,51 +142,54 @@ function Editor({ brand, id }: { brand: string; id: string }) {
       </div>
       <ErrorNote error={saveError || runErr} />
 
-      {/* The film strip */}
-      <div ref={strip} className="mt-6 scroll-mt-6 mb-6 flex gap-3 overflow-x-auto rounded-[var(--radius-panel)] bg-stage p-3" role="listbox" aria-label="Scenes">
-        {scenes.map((s, i) => {
-          const t = data.timing?.scenes[i];
-          return (
-            <button key={i} role="option" aria-selected={i === sel} onClick={() => setSel(i)} className={cx("flex-none text-left", W > H ? "w-[200px]" : W === H ? "w-[140px]" : "w-[112px]")}>
-              <div className={cx("overflow-hidden rounded-[5px] ring-2 transition-shadow duration-150", i === sel ? "ring-white" : "ring-transparent hover:ring-white/40")}>
-                <Stage width={W} height={H}>{frame(s, i)}</Stage>
-              </div>
-              <div className="mt-1.5 flex justify-between gap-1 px-0.5 text-meta text-white/60">
-                <span className="truncate">
-                  {i + 1}. {TYPE_LABEL[s.type]}
-                </span>
-                {t && !isStatic && <span className="tabular-nums">{t.duration.toFixed(1)}s</span>}
-              </div>
-            </button>
-          );
-        })}
-        <AddScene onAdd={(type) => (setScenes(addScene(scenes, type)), setSel(scenes.length))} tall={W <= H} />
-      </div>
-
-      {/* Selected scene: big frame + fields */}
-      {scene && (
-        <div className="mb-8 grid gap-6 lg:grid-cols-[minmax(0,380px)_1fr]">
-          <div className="mx-auto w-full max-w-[380px]">
-            <div className="overflow-hidden rounded-lg shadow-lg">
-              <Stage width={W} height={H}>{frame(scene, sel)}</Stage>
-            </div>
-            <p className="mt-2 text-center text-meta text-ink-3">Preview approximates the render. Check exact frames under Frames.</p>
-          </div>
-          <Panel
-            title={`Scene ${sel + 1} of ${scenes.length}`}
-            actions={
-              <>
-                <Button size="sm" variant="ghost" onClick={() => move(sel, -1)} disabled={sel === 0} icon={<ArrowLeft className="size-4" />} aria-label="Move earlier" title="Move earlier" />
-                <Button size="sm" variant="ghost" onClick={() => move(sel, 1)} disabled={sel === scenes.length - 1} icon={<ArrowRight className="size-4" />} aria-label="Move later" title="Move later" />
-                <Button size="sm" variant="ghost" onClick={() => (setScenes(duplicateScene(scenes, sel)), setSel(sel + 1))} icon={<Copy className="size-4" />} aria-label="Duplicate" title="Duplicate" />
-                <Button size="sm" variant="ghost" disabled={scenes.length === 1} onClick={() => (setScenes(removeScene(scenes, sel)), setSel(Math.max(0, sel - 1)))} icon={<Trash2 className="size-4" />} aria-label="Delete scene" title="Delete scene" />
-              </>
-            }
-          >
-            <SceneFields scene={scene} onChange={(s) => patch(sel, s)} isStatic={isStatic} assets={data.assets.map((a) => a.path).filter((a) => !a.startsWith("assets/brand/"))} />
-          </Panel>
+      {/* The desk: scenes in order, the one you're on, and what it says */}
+      <div ref={strip} className="mt-6 mb-10 grid scroll-mt-6 gap-x-6 gap-y-5 @3xl:grid-cols-[minmax(0,1fr)_minmax(320px,380px)] @5xl:grid-cols-[208px_minmax(0,1fr)_380px]">
+        <div className="min-w-0 @3xl:col-span-2 @5xl:col-span-1">
+          <ol role="listbox" aria-label={isStatic ? "Slides" : "Scenes"} className="flex gap-1 overflow-x-auto @5xl:max-h-[600px] @5xl:flex-col @5xl:overflow-x-hidden @5xl:overflow-y-auto">
+            {scenes.map((s, i) => {
+              const t = !isStatic && data.timing?.scenes[i];
+              return (
+                <li key={i} className="flex-none">
+                  <button role="option" aria-selected={i === sel} onClick={() => setSel(i)} className={cx("flex w-[176px] items-center gap-3 rounded-lg p-2 text-left transition-colors duration-150 @5xl:w-full", i === sel ? "bg-ground" : "hover:bg-hover")}>
+                    <span className={cx("flex-none overflow-hidden rounded-[4px] ring-1", W > H ? "w-[72px]" : W === H ? "w-[52px]" : "w-[44px]", i === sel ? "ring-2 ring-ink" : "ring-line-soft")}>
+                      <Stage width={W} height={H}>{frame(s, i)}</Stage>
+                    </span>
+                    <span className="min-w-0">
+                      <span className="line-clamp-2 text-caption font-medium">{plainText(s) || TYPE_LABEL[s.type]}</span>
+                      <span className="block truncate text-meta text-ink-3 tabular-nums">{TYPE_LABEL[s.type]}{t && `, ${t.duration.toFixed(1)}s`}</span>
+                    </span>
+                  </button>
+                </li>
+              );
+            })}
+            <li className="flex-none self-center @5xl:self-start">
+              <AddScene onAdd={(type) => (setScenes(addScene(scenes, type)), setSel(scenes.length))} label={isStatic ? "Add a slide" : "Add a scene"} />
+            </li>
+          </ol>
         </div>
-      )}
+
+        {scene && (
+          <>
+            <figure className="flex min-w-0 flex-col items-center justify-center rounded-[var(--radius-panel)] bg-ground p-5">
+              <div className="overflow-hidden rounded-lg shadow-float" style={{ width: `min(100%, ${Math.round((W / H) * (W > H ? 480 : 560))}px)` }}>
+                <Stage width={W} height={H}>{frame(scene, sel)}</Stage>
+              </div>
+              <figcaption className="mt-4 text-center text-meta text-ink-3">A close preview. Frames shows the exact export</figcaption>
+            </figure>
+            <section aria-label={`${isStatic ? "Slide" : "Scene"} ${sel + 1}`} className="min-w-0">
+              <div className="mb-4 flex flex-wrap items-center gap-0.5">
+                <h2 className="mr-auto text-section">{isStatic ? "Slide" : "Scene"} {sel + 1} of {scenes.length}</h2>
+                <Button size="sm" variant="ghost" className="px-2" onClick={() => move(sel, -1)} disabled={sel === 0} icon={<ArrowLeft className="size-4" />} aria-label="Move earlier" title="Move earlier" />
+                <Button size="sm" variant="ghost" className="px-2" onClick={() => move(sel, 1)} disabled={sel === scenes.length - 1} icon={<ArrowRight className="size-4" />} aria-label="Move later" title="Move later" />
+                <Button size="sm" variant="ghost" className="px-2" onClick={() => (setScenes(duplicateScene(scenes, sel)), setSel(sel + 1))} icon={<Copy className="size-4" />} aria-label="Duplicate" title="Duplicate" />
+                <Button size="sm" variant="ghost" className="px-2" disabled={scenes.length === 1} onClick={() => (setScenes(removeScene(scenes, sel)), setSel(Math.max(0, sel - 1)))} icon={<Trash2 className="size-4" />} aria-label="Delete" title="Delete" />
+              </div>
+              <SceneFields scene={scene} onChange={(s) => patch(sel, s)} isStatic={isStatic} voiced={!!data.captions} assets={data.assets.map((a) => a.path).filter((a) => !a.startsWith("assets/brand/"))} />
+              <Button className="mt-5" size="sm" icon={<Disc className="size-3.5" />} onClick={() => compose({ text: `In ${isStatic ? "slide" : "scene"} ${sel + 1}, ` })}>Ask {who} to change it</Button>
+            </section>
+          </>
+        )}
+      </div>
 
       <div ref={tabs} className="scroll-mt-6">
       <Tabs
@@ -197,7 +202,6 @@ function Editor({ brand, id }: { brand: string; id: string }) {
           { id: "assets", label: "Media", count: data.assets.filter((a) => !a.path.startsWith("assets/brand/")).length },
           { id: "frames", label: "Frames", count: data.snapshots.length || undefined },
           { id: "publish", label: "Publish", count: data.outputs.length || undefined },
-          { id: "ask", label: `Ask ${who}` },
         ]}
       />
       </div>
@@ -213,10 +217,9 @@ function Editor({ brand, id }: { brand: string; id: string }) {
             go={go}
             who={who}
             reviewing={busy("claude")}
-            onReview={() => (setTab("ask"), run(() => askAgent({ prompt: reviewPrompt(data.dir), title: `Review · ${projectName(id)}`, meta }), { openDock: false }))}
+            onReview={async () => (await save()) && run(() => askAgent({ text: "Review it before I post it", prompt: reviewPrompt(data.dir), about }))}
           />
         )}
-        {tab === "ask" && <AskTab data={data} save={save} who={who} />}
       </div>
     </>
   );

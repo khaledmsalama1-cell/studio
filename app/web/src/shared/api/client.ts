@@ -22,5 +22,5 @@ export const api = {
   del: <T,>(url: string) => req<T>("DELETE", url),
 };
 
-/** POST to a route that starts a background job; resolves with the job (open it in the activity dock). */
+/** POST to a route that starts a background job; resolves with the job (show it with openJob). */
 export const startJob = (url: string, body?: unknown) => api.post<{ job: JobSummary }>(url, body);

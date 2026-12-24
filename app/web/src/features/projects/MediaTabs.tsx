@@ -12,7 +12,7 @@ export function AudioTab({ content, setContent, data }: { content: PD["content"]
   const vo = data.assets.find((a) => a.path === content.voiceover?.file);
   const audioFiles = data.assets.filter((a) => /\.(mp3|wav|m4a|aac|ogg)$/i.test(a.path) && a.path !== content.voiceover?.file);
   return (
-    <div className="grid gap-6 lg:grid-cols-2">
+    <div className="grid gap-6 @3xl:grid-cols-2">
       <Panel title="Voiceover">
         {vo ? <audio controls src={`${vo.url}?v=${vo.size}`} className="mb-4 w-full" /> : <p className="mb-4 text-body text-ink-2">No voiceover yet. Record it from step 1 above, or use your own recording below.</p>}
         {data.captions && (

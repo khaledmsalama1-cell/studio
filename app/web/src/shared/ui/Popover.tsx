@@ -2,7 +2,7 @@ import { useId, useRef, type CSSProperties, type KeyboardEvent, type MouseEvent,
 import { cx } from "./ui";
 
 /** One choice in a popover */
-export const popItem = "flex w-full items-center gap-2.5 px-4 py-2 text-left text-body transition-colors duration-100 hover:bg-line-soft disabled:cursor-not-allowed disabled:hover:bg-transparent";
+export const popItem = "flex w-full items-center gap-2.5 px-4 py-2 text-left text-body transition-colors duration-100 hover:bg-hover disabled:cursor-not-allowed disabled:hover:bg-transparent";
 
 /**
  * A button that opens a floating panel. The browser's popover keeps it above everything (no scrolling parent can
@@ -10,7 +10,7 @@ export const popItem = "flex w-full items-center gap-2.5 px-4 py-2 text-left tex
  * the up and down arrows move between choices.
  */
 export function Popover({ trigger, triggerClass, label, area = "bottom span-right", className, onOpen, children }: {
-  trigger: ReactNode; triggerClass: string; label?: string; area?: "bottom span-right" | "bottom span-left" | "top span-right"; className?: string; onOpen?: () => void; children: ReactNode;
+  trigger: ReactNode; triggerClass: string; label?: string; area?: "bottom span-right" | "bottom span-left" | "top span-right" | "top span-left"; className?: string; onOpen?: () => void; children: ReactNode;
 }) {
   const id = useId();
   const panel = useRef<HTMLDivElement>(null);
@@ -36,7 +36,7 @@ export function Popover({ trigger, triggerClass, label, area = "bottom span-righ
         popover="auto"
         onClick={onPick}
         onBeforeToggle={(e) => e.newState === "open" && onOpen?.()}
-        className={cx("pop max-h-[min(420px,70vh)] min-w-[200px] overflow-y-auto rounded-xl border border-line-soft bg-raised p-0 py-1.5 text-ink shadow-float", area.startsWith("top") ? "origin-bottom-left" : area.endsWith("left") ? "origin-top-right" : "origin-top-left", className)}
+        className={cx("pop max-h-[min(420px,70vh)] min-w-[200px] overflow-y-auto rounded-xl border border-line-soft bg-raised p-0 py-1.5 text-ink shadow-float", area.startsWith("top") ? (area.endsWith("left") ? "origin-bottom-right" : "origin-bottom-left") : area.endsWith("left") ? "origin-top-right" : "origin-top-left", className)}
         style={{ positionAnchor: anchor, positionArea: area } as CSSProperties}
       >
         {children}

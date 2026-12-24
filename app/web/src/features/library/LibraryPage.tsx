@@ -118,7 +118,7 @@ function Voices() {
 
   return (
     <div className="space-y-8">
-      <div className="grid gap-4 lg:grid-cols-[1fr_280px]">
+      <div className="grid gap-4 @3xl:grid-cols-[1fr_280px]">
         <div>
           <label htmlFor="line" className="mb-2 block text-caption font-medium text-ink-2">
             Line every voice reads
@@ -146,7 +146,7 @@ function Voices() {
         ) : mine.length ? (
           <ul className="divide-y divide-line-soft rounded-[var(--radius-panel)] border border-line-soft bg-surface">{mine.map(row)}</ul>
         ) : (
-          <p className="text-body text-ink-2">No designed or cloned voices yet. Make one on elevenlabs.io (Voice Design or Voice Clone) or ask Claude to cast one with the voice skill.</p>
+          <p className="text-body text-ink-2">No designed or cloned voices yet. Make one on elevenlabs.io (Voice Design or Voice Clone) or ask your agent to cast one with the Voice skill.</p>
         )}
       </VoiceGroup>
 
@@ -241,7 +241,7 @@ function Videos({ items }: { items: Media[] }) {
       </div>
       <Dialog open={!!open} onClose={() => setOpen(null)} title={open ? `${origin(open)}` : ""} wide>
         {open && (
-          <div className="grid gap-5 md:grid-cols-[minmax(0,1fr)_220px]">
+          <div className="grid gap-5 @2xl:grid-cols-[minmax(0,1fr)_220px]">
             <video key={open.url} src={open.url} controls autoPlay className="max-h-[70vh] w-full rounded-lg bg-stage" />
             <dl className="space-y-3 text-caption">
               <Meta label="File" value={open.name} />
@@ -293,7 +293,7 @@ function AudioList({ items, folders }: { items: Media[]; folders: string[] }) {
                   </div>
                 </div>
                 <span className="text-meta text-ink-3 tabular-nums">{m.duration != null ? clock(m.duration) : ""}</span>
-                <a href={`${m.url}&download`} className="rounded-md p-1.5 text-ink-3 transition-colors duration-150 hover:bg-line-soft hover:text-ink" aria-label={`Download ${m.name}`}>
+                <a href={`${m.url}&download`} className="rounded-md p-1.5 text-ink-3 transition-colors duration-150 hover:bg-hover hover:text-ink" aria-label={`Download ${m.name}`}>
                   <Download className="size-4" />
                 </a>
               </li>

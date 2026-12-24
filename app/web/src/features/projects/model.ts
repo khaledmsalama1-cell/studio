@@ -41,9 +41,6 @@ export function filterProjects<P extends ProjectLike>(list: P[], f: ProjectFilte
   );
 }
 
-/** The latest active projects */
-export const recentProjects = <P extends ProjectLike>(list: P[], n = 12) => list.filter((p) => p.status !== "archived").sort((a, b) => b.updated - a.updated).slice(0, n);
-
 /** Active projects per brand */
 export function countByBrand(list: ProjectLike[]) {
   const m = new Map<string, number>();
@@ -52,6 +49,8 @@ export function countByBrand(list: ProjectLike[]) {
 }
 
 // ---------------------------------------------------------------- scenes (content.json)
+/** What a scene says on screen, without the *colour marks* */
+export const plainText = (s: Scene) => (s.value ? `${s.value} ${s.text || ""}` : s.text || s.button || "").replaceAll("*", "").trim();
 /** An empty scene of each type */
 export const BLANK: Record<Scene["type"], Scene> = {
   hook: { type: "hook", text: "", say: "" },
@@ -97,8 +96,8 @@ export const joinWhen = (date: string, time: string) => (date && time ? `${date}
 /** Platforms whose numbers can be fetched from a post's link. The others only show them to you */
 export const FETCHED = new Set(["instagram", "tiktok", "youtube", "facebook"]);
 
-/** A project's display name: its folder name without the date */
-export const projectName = (id: string) => id.replace(/^\d{4}-\d{2}-\d{2}-/, "");
+/** A project's display name, from its folder: "2026-12-20-tired-beans" is "Tired beans" */
+export const projectName = (id: string) => id.replace(/^\d{4}-\d{2}-\d{2}-/, "").replace(/-/g, " ").replace(/^./, (c) => c.toUpperCase());
 /** The main render (not one of the extra sizes) */
 export const mainVideo = <O extends { kind: string; name: string }>(outputs: O[]) => outputs.find((o) => o.kind === "video" && !/-(1x1|4x5|16x9)\.mp4$/.test(o.name));
 

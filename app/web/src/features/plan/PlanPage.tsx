@@ -1,11 +1,11 @@
 import { useMemo, useState, type DragEvent, type ReactNode } from "react";
-import { Link, useNavigate, useSearchParams } from "react-router";
+import { Link, useSearchParams } from "react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { CalendarPlus, Check, ChevronLeft, ChevronRight, CircleAlert, FileText, Plus } from "lucide-react";
 import type { ProjectSummary } from "@/shared/api/types";
 import { ago, count } from "@/shared/format";
-import { useJobs } from "@/app/Layout";
-import { AGENT_SHORT, useAgents } from "@/features/agents/api";
+import { useShell } from "@/app/Layout";
+import { useWho } from "@/features/agents/api";
 import { useBrands } from "@/features/brands/api";
 import { FORMAT_LABEL, ProjectFrame } from "@/features/projects";
 import { setPublishAt, useProjects } from "@/features/projects/api";
@@ -24,10 +24,9 @@ const DRAG = "application/x-studio-project";
 
 export default function PlanPage() {
   const [params, setParams] = useSearchParams();
-  const nav = useNavigate();
   const qc = useQueryClient();
-  const { openCreate } = useJobs();
-  const who = AGENT_SHORT[useAgents().activeId];
+  const { openCreate, compose } = useShell();
+  const who = useWho();
   const { data, isLoading, error } = useProjects();
   const { data: brands } = useBrands();
   const { data: docs } = usePlanDocs();
@@ -74,8 +73,8 @@ export default function PlanPage() {
     },
   });
   const askForPlan = () => {
-    const slug = brand || brands?.[0]?.slug;
-    nav("/claude", { state: { prompt: `/content-calendar ${slug ? `${slug} ` : ""}${first.toLocaleDateString("en", { month: "long", year: "numeric" })}` } });
+    const b = brands?.find((x) => x.slug === brand) || brands?.[0];
+    compose({ text: `Plan ${first.toLocaleDateString("en", { month: "long", year: "numeric" })}, four posts a week`, skill: "content-calendar", about: b && { brand: b.slug, label: b.name } });
   };
 
   return (
@@ -116,7 +115,7 @@ export default function PlanPage() {
           </div>
 
           {/* Wide windows get the month; narrow ones a list of the days that have something */}
-          <div className="mb-10 overflow-hidden rounded-[var(--radius-panel)] border border-line-soft bg-surface max-lg:hidden">
+          <div className="mb-10 overflow-hidden rounded-[var(--radius-panel)] border border-line-soft bg-surface @max-3xl:hidden">
             <div className="grid grid-cols-7 border-b border-line-soft text-caption text-ink-3">
               {weeks[0].map((d) => (
                 <div key={d} className="px-3 py-2">
@@ -137,11 +136,11 @@ export default function PlanPage() {
           <section className="mb-10" {...dropOn("")}>
             <div className="mb-4 flex items-baseline gap-3">
               <h2 className="text-section">No date yet</h2>
-              {!!waiting.length && <p className="mr-auto text-caption text-ink-3 max-lg:hidden">Drag one onto a day, or pick its date</p>}
-              {!!waiting.length && <span className="text-caption text-ink-3 tabular-nums max-lg:ml-auto">{count(waiting.length, "project")}</span>}
+              {!!waiting.length && <p className="mr-auto text-caption text-ink-3 @max-3xl:hidden">Drag one onto a day, or pick its date</p>}
+              {!!waiting.length && <span className="text-caption text-ink-3 tabular-nums @max-3xl:ml-auto">{count(waiting.length, "project")}</span>}
             </div>
             {waiting.length ? (
-              <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+              <ul className="grid gap-3 @xl:grid-cols-2 @5xl:grid-cols-3">
                 {waiting.map((p) => (
                   <li key={p.brand + p.id} draggable onDragStart={(e) => startDrag(e, p)} className="flex cursor-grab items-center gap-3 rounded-xl border border-line-soft bg-surface p-3 active:cursor-grabbing">
                     <span className="flex w-12 flex-none justify-center">
@@ -170,10 +169,10 @@ export default function PlanPage() {
               <ul className="divide-y divide-line-soft rounded-[var(--radius-panel)] border border-line-soft bg-surface">
                 {planDocs.map((d) => (
                   <li key={d.path}>
-                    <button onClick={() => setDoc(d)} className="flex w-full items-center gap-4 px-5 py-3 text-left transition-colors duration-150 hover:bg-raised">
+                    <button onClick={() => setDoc(d)} className="flex w-full items-center gap-4 px-5 py-3 text-left transition-colors duration-150 hover:bg-hover">
                       <FileText className="size-[18px] flex-none text-ink-3" strokeWidth={1.5} />
                       <span className="min-w-0 flex-1 truncate text-body font-medium">{d.title}</span>
-                      <span className="text-caption text-ink-3 max-sm:hidden">{d.kind === "calendar" ? "Calendar" : "Campaign"} · {brandName(d.brand)}</span>
+                      <span className="text-caption text-ink-3 @max-xl:hidden">{d.kind === "calendar" ? "Calendar" : "Campaign"} · {brandName(d.brand)}</span>
                       <span className="text-caption text-ink-3">{ago(d.updated)}</span>
                     </button>
                   </li>
@@ -202,7 +201,7 @@ function Day({ day, today, inMonth, onCreate, children, ...drop }: { day: string
       <div className="flex h-6 items-center justify-between pl-1.5">
         <span className={cx("text-caption tabular-nums", day === today ? "-ml-1.5 flex size-6 items-center justify-center rounded-full bg-inverse font-medium text-on-inverse" : inMonth ? "text-ink-2" : "text-ink-3")}>{Number(day.slice(8))}</span>
         {day >= today && (
-          <button onClick={onCreate} aria-label={`Create something for ${dayLabel(day)}`} title="Create something for this day" className="flex size-6 items-center justify-center rounded-md text-ink-3 opacity-0 transition-[opacity,color] duration-150 group-hover/day:opacity-100 hover:bg-line-soft hover:text-ink focus-visible:opacity-100">
+          <button onClick={onCreate} aria-label={`Create something for ${dayLabel(day)}`} title="Create something for this day" className="flex size-6 items-center justify-center rounded-md text-ink-3 opacity-0 transition-[opacity,color] duration-150 group-hover/day:opacity-100 hover:bg-hover hover:text-ink focus-visible:opacity-100">
             <Plus className="size-4" />
           </button>
         )}
@@ -218,7 +217,7 @@ function state(p: ProjectSummary) {
   if (p.status === "posted") return { text: "Posted", short: "Posted", icon: <Check className={cx(mark, "text-ink-3")} strokeWidth={2} /> };
   const left = p.fixes ? `${p.fixes} to fix` : "Ready to post";
   if (isLate(p)) return { text: `Late, ${left.toLowerCase()}`, short: "Late", icon: <CircleAlert className={cx(mark, "text-danger")} strokeWidth={2} /> };
-  return { text: left, short: p.fixes ? left : "Ready", icon: p.fixes ? <span className="mx-1 size-1.5 flex-none rounded-full bg-signal" /> : <Check className={cx(mark, "text-ok")} strokeWidth={2} /> };
+  return { text: left, short: p.fixes ? left : "Ready", icon: p.fixes ? <span className="mx-1 size-1.5 flex-none rounded-full bg-ink-3" /> : <Check className={cx(mark, "text-ok")} strokeWidth={2} /> };
 }
 
 function PlanItem({ p }: { p: ProjectSummary }) {
@@ -231,7 +230,7 @@ function PlanItem({ p }: { p: ProjectSummary }) {
       title={[p.name, timeOf(p), s.text].filter(Boolean).join(", ")}
       className={cx("flex items-center gap-2 rounded-lg border border-line-soft bg-raised p-1.5 transition-colors duration-150 hover:border-ink-3/50", p.status === "posted" && "opacity-70")}
     >
-      <span className="flex-none max-xl:hidden">
+      <span className="flex-none @max-5xl:hidden">
         <ProjectFrame p={p} size={32} className="rounded-[2px]" />
       </span>
       <span className="min-w-0 flex-1">
@@ -247,9 +246,9 @@ function PlanItem({ p }: { p: ProjectSummary }) {
 
 function Agenda({ days, month, brandName }: { days: Map<string, ProjectSummary[]>; month: string; brandName: (s: string) => string }) {
   const list = [...days.keys()].filter((d) => d.startsWith(month)).sort();
-  if (!list.length) return <p className="mb-10 text-body text-ink-2 lg:hidden">Nothing planned this month. Give a project below a date.</p>;
+  if (!list.length) return <p className="mb-10 text-body text-ink-2 @3xl:hidden">Nothing planned this month. Give a project below a date.</p>;
   return (
-    <ul className="mb-10 space-y-4 lg:hidden">
+    <ul className="mb-10 space-y-4 @3xl:hidden">
       {list.map((d) => (
         <li key={d}>
           <h3 className="mb-2 text-caption font-medium text-ink-2">{dayLabel(d)}</h3>
@@ -282,7 +281,7 @@ function Agenda({ days, month, brandName }: { days: Map<string, ProjectSummary[]
 /** The browser's own date picker behind an icon: the way to plan without dragging */
 function PickDate({ name, onPick }: { name: string; onPick: (day: string) => void }) {
   return (
-    <span className="relative flex size-9 flex-none items-center justify-center rounded-lg text-ink-3 transition-colors duration-150 focus-within:text-ink focus-within:ring-2 focus-within:ring-cobalt/40 hover:bg-line-soft hover:text-ink">
+    <span className="relative flex size-9 flex-none items-center justify-center rounded-lg text-ink-3 transition-colors duration-150 focus-within:text-ink focus-within:ring-2 focus-within:ring-cobalt/40 hover:bg-hover hover:text-ink">
       <CalendarPlus className="size-[18px]" strokeWidth={1.5} aria-hidden />
       <input
         type="date"

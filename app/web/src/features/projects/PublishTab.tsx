@@ -12,7 +12,7 @@ import { Results } from "./Results";
 export function PublishTab({ data, go, onReview, reviewing, who }: { data: PD; go: (c: Pick<Check, "scene" | "tab" | "step">) => void; onReview: () => void; reviewing: boolean; who: string }) {
   const posts = data.posts.filter((p) => p.text || p.title);
   return (
-    <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
+    <div className="grid items-start gap-6 @3xl:grid-cols-[minmax(0,1fr)_340px]">
       <div className="min-w-0 space-y-6">
         {(data.project.status === "posted" || !!Object.keys(data.results).length) && <Results data={data} />}
         {data.project.status !== "posted" && <Checklist checks={data.checks} isStatic={data.content.static} go={go} onReview={onReview} reviewing={reviewing} who={who} />}

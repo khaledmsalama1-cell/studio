@@ -1,12 +1,13 @@
 import { type ReactNode, useEffect, useState } from "react";
 import { useSearchParams } from "react-router";
 import { useQueryClient } from "@tanstack/react-query";
-import { Bot, Check, Lock, Plug, ShieldCheck, SlidersHorizontal, Sun } from "lucide-react";
+import { Bot, Check, Lock, Plug, ShieldCheck, SlidersHorizontal, Sun, Terminal } from "lucide-react";
 import { AGENT_SHORT, useAgents } from "@/features/agents";
 import { ErrorNote, PageHeader, cx, navItem } from "@/shared/ui/ui";
 import { ScrollRow } from "@/shared/ui/ScrollRow";
 import { CONNECTIONS, ConnectionsSection } from "./sections/ConnectionsSection";
 import { PermissionsSection } from "./sections/PermissionsSection";
+import { OutsideSection } from "./sections/OutsideSection";
 import { DefaultsSection } from "./sections/DefaultsSection";
 import { AppearanceSection } from "./sections/AppearanceSection";
 import { SystemSection } from "./sections/SystemSection";
@@ -18,6 +19,7 @@ const SECTIONS = [
   { id: "agents", label: "Agents", icon: Bot },
   { id: "connections", label: "Connections", icon: Plug },
   { id: "claude", label: "Permissions", icon: Lock },
+  { id: "outside", label: "Outside the app", icon: Terminal },
   { id: "defaults", label: "Studio defaults", icon: SlidersHorizontal },
   { id: "appearance", label: "Appearance", icon: Sun },
   { id: "system", label: "System", icon: ShieldCheck },
@@ -52,14 +54,14 @@ export default function SettingsPage() {
   const badge: Partial<Record<SectionId, ReactNode>> = {
     agents: agents.active && <span className={cx("text-meta", agents.active.ready ? "text-ink-3" : "text-danger")}>{AGENT_SHORT[agents.activeId]}</span>,
     connections: data && <span className="text-meta text-ink-3 tabular-nums">{connected}/{CONNECTIONS.length}</span>,
-    system: toFix > 0 && <span className="size-2 rounded-full bg-signal" aria-label={`${toFix} to fix`} />,
+    system: toFix > 0 && <span className="text-meta text-ink-3 tabular-nums">{toFix} to fix</span>,
   };
 
   return (
     <>
       <PageHeader title="Settings" subtitle="Changes save as you make them" actions={<SavedNote at={saved} />} />
-      <div className="grid gap-8 xl:grid-cols-[208px_minmax(0,1fr)]">
-        <nav aria-label="Settings sections" className="min-w-0 xl:sticky xl:top-0 xl:self-start"><ScrollRow className="gap-1 xl:flex-col xl:gap-0.5">
+      <div className="grid gap-8 @5xl:grid-cols-[208px_minmax(0,1fr)]">
+        <nav aria-label="Settings sections" className="min-w-0 @5xl:sticky @5xl:top-0 @5xl:self-start"><ScrollRow className="gap-1 @5xl:flex-col @5xl:gap-0.5">
           {SECTIONS.map(({ id, label, icon: Icon }) => (
             <button
               key={id}
@@ -83,6 +85,8 @@ export default function SettingsPage() {
             <ConnectionsSection data={data} save={save} />
           ) : section === "claude" ? (
             <PermissionsSection data={data} save={save} />
+          ) : section === "outside" ? (
+            <OutsideSection />
           ) : section === "defaults" ? (
             <DefaultsSection data={data} save={save} doctor={doctor.data} go={go} />
           ) : section === "appearance" ? (

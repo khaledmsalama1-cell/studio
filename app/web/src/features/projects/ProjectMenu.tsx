@@ -30,7 +30,7 @@ export function ProjectMenu({ brand, id, leave }: { brand: string; id: string; l
   };
   return (
     <>
-      <Popover label="More actions" area="bottom span-left" trigger={<Ellipsis className="size-5" />} triggerClass="flex size-10 items-center justify-center rounded-lg text-ink-2 transition-colors duration-150 hover:bg-line-soft hover:text-ink">
+      <Popover label="More actions" area="bottom span-left" trigger={<Ellipsis className="size-5" />} triggerClass="flex size-10 items-center justify-center rounded-lg text-ink-2 transition-colors duration-150 hover:bg-hover hover:text-ink">
         <button className={popItem} onClick={() => (setName(projectName(id)), setError(null), setRenaming(true))}>
           <PencilLine className="size-4" />Rename
         </button>

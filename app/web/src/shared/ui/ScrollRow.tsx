@@ -17,6 +17,9 @@ export function ScrollRow({ children, className, label }: { children: ReactNode;
   useEffect(() => {
     const ro = new ResizeObserver(update);
     ro.observe(row.current!);
+    // Start with the chosen one in view. Not scrollIntoView: that would move the page too
+    const on = row.current!.querySelector<HTMLElement>("[aria-current], [aria-pressed=true], [aria-selected=true]");
+    if (on) row.current!.scrollTo({ left: on.offsetLeft - 72, behavior: "instant" });
     return () => ro.disconnect();
   }, []);
   const arrow = (d: 1 | -1) => (

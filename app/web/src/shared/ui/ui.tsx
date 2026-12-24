@@ -12,7 +12,7 @@ export const buttonClass = ({ variant = "secondary", size = "md", className }: L
     size === "sm" ? "h-8 px-3 text-caption" : "h-10 px-4 text-body",
     variant === "primary" && "bg-cobalt-fill text-white hover:bg-cobalt-fill-hover",
     variant === "secondary" && "border border-line bg-raised text-ink hover:border-ink-3/60",
-    variant === "ghost" && "text-ink-2 hover:bg-line-soft hover:text-ink",
+    variant === "ghost" && "text-ink-2 hover:bg-hover hover:text-ink",
     variant === "danger" && "border border-danger/40 bg-raised text-danger hover:bg-danger-soft",
     // Sits on a brand-coloured surface: takes that surface's text colour
     variant === "onColor" && "border border-current/35 bg-current/10 text-inherit hover:bg-current/20",
@@ -34,11 +34,11 @@ export function LinkButton({ to, href, icon, children, ...look }: Look & { to?: 
   return <a href={href} {...(/^https?:/.test(href || "") && { target: "_blank", rel: "noreferrer" })} className={buttonClass(look)}>{inner}</a>;
 }
 
-/** A row in a side menu. The current one is a surface step with a hairline, not a filled block */
+/** A row in a side menu */
 export const navItem = (on: boolean) =>
   cx(
     "flex h-9 flex-none items-center gap-2.5 rounded-lg px-3 text-left text-body whitespace-nowrap transition-colors duration-150 [&>svg]:size-[18px] [&>svg]:flex-none [&>svg]:stroke-[1.5]",
-    on ? "bg-raised font-medium text-ink shadow-[inset_0_0_0_1px_var(--line-soft)]" : "text-ink-2 hover:bg-line-soft hover:text-ink"
+    on ? "bg-hover font-medium text-ink" : "text-ink-2 hover:bg-hover hover:text-ink"
   );
 
 /** A filter or suggestion. Pills choose what you see; square-cornered buttons do something */
@@ -67,7 +67,7 @@ export const Textarea = forwardRef<HTMLTextAreaElement, TextareaHTMLAttributes<H
 });
 export const SearchField = forwardRef<HTMLInputElement, { value: string; onChange: (v: string) => void; placeholder: string; className?: string }>(function SearchField({ value, onChange, placeholder, className }, ref) {
   return (
-    <label className={cx("flex h-11 items-center gap-3 rounded-lg border border-line bg-raised px-4 text-ink-3 transition-colors duration-150 focus-within:border-cobalt focus-within:ring-2 focus-within:ring-cobalt/20 hover:border-ink-3/60", className)}>
+    <label className={cx("flex items-center gap-3 rounded-lg", size(className, "h-11"), "border border-line bg-raised px-4 text-ink-3 transition-colors duration-150 focus-within:border-cobalt focus-within:ring-2 focus-within:ring-cobalt/20 hover:border-ink-3/60", className)}>
       <Search className="size-[18px] flex-none" strokeWidth={1.5} />
       <input ref={ref} value={value} onChange={(e) => onChange(e.target.value)} placeholder={placeholder} aria-label={placeholder} className="h-full min-w-0 flex-1 bg-transparent text-body text-ink placeholder:text-ink-3 focus:outline-none focus-visible:outline-none" />
       {value && (
@@ -124,7 +124,7 @@ export function Dialog({ open, onClose, title, children, wide }: { open: boolean
         <div className="p-6">
           <div className="mb-5 flex items-start justify-between gap-4">
             <h2 className="text-section">{title}</h2>
-            <button onClick={onClose} className="-m-1 rounded-md p-1.5 text-ink-3 transition-colors duration-150 hover:bg-line-soft hover:text-ink" aria-label="Close">
+            <button onClick={onClose} className="-m-1 rounded-md p-1.5 text-ink-3 transition-colors duration-150 hover:bg-hover hover:text-ink" aria-label="Close">
               <X className="size-5" />
             </button>
           </div>
@@ -165,7 +165,7 @@ export function PageHeader({ title, subtitle, actions, children }: { title: Reac
 export function Empty({ title, children, action }: { title: string; children?: ReactNode; action?: ReactNode }) {
   return (
     <div className="rounded-[var(--radius-panel)] border border-dashed border-line px-6 py-10 text-center">
-      <p className="font-display text-section font-medium">{title}</p>
+      <p className="font-display text-section">{title}</p>
       {children && <p className="mx-auto mt-1.5 max-w-[50ch] text-body text-ink-2">{children}</p>}
       {action && <div className="mt-4 flex justify-center">{action}</div>}
     </div>
@@ -175,7 +175,7 @@ export function Empty({ title, children, action }: { title: string; children?: R
 // Status is a dot and a word; only "running" gets the tally light
 const DOT: Record<string, string> = {
   draft: "bg-ink-3/50",
-  "in-review": "bg-signal",
+  "in-review": "border-[1.5px] border-ink-2",
   ready: "bg-ok",
   posted: "bg-cobalt",
   archived: "bg-line",
