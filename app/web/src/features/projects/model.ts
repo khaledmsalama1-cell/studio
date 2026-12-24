@@ -36,13 +36,6 @@ export function filterProjects<P extends ProjectLike>(list: P[], f: ProjectFilte
   );
 }
 
-/** Active projects per brand */
-export function countByBrand(list: ProjectLike[]) {
-  const m = new Map<string, number>();
-  for (const p of list) if (p.status !== "archived") m.set(p.brand, (m.get(p.brand) || 0) + 1);
-  return m;
-}
-
 /** A project's display name, from its folder: "2026-12-20-tired-beans" is "Tired beans" */
 export const projectName = (id: string) => id.replace(/^\d{4}-\d{2}-\d{2}-/, "").replace(/-/g, " ").replace(/^./, (c) => c.toUpperCase());
 /** Formats exported as still images rather than video */

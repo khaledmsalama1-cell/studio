@@ -49,6 +49,14 @@ export function exploreStarters<S extends StarterLike>(starters: S[], industry: 
   return industriesOf(starters).map(([id]) => starters.find((s) => s.industry === id && !shown.has(s.id)) || starters.find((s) => s.industry === id)!).slice(0, limit);
 }
 
+/** "yourbrand.com" as a full address */
+export const siteUrl = (typed: string) => (/^https?:\/\//i.test(typed.trim()) ? typed.trim() : `https://${typed.trim()}`);
+/** What to call a brand until its website says: "https://www.ember-oak.com/shop" is "Ember oak" */
+export function siteName(url: string) {
+  const host = new URL(url).hostname.replace(/^www\./, "").split(".")[0].replace(/-/g, " ");
+  return host[0].toUpperCase() + host.slice(1);
+}
+
 /** An SVG string as an <img> source */
 export const svgUrl = (svg: string) => `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
 

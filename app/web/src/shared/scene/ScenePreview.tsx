@@ -121,9 +121,17 @@ export function SceneFrame({
   const say = !captions || caption === null ? null : caption || { words: (scene.say || "").split(/\s+/).filter(Boolean).slice(0, 3), on: 1 };
 
   return (
-    <div style={{ width, height, position: "relative", overflow: "hidden", background: t === "media" ? "#222" : bg, color: t === "media" ? "#fff" : fg, fontFamily: `"${fonts?.body?.family || "Inter"}", system-ui, sans-serif` }}>
+    <div style={{ width, height, position: "relative", overflow: "hidden", background: t === "media" ? "#3a3f4d" : bg, color: t === "media" ? "#fff" : fg, fontFamily: `"${fonts?.body?.family || "Inter"}", system-ui, sans-serif` }}>
       {t === "media" && mediaUrl && (isVideo ? <video src={`${mediaUrl}#t=${scene.trim || 0}`} muted playsInline style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover" }} /> : <img src={mediaUrl} alt="" draggable={false} style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover" }} />)}
       {t === "media" && !mediaUrl && scene.src && <div style={{ position: "absolute", inset: 0, display: "grid", placeItems: "center", color: "#888", fontSize: 54 }}>{scene.src.split("/").pop()}</div>}
+      {/* A place for a picture nobody has chosen yet */}
+      {t === "media" && !scene.src && (
+        <svg viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="1" strokeLinecap="round" strokeLinejoin="round" style={{ position: "absolute", left: "50%", top: "42%", width: Math.min(width, height) * 0.3, opacity: 0.4, transform: "translate(-50%, -50%)", pointerEvents: "none" }}>
+          <rect x="3" y="4" width="18" height="16" rx="2.5" />
+          <circle cx="8.5" cy="9.5" r="1.75" />
+          <path d="m4 18 5-5 3.5 3.5L15.5 13 20 17.5" />
+        </svg>
+      )}
       {t === "media" && <div style={{ position: "absolute", inset: 0, pointerEvents: "none", background: "linear-gradient(to top, rgba(0,0,0,.72), rgba(0,0,0,0) 55%)" }} />}
       {showBug && (
         <div style={{ position: "absolute", top: 110, left: 110, display: "flex", alignItems: "center", gap: 20, ...display, fontSize: 34, letterSpacing: 0 }}>

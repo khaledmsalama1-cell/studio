@@ -4,10 +4,11 @@ import { useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft, CopyPlus, Ellipsis, ExternalLink, Hammer, Redo2, ScanEye, Trash2, Undo2 } from "lucide-react";
 import { useShell } from "@/app/Layout";
 import { Popover, popItem } from "@/shared/ui/Popover";
-import { Button, Dialog, Empty, IconButton, Segmented, cx, iconButton, statusLabel } from "@/shared/ui/ui";
+import { Button, Dialog, Empty, IconButton, Segmented, cx, iconButton } from "@/shared/ui/ui";
 import { Disc, agentState } from "@/features/agents";
 import { getJob } from "@/features/jobs/api";
-import { STATUSES, projectName } from "@/features/projects";
+import { useDelete } from "@/features/trash";
+import { StatusChoice, projectName } from "@/features/projects";
 import { deleteProject, duplicateProject, renameProject, setProjectStatus } from "@/features/projects/api";
 import { ExportMenu } from "./ExportMenu";
 import { findPreviewUrl } from "./model";
@@ -86,6 +87,7 @@ function More() {
   const { say, openPanel } = useShell();
   const nav = useNavigate();
   const qc = useQueryClient();
+  const toTrash = useDelete();
   const [frames, setFrames] = useState(false);
   const { brand, id, data } = ed;
   const hyperframes = data.project.engine !== "remotion";
@@ -112,14 +114,7 @@ function More() {
   return (
     <>
       <Popover label="More" area="bottom span-left" triggerClass={cx(iconButton, onCobalt, "size-10")} trigger={<Ellipsis />} className="w-60">
-        <p className="px-4 pt-1.5 pb-1 text-meta font-medium text-ink-3">Status</p>
-        <div role="group" aria-label="Status" className="mb-1.5 flex flex-wrap gap-1 px-3">
-          {STATUSES.map((s) => (
-            <button key={s} aria-pressed={data.project.status === s} onClick={() => act(() => setProjectStatus(brand, id, { status: s }))} className={cx("h-7 rounded-full px-2.5 text-meta font-medium transition-colors duration-150", data.project.status === s ? "bg-inverse text-on-inverse" : "bg-hover text-ink-2 hover:bg-press")}>
-              {statusLabel(s)}
-            </button>
-          ))}
-        </div>
+        <StatusChoice value={data.project.status} onPick={(status) => act(() => setProjectStatus(brand, id, { status }))} />
         <div className="my-1.5 border-t border-line-soft" />
         <button className={cx(popItem, "sm:hidden")} onClick={() => openPanel("chat")}><Disc className="size-4" />Ask {ed.who}</button>
         {hyperframes && <button className={popItem} onClick={() => setFrames(true)}><ScanEye className="size-4" />Check exact frames</button>}
@@ -127,7 +122,7 @@ function More() {
         {hyperframes && <button className={popItem} disabled={!!ed.busy("build")} onClick={() => ed.action("build")}><Hammer className="size-4" />Build index.html</button>}
         <div className="my-1.5 border-t border-line-soft" />
         <button className={popItem} onClick={() => act(async () => nav(`/projects/${brand}/${(await duplicateProject(brand, id)).id}`))}><CopyPlus className="size-4" />Duplicate</button>
-        <button className={cx(popItem, "text-danger")} onClick={() => act(async () => { const { key } = await deleteProject(brand, id); nav("/projects", { state: { deleted: { key, name: projectName(id) } } }); })}><Trash2 className="size-4" />Delete</button>
+        <button className={cx(popItem, "text-danger")} onClick={async () => (await ed.save()) && (await toTrash(projectName(id), () => deleteProject(brand, id))) && nav("/projects")}><Trash2 className="size-4" />Delete</button>
       </Popover>
       <Dialog open={frames} onClose={() => setFrames(false)} title="Exact frames" wide><Frames /></Dialog>
     </>

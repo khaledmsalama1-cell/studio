@@ -12,7 +12,7 @@ import { loadEnvInto } from "../../core/env.mjs";
 import { cached as registryCache } from "../registry/registry.mjs";
 import { checkFolder, parsePosts } from "../../../../scripts/lib/publish.mjs";
 import { typicalViews } from "../../../../scripts/lib/results.mjs";
-import { today, writeJSON } from "../../../../scripts/lib/util.mjs";
+import { slugify, today, writeJSON } from "../../../../scripts/lib/util.mjs";
 
 export const projectsDir = path.join(ROOT, "projects");
 
@@ -89,11 +89,22 @@ export function listProjects(brand) {
 
 // ---------------------------------------------------------------- creating
 /** Scaffold a project (optionally from a registry template); returns its id */
+/** A project folder name that isn't taken: <date>-<name>, then -2, -3… */
+export function freeId(brand, date, name) {
+  const slug = slugify(name);
+  need(slug, "Give the project a name with letters or numbers");
+  for (let i = 1; ; i++) {
+    const id = `${date}-${slug}${i > 1 ? `-${i}` : ""}`;
+    if (!fs.existsSync(path.join(projectsDir, brand, id))) return id;
+  }
+}
+/** Scaffolds a project. A name that's taken today gets a number, so "Reel" can be made twice */
 export function createProject({ brand, format, name, engine, width, height, template, topic, publishAt }) {
   need(slugOk(brand), "Choose a brand");
   need(name?.trim(), "Give the project a name");
   need(/^[a-z]+$/.test(format || "reel"), "Unknown format");
-  const args = ["--brand", brand, "--format", format || "reel", "--name", name.trim(), "--engine", engine || "hyperframes"];
+  const number = freeId(brand, today(), name).slice(`${today()}-${slugify(name)}`.length).replace("-", " ");
+  const args = ["--brand", brand, "--format", format || "reel", "--name", name.trim() + number, "--engine", engine || "hyperframes"];
   if (width && height) args.push("--width", String(Number(width)), "--height", String(Number(height)));
   if (template) args.push("--template", templateFile(template));
   if (topic?.trim()) args.push("--topic", topic.trim().slice(0, 120));

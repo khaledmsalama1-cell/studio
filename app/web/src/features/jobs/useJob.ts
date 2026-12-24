@@ -43,7 +43,7 @@ export function useJob(id: string | null | undefined, live?: JobSummary) {
 /** The page data that shows a changed folder: "projects/<brand>/<id>" or "brands/<slug>" */
 const shownBy = (thing: string) => {
   const [area, brand, id] = thing.split("/");
-  return area === "projects" ? [["project", brand, id], ["projects"], ["overview"], ["plan-docs"]] : [["brand", brand], ["brands"], ["overview"], ["research"], ["library"]];
+  return area === "projects" ? [["project", brand, id], ["projects"], ["plan-docs"]] : [["brand", brand], ["brands"], ["research"], ["library"]];
 };
 
 /**

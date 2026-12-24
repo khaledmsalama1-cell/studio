@@ -18,6 +18,7 @@ import { deleteBrand, extractBrandFromSite, saveBrand, uploadBrandAssets, upload
 import { sampleVoice } from "@/features/library/api";
 import { useProjects } from "@/features/projects/api";
 import { useResearchList } from "@/features/research/api";
+import { useDelete } from "@/features/trash";
 import type { BrandResp } from "./api";
 import { contrastRatio } from "./model";
 
@@ -1022,24 +1023,13 @@ function ResearchTab({ slug, data, website }: { slug: string; data: BrandResp; w
 /** Moves the brand to the trash. The server refuses while projects still use it */
 function DeleteBrand({ slug, name }: { slug: string; name: string }) {
   const nav = useNavigate();
-  const qc = useQueryClient();
-  const [error, setError] = useState<unknown>(null);
-  const remove = async () => {
-    try {
-      const { key } = await deleteBrand(slug);
-      nav("/brands", { state: { deleted: { key, name } } });
-      qc.invalidateQueries();
-    } catch (e) {
-      setError(e);
-    }
-  };
+  const toTrash = useDelete();
   return (
     <Panel title="Delete this brand" className="mt-6">
       <div className="flex flex-wrap items-center gap-4">
         <p className="min-w-0 flex-1 text-body text-ink-2">Its profile, logos, media and research go to the trash, where you can restore them.</p>
-        <Button variant="danger" onClick={remove}>Delete brand</Button>
+        <Button variant="danger" onClick={async () => (await toTrash(name, () => deleteBrand(slug))) && nav("/brands")}>Delete brand</Button>
       </div>
-      <div className="mt-3"><ErrorNote error={error} /></div>
     </Panel>
   );
 }

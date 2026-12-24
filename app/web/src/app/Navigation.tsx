@@ -82,7 +82,7 @@ function BrandSwitcher() {
       ))}
       <div className="mt-1.5 border-t border-line-soft pt-1.5">
         {chosen && <Link to={`/brands/${chosen.slug}`} className={popItem}><Palette className="mx-1.5 size-5 text-ink-3" strokeWidth={1.75} />Edit {chosen.name}</Link>}
-        <Link to="/brands?new=template" className={popItem}><Plus className="mx-1.5 size-5 text-ink-3" strokeWidth={1.75} />Add a brand</Link>
+        <Link to="/brands?new=website" className={popItem}><Plus className="mx-1.5 size-5 text-ink-3" strokeWidth={1.75} />Add a brand</Link>
       </div>
     </Popover>
   );

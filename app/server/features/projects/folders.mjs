@@ -6,20 +6,11 @@ import { need } from "../../core/http.mjs";
 import { relPath } from "../../core/paths.mjs";
 import { moveFolder, trashFolder } from "../../core/trash.mjs";
 import { slugify, today, writeJSON } from "../../../../scripts/lib/util.mjs";
-import { projectDir, projectJSON, projectsDir } from "./projects.mjs";
+import { freeId, projectDir, projectJSON, projectsDir } from "./projects.mjs";
 
 // Renders, captured frames and post numbers belong to the original; the copy makes its own
 const NOT_COPIED = new Set(["out", "results.json", ".ui-snapshots", ".hyperframes", "snapshots", ".remotion-props.json"]);
 
-/** A project folder name that isn't taken: <date>-<name>, then -2, -3… */
-function freeId(brand, date, name) {
-  const slug = slugify(name);
-  need(slug, "Give the project a name with letters or numbers");
-  for (let i = 1; ; i++) {
-    const id = `${date}-${slug}${i > 1 ? `-${i}` : ""}`;
-    if (!fs.existsSync(path.join(projectsDir, brand, id))) return id;
-  }
-}
 const needIdle = (brand, id) => need(!listJobs({ brand, project: id, status: "running" }).length, "A task is still running for this project. Wait for it to finish, or stop it in Activity");
 
 /** Copy a project's scenes, media, voiceover and captions into a new draft; returns the new id */

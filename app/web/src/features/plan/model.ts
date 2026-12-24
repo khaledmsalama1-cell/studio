@@ -42,6 +42,9 @@ export function isLate(p: Planned, now = new Date()) {
   return day < dayKey(now) || (day === dayKey(now) && !!timeOf(p) && timeOf(p) < clock);
 }
 
+/** On the plan and not out yet, soonest first */
+export const nextUp = <P extends Planned>(projects: P[]) => projects.filter((p) => p.publishAt && p.status !== "posted" && p.status !== "archived").sort((a, b) => a.publishAt!.localeCompare(b.publishAt!));
+
 /** "Today", "Tomorrow", or "Mon 28 Dec" */
 export function dayLabel(day: string, now = new Date()) {
   if (day === dayKey(now)) return "Today";

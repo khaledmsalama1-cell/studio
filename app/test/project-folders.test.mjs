@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { deleteProject, duplicateProject, renameProject } from "../server/features/projects/folders.mjs";
-import { getProjectDetail, listProjects, projectsDir, saveContent, saveText, setPublishAt } from "../server/features/projects/projects.mjs";
+import { freeId, getProjectDetail, listProjects, projectsDir, saveContent, saveText, setPublishAt } from "../server/features/projects/projects.mjs";
 import { listTrash, purge, restore } from "../server/core/trash.mjs";
 import { fileResponse } from "../server/core/stream.mjs";
 import { today } from "../../scripts/lib/util.mjs";
@@ -26,6 +26,12 @@ after(() => {
   for (const t of mine()) purge(t.key);
 });
 
+test("projects: the same name twice in a day gets a number", () => {
+  assert.equal(freeId(brand, "2026-01-02", "Fresh beans"), "2026-01-02-fresh-beans");
+  make("2026-01-02-fresh-beans");
+  assert.equal(freeId(brand, "2026-01-02", "Fresh beans"), "2026-01-02-fresh-beans-2");
+  assert.throws(() => freeId(brand, "2026-01-02", "!!"), /letters or numbers/);
+});
 test("folders: a duplicate is a fresh draft without the renders or the date", () => {
   make("2026-01-02-launch");
   const id = duplicateProject(brand, "2026-01-02-launch", "");

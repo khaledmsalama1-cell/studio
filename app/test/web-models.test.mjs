@@ -1,12 +1,12 @@
 // Unit tests for the UI's pure logic (features/*/model.ts). Run: npm test
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { recommendStarters, exploreStarters, industriesOf, contrastRatio, withNarrator, byRecent } from "../web/src/features/brands/model.ts";
-import { filterProjects, countByBrand, projectName } from "../web/src/features/projects/model.ts";
+import { recommendStarters, exploreStarters, industriesOf, contrastRatio, withNarrator, byRecent, siteName, siteUrl } from "../web/src/features/brands/model.ts";
+import { filterProjects, projectName } from "../web/src/features/projects/model.ts";
 import { groupOn, withGroup, extraTools, permissionMode, connectionState, connectWays, agentState, TOOL_GROUPS } from "../web/src/features/settings/model.ts";
 import { searchStudio } from "../web/src/features/home/model.ts";
 import { aboutPath, buildPrompt, chatTitle, describeStep, findSkills, pageAbout, resumeCommand, skillName, summarise, threadOf, threadState, toBlocks, touched } from "../web/src/features/agents/model.ts";
-import { matchEntries, groupTemplates, fillTemplate, ideaPrompt } from "../web/src/features/create/model.ts";
+import { fillTemplate, findTemplates, ideaPrompt, isIdea, matchFormats, matchSizes, mixTemplates, topicsOf, writePrompt } from "../web/src/features/create/model.ts";
 import { filterApps, categoryName } from "../web/src/features/apps/model.ts";
 import { filterMedia, mediaFacets } from "../web/src/features/library/model.ts";
 import { findReport, rankPosts } from "../web/src/features/research/model.ts";
@@ -21,6 +21,11 @@ test("brands: recommends starters from the industry a brand came from, topped up
 test("brands: words in a brand's name count towards an industry", () => {
   const starters = [starter("s1", "saas"), starter("c1", "coffee")];
   assert.equal(recommendStarters([{ name: "Bean Roasters", updated: 1 }], starters, 1)[0].id, "c1");
+});
+test("brands: a typed website becomes an address and a first name", () => {
+  assert.equal(siteUrl(" ember.com "), "https://ember.com");
+  assert.equal(siteUrl("http://ember.com"), "http://ember.com");
+  assert.equal(siteName("https://www.ember-oak.com/shop"), "Ember oak");
 });
 test("brands: explore shows one per industry, avoiding ones already shown", () => {
   const starters = [starter("c1", "coffee"), starter("c2", "coffee"), starter("b1", "bakery")];
@@ -48,7 +53,6 @@ test("projects: filters hide archived unless asked, and sort", () => {
   assert.deepEqual(filterProjects(list, { ...f, sort: "name" }).map((p) => p.name), ["a", "b"]);
   assert.deepEqual(filterProjects(list, { ...f, status: "archived" }).map((p) => p.name), ["z"]);
   assert.deepEqual(filterProjects(list, { ...f, q: "ember" }, () => "Ember & Oak").map((p) => p.name), ["b", "a"]); // brand name is searchable
-  assert.equal(countByBrand(list).get("a"), 2);
 });
 test("projects: date filters use the age of the last edit", () => {
   const now = 100 * 864e5;
@@ -136,16 +140,30 @@ test("agents: conversations", () => {
   assert.match(resumeCommand("codex", "abc", "/x"), /\ncodex resume abc$/);
 });
 
-test("create: format search, template grouping and placeholders", () => {
-  assert.ok(matchEntries("carousel", "for-you").some((e) => e.id === "carousel"));
+test("create: a search finds formats and sizes by what people call them", () => {
+  const ids = (q) => matchFormats(q).map((f) => f.id);
+  assert.deepEqual(ids("tiktok"), ["reel"]);
+  assert.deepEqual(ids("youtube"), ["reel", "landscape"]);
+  assert.deepEqual(ids("Quote"), ["square"]);
+  assert.deepEqual(ids("  "), []);
+  assert.equal(matchSizes("twitter")[0].name, "X post");
+  assert.ok(isIdea("why fresh beans matter") && !isIdea("instagram post"));
+});
+test("create: templates are found, mixed and filled with the brand's words", () => {
   const tpl = (id, format, category) => ({ kind: "studio", id, name: id, description: "", category, format, scenes: [] });
-  const g = groupTemplates([tpl("a", "post", "x"), tpl("b", "reel", "y"), { kind: "external", id: "e", name: "e", description: "", category: "" }], "", "");
-  assert.deepEqual(g.list.map((t) => t.id), ["b", "a"]); // reels before posts
-  assert.equal(g.external.length, 1);
-  assert.deepEqual(groupTemplates([tpl("a", "post", "x"), tpl("b", "reel", "y")], "post", "").categories, ["x"]);
+  const all = [tpl("a", "post", "x"), tpl("b", "reel", "y"), tpl("c", "reel", "x"), { kind: "external", id: "e", name: "e", description: "", category: "" }];
+  assert.deepEqual(findTemplates(all).map((t) => t.id), ["b", "c", "a"]); // reels before posts, no external starters
+  assert.deepEqual(findTemplates(all, { format: "reel", topic: "x" }).map((t) => t.id), ["c"]);
+  assert.deepEqual(findTemplates(all, { q: "post x" }).map((t) => t.id), ["a"]);
+  assert.deepEqual(topicsOf(all), ["x", "y"]);
+  assert.deepEqual(mixTemplates(all, 2).map((t) => t.id), ["b", "a"]); // one of each format in turn
   const brand = { slug: "ember", name: "Ember", ctas: ["Order now"] };
   assert.equal(fillTemplate({ type: "cta", text: "{{brand}}: {{cta}} {{unknown}}" }, brand).text, "Ember: Order now {{unknown}}");
+});
+test("create: the agent is told what to write, and when to stop", () => {
   assert.match(ideaPrompt(" launch "), /^launch\. Pick the right formats/);
+  assert.match(writePrompt({ dir: "projects/a/b", topic: "beans", format: "Reel", video: true }), /^Write the reel in projects\/a\/b.*Topic: beans\. Don't record/);
+  assert.match(writePrompt({ dir: "d", topic: "beans", format: "Post", template: "Tip", video: false }), /"Tip" template.*Then render it\.$/);
 });
 
 test("apps, library and research rules", () => {

@@ -8,13 +8,13 @@ import { dayLabel, isLate, timeOf } from "./model";
 /** What goes out next, with what's still missing */
 export function NextUp({ projects }: { projects: ProjectSummary[] }) {
   return (
-    <ul className="divide-y divide-line-soft border-y border-line-soft">
+    <ul className="-mx-2 -mt-2">
       {projects.map((p) => {
         const late = isLate(p);
         const day = dayLabel(p.publishAt!.slice(0, 10));
         return (
           <li key={p.brand + p.id}>
-            <Link to={`/projects/${p.brand}/${p.id}`} className="flex items-center gap-4 py-2.5 transition-colors duration-150 hover:bg-hover">
+            <Link to={`/projects/${p.brand}/${p.id}`} className="flex items-center gap-3 rounded-lg px-2 py-2 transition-colors duration-150 hover:bg-hover">
               <span className="flex w-11 flex-none justify-center">
                 <ProjectFrame p={p} size={44} className="rounded-[3px]" />
               </span>
