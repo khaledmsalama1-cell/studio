@@ -48,7 +48,7 @@ export const preview = (s: Scene, b: BrandSummary): Scene => {
 /** A registry template as a picker tile */
 export function toEntry(t: Template): Entry {
   const first = t.scenes?.[0] || { type: "hook", text: t.name };
-  return { id: `tpl-${t.id}`, preset: t.format || "reel", name: t.name, note: t.description, cats: [], keywords: "", look: LOOK[t.format || "reel"] || "phone", sample: (b) => preview(first as Scene, b), template: t.id };
+  return { id: `tpl-${t.id}`, preset: t.format || "reel", name: t.name, note: t.description.replace(/\.$/, ""), cats: [], keywords: "", look: LOOK[t.format || "reel"] || "phone", sample: (b) => preview(first as Scene, b), template: t.id };
 }
 
 /** Formats matching a search, or the ones in a category */

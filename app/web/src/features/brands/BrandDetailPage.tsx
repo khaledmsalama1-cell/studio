@@ -2,25 +2,26 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { BookOpen, Braces, FolderKanban, Globe, Image as ImageIcon, LayoutGrid, Mic, Palette, Play, Plus, Radar, Save, Shapes, Sparkles, Trash2, Type, Upload } from "lucide-react";
-import { ago, bytes, fmt } from "@/shared/format";
+import { ago, bytes, count, fmt } from "@/shared/format";
 import { useRun } from "@/shared/hooks/useRun";
+import { useUnsavedGuard } from "@/shared/hooks/useUnsavedGuard";
 import { PlayButton } from "@/features/library";
 import { useBrandFonts } from "@/shared/scene/ScenePreview";
-import { Button, Empty, ErrorNote, Field, Input, Panel, Select, Textarea, cx } from "@/shared/ui/ui";
+import { Button, Empty, ErrorNote, Field, Input, LinkButton, Panel, Select, Textarea, cx, navItem } from "@/shared/ui/ui";
+import { ScrollRow } from "@/shared/ui/ScrollRow";
 import { Markdown } from "@/shared/ui/Markdown";
-import { ProjectCard } from "@/features/projects";
+import { ProjectTile } from "@/features/projects";
 import { PLATFORM_LABEL } from "@/features/research";
 import { askAgent } from "@/features/agents/api";
-import { extractBrandFromSite, saveBrand, uploadBrandAssets, uploadBrandLogo, useBrand, useBrands, useVoices } from "./api";
+import { deleteBrand, extractBrandFromSite, saveBrand, uploadBrandAssets, uploadBrandLogo, useBrand, useBrands, useVoices } from "./api";
 import { sampleVoice } from "@/features/library/api";
 import { useProjects } from "@/features/projects/api";
 import { useResearchList } from "@/features/research/api";
 import type { BrandResp } from "./api";
 import { contrastRatio } from "./model";
 
-
 const COLOR_ROLES = [
-  ["primary", "Main brand colour — hook and CTA backgrounds"],
+  ["primary", "Main brand colour, behind hooks and CTAs"],
   ["secondary", "Text on primary"],
   ["accent", "Highlights, emphasised words, buttons"],
   ["background", "Light scene background"],
@@ -44,7 +45,8 @@ const NAV: { id: Section; label: string; icon: ReactNode; group?: string }[] = [
 export default function BrandDetail() {
   const { slug = "" } = useParams();
   const [params, setParams] = useSearchParams();
-  const section = (params.get("s") as Section) || "all";
+  const current = NAV.find((n) => n.id === params.get("s")) || NAV[0];
+  const section = current.id;
   const go = (s: Section) => setParams(s === "all" ? {} : { s });
   const qc = useQueryClient();
   const nav = useNavigate();
@@ -64,7 +66,8 @@ export default function BrandDetail() {
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [data]);
-  const dirty = draft && JSON.stringify(draft) !== original.current;
+  const dirty = !!draft && JSON.stringify(draft) !== original.current;
+  const unsavedGuard = useUnsavedGuard(dirty);
   useBrandFonts(draft?.visual?.fonts);
 
   const set = (path: string, value: unknown) =>
@@ -94,12 +97,12 @@ export default function BrandDetail() {
   if (error) return <ErrorNote error={error} />;
   if (!draft || !data) return <p className="text-ink-3">Loading…</p>;
   const claudeBusy = running("claude", { brand: slug });
-  const current = NAV.find((n) => n.id === section) || NAV[0];
 
   return (
-    <div className="grid gap-8 lg:grid-cols-[232px_minmax(0,1fr)]">
+    <div className="grid gap-8 xl:grid-cols-[232px_minmax(0,1fr)]">
+      {unsavedGuard}
       {/* Brand Kit menu: switch brands, jump between assets */}
-      <aside className="lg:sticky lg:top-0 lg:self-start">
+      <aside className="min-w-0 xl:sticky xl:top-0 xl:self-start">
         <Link to="/brands" className="mb-4 block text-caption text-ink-3 transition-colors duration-150 hover:text-ink">
           All brands
         </Link>
@@ -113,28 +116,26 @@ export default function BrandDetail() {
             ))}
           </select>
         </label>
-        <nav aria-label="Brand kit" className="flex gap-1 overflow-x-auto lg:flex-col lg:gap-0.5">
+        <nav aria-label="Brand kit"><ScrollRow className="gap-1 xl:flex-col xl:gap-0.5">
           {NAV.map((n, i) => (
             <div key={n.id} className="contents">
-              {n.group && n.group !== NAV[i - 1]?.group && <span className="mt-4 mb-1 hidden px-3 text-meta text-ink-3 lg:block">{n.group}</span>}
+              {n.group && n.group !== NAV[i - 1]?.group && <span className="mt-4 mb-1 hidden px-3 text-meta text-ink-3 xl:block">{n.group}</span>}
               <button
                 onClick={() => go(n.id)}
-                className={cx(
-                  "flex h-9 flex-none items-center gap-2.5 rounded-lg px-3 text-left text-body whitespace-nowrap transition-colors duration-150 [&>svg]:size-[18px] [&>svg]:stroke-[1.5]",
-                  section === n.id ? "bg-raised font-medium text-ink shadow-[inset_0_0_0_1px_var(--line-soft)]" : "text-ink-2 hover:bg-line-soft hover:text-ink"
-                )}
+                aria-current={section === n.id || undefined}
+                className={navItem(section === n.id)}
               >
                 {n.icon}
                 {n.label}
               </button>
             </div>
           ))}
-        </nav>
+        </ScrollRow></nav>
       </aside>
 
       <div className="min-w-0">
         <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
-          <h1 className="text-title">{section === "all" ? "Brand Kit" : current.label}</h1>
+          <h1 className="text-title">{section === "all" ? "Brand kit" : current.label}</h1>
           <div className="flex flex-wrap items-center gap-2">
             <Button
               icon={<Sparkles className="size-4" />}
@@ -149,7 +150,7 @@ export default function BrandDetail() {
             >
               Refine with Claude
             </Button>
-            <Button variant="primary" icon={<Save className="size-4" />} busy={saving} disabled={!dirty} onClick={save}>
+            <Button variant={dirty ? "primary" : "secondary"} icon={<Save className="size-4" />} busy={saving} disabled={!dirty} onClick={save}>
               {dirty ? "Save changes" : "Saved"}
             </Button>
           </div>
@@ -169,7 +170,7 @@ export default function BrandDetail() {
         {section === "voice" && <VoiceTab draft={draft} set={set} />}
         {section === "media" && <MediaSection data={data} slug={slug} />}
         {section === "work" && <ResearchTab slug={slug} data={data} website={draft.website} />}
-        {section === "json" && <JsonTab draft={draft} setDraft={setDraft} />}
+        {section === "json" && <><JsonTab draft={draft} setDraft={setDraft} /><DeleteBrand slug={slug} name={draft.name} /></>}
       </div>
     </div>
   );
@@ -209,9 +210,9 @@ function AllAssets({ draft, data, slug, go }: { draft: any; data: BrandResp; slu
   return (
     <div className="space-y-8">
       {/* The brand speaking for itself: its own ground, type, palette and mark */}
-      <section className="grid overflow-hidden rounded-[18px] border border-line-soft bg-surface md:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
+      <section className="grid overflow-hidden rounded-[20px] border border-line-soft bg-surface md:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
         <div className="flex flex-col justify-center gap-4 p-6 md:p-10">
-          <h2 className="text-[28px] leading-tight tracking-[-0.02em]">{draft.name}</h2>
+          <h2 className="text-title">{draft.name}</h2>
           <p className="max-w-[46ch] text-body text-ink-2">{draft.essence?.positioning || draft.tagline || "Add a positioning line under Guidelines so every script starts from it"}</p>
           <div>
             <div className="mb-2 flex items-center justify-between text-meta text-ink-3">
@@ -227,18 +228,14 @@ function AllAssets({ draft, data, slug, go }: { draft: any; data: BrandResp; slu
             </div>
           </div>
           <div className="flex flex-wrap gap-2 pt-1">
-            <Link to={`/projects?new=1&brand=${slug}`}>
-              <Button variant="primary" icon={<Plus className="size-4" />}>
-                Make something on-brand
-              </Button>
-            </Link>
+            <LinkButton to={`/projects?new=1&brand=${slug}`} variant="primary" icon={<Plus className="size-4" />}>Make something on-brand</LinkButton>
             {done < filled.length && (
               <Button onClick={() => go(!filled[0] ? "logos" : !filled[4] ? "voice" : !filled[5] ? "media" : "guidelines")}>Fill the gaps</Button>
             )}
           </div>
         </div>
-        <div className="relative flex min-h-[260px] items-end overflow-hidden p-8" style={{ background: c.primary, color: c.secondary }}>
-          <span className="pointer-events-none absolute -top-10 right-6 text-[180px] leading-none select-none" style={{ ...disp, color: c.accent, letterSpacing: "-0.06em" }} aria-hidden>
+        <div className="relative flex min-h-[260px] items-end overflow-hidden p-8 pt-28 md:pt-40" style={{ background: c.primary, color: c.secondary }}>
+          <span className="pointer-events-none absolute top-0 right-8 text-[120px] leading-none md:-top-2 md:text-[180px] select-none" style={{ ...disp, color: c.accent, letterSpacing: "-0.06em" }} aria-hidden>
             Aa
           </span>
           {logo && <img src={logo} alt="" className="absolute top-6 left-8 size-12 object-contain" />}
@@ -269,13 +266,13 @@ function AllAssets({ draft, data, slug, go }: { draft: any; data: BrandResp; slu
         <AssetTile label="Colours" note="6 roles with contrast checks" onClick={() => go("colors")}>
           <div className="grid size-full grid-cols-3 grid-rows-2">
             {COLOR_ROLES.map(([k]) => (
-              <span key={k} className="flex items-end p-2 font-mono text-[10px]" style={{ background: c[k], color: k === "background" || k === "secondary" ? c.ink : c.background }}>
+              <span key={k} className="flex items-end p-2 font-mono text-meta tracking-[-0.03em]" style={{ background: c[k], color: k === "background" || k === "secondary" ? c.ink : c.background }}>
                 {c[k]}
               </span>
             ))}
           </div>
         </AssetTile>
-        <AssetTile label="Fonts" note={`${f.display?.family || "—"} and ${f.body?.family || "—"}`} onClick={() => go("fonts")}>
+        <AssetTile label="Fonts" note={[f.display?.family, f.body?.family].filter(Boolean).join(" and ") || "Not chosen yet"} onClick={() => go("fonts")}>
           <div className="flex size-full flex-col justify-end p-5" style={{ background: c.background, color: c.ink }}>
             <span className="text-[72px] leading-[0.9]" style={{ ...disp, letterSpacing: "-0.05em" }}>
               Aa
@@ -339,7 +336,7 @@ function AllAssets({ draft, data, slug, go }: { draft: any; data: BrandResp; slu
             </div>
           )}
         </AssetTile>
-        <AssetTile label="Guidelines" note={`${draft.audience?.length || 0} personas · ${draft.content_pillars?.length || 0} pillars`} onClick={() => go("guidelines")}>
+        <AssetTile label="Guidelines" note={`${count(draft.audience?.length || 0, "persona")} · ${count(draft.content_pillars?.length || 0, "pillar")}`} onClick={() => go("guidelines")}>
           <div className="flex size-full flex-col justify-center gap-2 p-5" style={{ background: c.background, color: c.ink }}>
             {(draft.content_pillars || []).slice(0, 3).map((p: any, i: number) => (
               <div key={i} className="flex items-center gap-2 text-caption" style={body}>
@@ -350,7 +347,7 @@ function AllAssets({ draft, data, slug, go }: { draft: any; data: BrandResp; slu
             {!draft.content_pillars?.length && <span className="text-caption opacity-60">No content pillars yet</span>}
           </div>
         </AssetTile>
-        <AssetTile label="Projects & research" note={`${projects?.length ?? 0} projects · ${research?.length ?? 0} accounts researched`} onClick={() => go("work")}>
+        <AssetTile label="Projects & research" note={`${count(projects?.length ?? 0, "project")} · ${count(research?.length ?? 0, "account")} researched`} onClick={() => go("work")}>
           <div className="flex size-full items-center justify-center gap-2 bg-stage p-4">
             {(projects || []).slice(0, 3).map((p) =>
               p.thumbnail ? (
@@ -446,7 +443,7 @@ function LogosSection({ draft, set, data, slug }: { draft: any; set: (p: string,
                 <span className="text-body font-medium">{label}</span>
                 <span className="text-caption text-cobalt">{url ? "Replace" : "Upload"}</span>
               </div>
-              <span className="text-meta text-ink-3">{hint}</span>
+              <span className="mt-0.5 block text-meta text-ink-3">{hint}</span>
               <input type="file" accept=".svg,.png,.jpg,.jpeg,.webp" className="sr-only" onChange={(e) => e.target.files?.[0] && upload(e.target.files[0], role)} />
             </label>
           );
@@ -500,7 +497,7 @@ function FontsSection({ draft, set, data }: { draft: any; set: (p: string, v: un
           {(["display", "body"] as const).map((role) => (
             <div key={role}>
               <div className="mb-3 rounded-xl px-5 py-6" style={{ background: role === "display" ? c.primary : c.background, color: role === "display" ? c.secondary : c.ink }}>
-                <p className={cx("leading-tight", role === "display" ? "text-[40px]" : "text-lg")} style={{ fontFamily: `"${f[role]?.family}", system-ui`, fontWeight: f[role]?.weight, letterSpacing: role === "display" ? "-0.03em" : 0 }}>
+                <p className={cx("leading-tight", role === "display" ? "text-[40px]" : "text-section")} style={{ fontFamily: `"${f[role]?.family}", system-ui`, fontWeight: f[role]?.weight, letterSpacing: role === "display" ? "-0.03em" : 0 }}>
                   {role === "display" ? draft.tagline || draft.name : draft.voice?.examples?.[0] || "The quick brown fox jumps over the lazy dog."}
                 </p>
               </div>
@@ -528,7 +525,7 @@ function FontsSection({ draft, set, data }: { draft: any; set: (p: string, v: un
           <Field label="Energy" hint="How fast and far things move in videos">
             <div className="grid grid-cols-3 gap-2">
               {["calm", "medium", "high"].map((e) => (
-                <button key={e} onClick={() => set("visual.motion.energy", e)} className={cx("h-10 rounded-lg border text-sm font-medium capitalize transition-colors duration-150", draft.visual?.motion?.energy === e ? "border-ink bg-inverse text-on-inverse" : "border-line bg-raised hover:border-ink-3/60")}>
+                <button key={e} onClick={() => set("visual.motion.energy", e)} className={cx("h-10 rounded-lg border text-body font-medium capitalize transition-colors duration-150", draft.visual?.motion?.energy === e ? "border-ink bg-inverse text-on-inverse" : "border-line bg-raised hover:border-ink-3/60")}>
                   {e}
                 </button>
               ))}
@@ -588,7 +585,7 @@ function MediaSection({ data, slug }: { data: BrandResp; slug: string }) {
         return (
           <section key={kind}>
             <div className="mb-3">
-              <h2 className="text-lg">{title}</h2>
+              <h2 className="text-section">{title}</h2>
               <p className="text-caption text-ink-3">{note}</p>
             </div>
             {!list.length ? (
@@ -619,7 +616,7 @@ function MediaSection({ data, slug }: { data: BrandResp; slug: string }) {
       {!!data.site?.downloads.length && (
         <section>
           <div className="mb-3">
-            <h2 className="text-lg">From the website scan</h2>
+            <h2 className="text-section">From the website scan</h2>
             <p className="text-caption text-ink-3">Images found on {new URL(data.site.source).hostname}. Check you have the rights before using them</p>
           </div>
           <div className="grid grid-cols-[repeat(auto-fill,minmax(120px,1fr))] gap-3">
@@ -645,7 +642,7 @@ function ColorRow({ label, hint, value, onChange }: { label: string; hint: strin
       </label>
       <div className="min-w-0 flex-1">
         <div className="text-body font-medium capitalize">{label}</div>
-        <div className="truncate text-meta text-ink-3">{hint}</div>
+        <div className="text-meta text-ink-3">{hint}</div>
       </div>
       <Input
         value={text}
@@ -668,7 +665,7 @@ function ContrastNotes({ c }: { c: Record<string, string> }) {
     ["Accent on primary", c.accent, c.primary, 3],
   ] as const;
   return (
-    <div className="mt-5 grid grid-cols-2 gap-2">
+    <div className="grid gap-2">
       {pairs.map(([label, fg, bg, min]) => {
         const r = contrastRatio(fg, bg);
         const okay = r != null && r >= min;
@@ -677,9 +674,9 @@ function ContrastNotes({ c }: { c: Record<string, string> }) {
             <span className="flex size-8 flex-none items-center justify-center rounded text-caption font-medium" style={{ background: bg, color: fg }}>
               Aa
             </span>
-            <span className="min-w-0 text-meta leading-tight">
-              <span className="block truncate text-ink-2">{label}</span>
-              <span className={cx("font-medium", okay ? "text-ok" : "text-danger")}>{r ? r.toFixed(1) + ":1" : "–"} {okay ? "readable" : `needs ${min}:1`}</span>
+            <span className="min-w-0 text-meta">
+              <span className="block text-ink-2">{label}</span>
+              <span className={cx("font-medium", okay ? "text-ok" : "text-danger")}>{r ? r.toFixed(1) + ":1" : "–"} {!okay ? `needs ${min}:1` : min === 3 ? "readable in headlines" : "readable"}</span>
             </span>
           </div>
         );
@@ -735,7 +732,7 @@ function VoiceTab({ draft, set }: { draft: any; set: (p: string, v: unknown) => 
               <Lines value={v.vocabulary?.avoid} onChange={(x) => set("voice.vocabulary", { ...v.vocabulary, avoid: x })} />
             </Field>
           </div>
-          <Field label="Example lines" hint="Sentences that sound exactly like the brand — the scriptwriter copies their rhythm">
+          <Field label="Example lines" hint="Sentences that sound exactly like the brand. The scriptwriter copies their rhythm">
             <Lines rows={4} value={v.examples} onChange={(x) => set("voice.examples", x)} />
           </Field>
         </div>
@@ -750,8 +747,8 @@ function VoiceTab({ draft, set }: { draft: any; set: (p: string, v: unknown) => 
                   ["elevenlabs", "ElevenLabs", "Best quality, paid"],
                   ["kokoro", "Kokoro", "Free, runs on this computer"],
                 ].map(([id, name, note]) => (
-                  <button key={id} onClick={() => setN("provider", id)} className={cx("rounded-lg border p-3 text-left", provider === id ? "border-ink bg-raised ring-1 ring-ink" : "border-line bg-raised hover:border-ink-3")}>
-                    <span className="block text-sm font-medium">{name}</span>
+                  <button key={id} aria-pressed={provider === id} onClick={() => setN("provider", id)} className={cx("rounded-lg border p-3 text-left transition-colors duration-150", provider === id ? "border-ink bg-raised ring-1 ring-ink" : "border-line bg-raised hover:border-ink-3")}>
+                    <span className="block text-body font-medium">{name}</span>
                     <span className="block text-meta text-ink-3">{note}</span>
                   </button>
                 ))}
@@ -795,12 +792,12 @@ function VoiceTab({ draft, set }: { draft: any; set: (p: string, v: unknown) => 
                 </Field>
                 <Field label="Model">
                   <Select value={narrator.model_id || "eleven_multilingual_v2"} onChange={(e) => setN("model_id", e.target.value)}>
-                    <option value="eleven_multilingual_v2">Multilingual v2 — best quality</option>
-                    <option value="eleven_v3">v3 — most expressive</option>
-                    <option value="eleven_flash_v2_5">Flash v2.5 — fast, cheap drafts</option>
+                    <option value="eleven_multilingual_v2">Multilingual v2 (best quality)</option>
+                    <option value="eleven_v3">v3 (most expressive)</option>
+                    <option value="eleven_flash_v2_5">Flash v2.5 (fast, cheap drafts)</option>
                   </Select>
                 </Field>
-                <div className="grid gap-4 sm:grid-cols-3">
+                <div className="space-y-4">
                   {[
                     ["stability", "Steadiness", "Low = expressive, high = even"],
                     ["similarity_boost", "Likeness", "How closely to match the voice"],
@@ -813,7 +810,7 @@ function VoiceTab({ draft, set }: { draft: any; set: (p: string, v: unknown) => 
                 </div>
               </>
             )}
-            <Field label="Who the voice is" hint="Age, accent, energy — used when Claude casts or designs a voice">
+            <Field label="Who the voice is" hint="Age, accent and energy. Used when Claude casts or designs a voice">
               <Textarea rows={2} value={narrator.description || ""} onChange={(e) => setN("description", e.target.value)} />
             </Field>
           </div>
@@ -889,7 +886,7 @@ function Audience({ draft, set }: { draft: any; set: (p: string, v: unknown) => 
                 <Field label="Benefits">
                   <Lines rows={3} value={p.benefits} onChange={(x) => update("products", i, { benefits: x })} />
                 </Field>
-                <Field label="Proof" hint="Reviews, stats, awards — only real ones">
+                <Field label="Proof" hint="Reviews, stats and awards. Only real ones">
                   <Lines rows={3} value={p.proof} onChange={(x) => update("products", i, { proof: x })} />
                 </Field>
               </div>
@@ -976,7 +973,7 @@ function ResearchTab({ slug, data, website }: { slug: string; data: BrandResp; w
             </div>
           )}
         </Panel>
-        <Panel title="Social insights" actions={<Link to={`/research?new=1&brand=${slug}`}><Button size="sm" variant="ghost" icon={<Radar className="size-4" />}>Research an account</Button></Link>}>
+        <Panel title="Social insights" actions={<LinkButton to={`/research?new=1&brand=${slug}`} size="sm" variant="ghost" icon={<Radar className="size-4" />}>Research an account</LinkButton>}>
           {data.insights ? (
             <div className="max-h-[420px] overflow-y-auto">
               <Markdown text={data.insights} />
@@ -990,7 +987,7 @@ function ResearchTab({ slug, data, website }: { slug: string; data: BrandResp; w
       </div>
 
       <div>
-        <h2 className="mb-3 text-xl font-medium">Accounts researched</h2>
+        <h2 className="mb-3 text-section">Accounts researched</h2>
         {!research?.length ? (
           <Empty title="No accounts researched">Pull recent posts from Instagram, TikTok, YouTube or Facebook to see what performs.</Empty>
         ) : (
@@ -999,7 +996,7 @@ function ResearchTab({ slug, data, website }: { slug: string; data: BrandResp; w
               <Link key={r.key} to={`/research/${r.brand}/${r.key}`} className="flex items-center gap-4 px-5 py-3 hover:bg-raised">
                 <span className="w-24 text-caption text-ink-3">{PLATFORM_LABEL[r.platform]}</span>
                 <span className="min-w-0 flex-1 truncate font-medium">{r.name}</span>
-                <span className="text-caption text-ink-2">{r.posts} posts · median {fmt(r.median_views)} views</span>
+                <span className="text-caption text-ink-2">{count(r.posts, "post")} · median {fmt(r.median_views)} views</span>
               </Link>
             ))}
           </div>
@@ -1007,14 +1004,39 @@ function ResearchTab({ slug, data, website }: { slug: string; data: BrandResp; w
       </div>
 
       <div>
-        <h2 className="mb-3 text-xl font-medium">Projects</h2>
+        <h2 className="mb-3 text-section">Projects</h2>
         {!projects?.length ? (
-          <Empty title="No projects for this brand" action={<Link to={`/projects?new=1&brand=${slug}`}><Button>Start a project</Button></Link>} />
+          <Empty title="No projects for this brand" action={<LinkButton to={`/projects?new=1&brand=${slug}`}>Start a project</LinkButton>} />
         ) : (
-          <div className="flex gap-4 overflow-x-auto pb-2">{projects.map((p) => <ProjectCard key={p.id} p={p} compact />)}</div>
+          <ScrollRow className="gap-4">{projects.map((p) => <div key={p.id} className="w-[200px] flex-none"><ProjectTile p={p} /></div>)}</ScrollRow>
         )}
       </div>
     </div>
+  );
+}
+
+/** Moves the brand to the trash. The server refuses while projects still use it */
+function DeleteBrand({ slug, name }: { slug: string; name: string }) {
+  const nav = useNavigate();
+  const qc = useQueryClient();
+  const [error, setError] = useState<unknown>(null);
+  const remove = async () => {
+    try {
+      const { key } = await deleteBrand(slug);
+      nav("/brands", { state: { deleted: { key, name } } });
+      qc.invalidateQueries();
+    } catch (e) {
+      setError(e);
+    }
+  };
+  return (
+    <Panel title="Delete this brand" className="mt-6">
+      <div className="flex flex-wrap items-center gap-4">
+        <p className="min-w-0 flex-1 text-body text-ink-2">Its profile, logos, media and research go to the trash, where you can restore them.</p>
+        <Button variant="danger" onClick={remove}>Delete brand</Button>
+      </div>
+      <div className="mt-3"><ErrorNote error={error} /></div>
+    </Panel>
   );
 }
 

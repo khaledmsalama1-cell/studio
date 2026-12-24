@@ -35,7 +35,10 @@ export function useJob(id: string | null | undefined, liveStatus?: string) {
   return job;
 }
 
-/** All jobs, live — powers the dock. Invalidates page data when a related job finishes. */
+/**
+ * All jobs, live: powers the dock, and refreshes page data when a job finishes. A hidden tab lets go of its stream,
+ * because browsers allow six connections to one address and each open tab would otherwise hold one for good.
+ */
 export function useJobFeed() {
   const [jobs, setJobs] = useState<Record<string, JobSummary>>({});
   const qc = useQueryClient();
@@ -44,6 +47,8 @@ export function useJobFeed() {
     let es: EventSource | null = null;
     let retry: ReturnType<typeof setTimeout>;
     const open = () => {
+      clearTimeout(retry);
+      es?.close();
       es = new EventSource("/api/events");
       es.addEventListener("job", (e) => {
         const j = JSON.parse((e as MessageEvent).data) as JobSummary;
@@ -56,8 +61,15 @@ export function useJobFeed() {
         retry = setTimeout(open, 2000);
       };
     };
+    const onVisibility = () => {
+      if (document.visibilityState === "visible") return open();
+      clearTimeout(retry);
+      es?.close();
+    };
     open();
+    document.addEventListener("visibilitychange", onVisibility);
     return () => {
+      document.removeEventListener("visibilitychange", onVisibility);
       es?.close();
       clearTimeout(retry);
     };

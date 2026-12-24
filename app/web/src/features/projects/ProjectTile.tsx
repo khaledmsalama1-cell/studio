@@ -1,28 +1,18 @@
 import { Link } from "react-router";
 import type { BrandSummary, ProjectSummary } from "@/shared/api/types";
 import { ago } from "@/shared/format";
-import { SceneFrame, Stage } from "@/shared/scene/ScenePreview";
 import { Badge } from "@/shared/ui/ui";
-import { FORMAT_LABEL, STATIC } from "./model";
-
+import { FORMAT_LABEL } from "./model";
+import { ProjectFrame } from "./ProjectFrame";
 
 /** A project as its own first frame (or rendered thumbnail) on a quiet tile: name, brand mark, type, last edit. */
 export function ProjectTile({ p, brand }: { p: ProjectSummary; brand?: BrandSummary }) {
   const w = p.width || 1080;
   const h = p.height || 1920;
-  const thumbH = w > h ? 104 : w === h ? 128 : 150;
   return (
     <Link to={`/projects/${p.brand}/${p.id}`} className="group block">
       <div className="flex h-[188px] items-center justify-center rounded-xl bg-surface transition-colors duration-150 group-hover:bg-line-soft">
-        <div className="overflow-hidden rounded-[5px] shadow-[0_4px_14px_rgb(0_0_0/0.14)] transition-transform duration-200 group-hover:-translate-y-0.5" style={{ height: thumbH, width: Math.round((thumbH * w) / h) }}>
-          {p.thumbnail ? (
-            <img src={p.thumbnail} alt="" className="size-full object-cover" />
-          ) : p.firstScene ? (
-            <Stage width={w} height={h}>
-              <SceneFrame scene={p.firstScene} colors={p.colors} fonts={p.fonts} width={w} height={h} index={0} total={p.scenes} isStatic={STATIC.has(p.format)} />
-            </Stage>
-          ) : null}
-        </div>
+        <ProjectFrame p={p} size={w > h ? 184 : w === h ? 128 : 150} className="rounded-[5px] shadow-[0_4px_14px_rgb(0_0_0/0.14)]" />
       </div>
       <div className="mt-2.5 flex items-center gap-2">
         <span className="min-w-0 flex-1 truncate text-body font-medium">{p.name}</span>

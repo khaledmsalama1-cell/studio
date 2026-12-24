@@ -13,7 +13,7 @@ if (!fs.existsSync(path.join(app, "node_modules"))) execSync("npm install --no-a
 
 const procs = [
   spawn(process.execPath, ["--watch-path=server", "server/index.mjs", "--dev"], { cwd: app, stdio: "inherit" }),
-  spawn(path.join(app, "node_modules/.bin/vite"), ["--strictPort"], { cwd: app, stdio: "inherit" }),
+  spawn(process.execPath, ["node_modules/vite/bin/vite.js", "--strictPort"], { cwd: app, stdio: "inherit" }),
 ];
 const stop = () => {
   for (const p of procs) p.kill("SIGTERM");

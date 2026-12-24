@@ -6,6 +6,7 @@ import { ROOT, slugOk, readJSON, readText, fileUrl } from "../../core/paths.mjs"
 import { startJob } from "../../core/jobs.mjs";
 import { bad, need } from "../../core/http.mjs";
 import { node, script } from "../../core/scripts.mjs";
+import { trashFolder } from "../../core/trash.mjs";
 import { cached as registryCache } from "../registry/registry.mjs";
 import { listProjects } from "../projects/projects.mjs";
 import { listResearch } from "../research/research.mjs";
@@ -49,6 +50,14 @@ export function createBrand({ name, url }) {
   need(name?.trim(), "Give the brand a name");
   const out = execFileSync(node, [script("new-brand.mjs"), name.trim(), ...(url ? ["--url", url] : [])], { cwd: ROOT }).toString();
   return out.match(/brands\/([a-z0-9-]+)/)?.[1];
+}
+
+/** Move a brand to the trash. Its projects need it to render, so they have to go first; returns the key that restores it */
+export async function deleteBrand(slug) {
+  requireBrand(slug);
+  const n = listProjects(slug).length;
+  need(!n, `${n === 1 ? "1 project still uses" : `${n} projects still use`} this brand. Delete ${n === 1 ? "it" : "them"} first`);
+  return { key: await trashFolder(path.join(brandsDir, slug)) };
 }
 
 // ---------------------------------------------------------------- brand starters (studio-templates registry)

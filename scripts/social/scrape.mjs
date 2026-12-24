@@ -11,7 +11,7 @@
 // Output: brands/<slug>/research/social/<platform>-<handle>/posts.json + report.md (+ summary.json)
 import fs from "node:fs";
 import path from "node:path";
-import { ROOT, parseArgs, die, ok, readJSON, loadEnv } from "../lib/util.mjs";
+import { ROOT, relPath, parseArgs, die, ok, readJSON, loadEnv } from "../lib/util.mjs";
 import { PLATFORMS, parseTarget, outDir, save, post, profile } from "./lib.mjs";
 import { analyze } from "./analyze.mjs";
 
@@ -91,5 +91,5 @@ if (prev && !args.fresh) {
 data.posts.sort((a, b) => (b.posted_at || "").localeCompare(a.posted_at || ""));
 save(dir, data);
 analyze(dir);
-ok(`${data.posts.length} posts → ${path.relative(ROOT, dir)}/ (posts.json, report.md)`);
-console.log(`Next: npm run social:hooks -- ${path.relative(ROOT, dir)} --top 5   # download + transcribe the top videos' spoken hooks`);
+ok(`${data.posts.length} posts → ${relPath(dir)}/ (posts.json, report.md)`);
+console.log(`Next: npm run social:hooks -- ${relPath(dir)} --top 5   # download + transcribe the top videos' spoken hooks`);

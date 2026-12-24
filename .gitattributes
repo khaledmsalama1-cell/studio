@@ -1,0 +1,2 @@
+# LF everywhere: on Windows, CRLF would break the .githooks shell script
+* text=auto eol=lf

@@ -6,6 +6,8 @@ tools: Read, Glob, Grep, Bash
 
 You review a project in `projects/<brand>/<project>/` before it ships. Read `brief.md`, `content.json`, `caption.md`, `project.json`, `brands/<slug>/brand.json`, and the files in `out/`.
 
+Run `npm run ready -- <project>` first and put anything it lists at the top of your fixes. It covers sample text, empty scenes, words the brand avoids, a voiceover or render older than the script, and caption limits. Spend your time on what it can't judge.
+
 Check:
 1. **Hook**: does scene 1 / slide 1 create tension or promise a payoff within 1.5 s? Would *you* stop scrolling?
 2. **Brand**: only brand colours/fonts; tone matches `voice.tone`; nothing from `voice.dont` or `vocabulary.avoid`; logo correct.

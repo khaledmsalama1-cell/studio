@@ -80,7 +80,7 @@ function setMcp(name, config) {
 
 const hasBin = (b) => {
   try {
-    execFileSync("which", [b], { stdio: "ignore" });
+    execFileSync(process.platform === "win32" ? "where" : "which", [b], { stdio: "ignore" });
     return true;
   } catch {
     return false;
@@ -98,9 +98,11 @@ function check(app, s, env, mcp) {
   if (c.bin) return hasBin(c.bin);
   if (c.path) return fs.existsSync(path.join(ROOT, c.path));
   if (c.glob) {
-    const [base, rest] = c.glob.split("/*/");
-    const dir = path.join(ROOT, base);
-    return fs.existsSync(dir) && fs.readdirSync(dir).some((d) => fs.existsSync(path.join(dir, d, rest)));
+    return [c.glob].flat().some((g) => {
+      const [base, rest] = g.split("/*/");
+      const dir = path.join(ROOT, base);
+      return fs.existsSync(dir) && fs.readdirSync(dir).some((d) => fs.existsSync(path.join(dir, d, rest)));
+    });
   }
   if (c.env) return !!env[c.env];
   if (c.mcp) return !!mcp.mcpServers?.[c.mcp];
@@ -191,9 +193,9 @@ export function connectApp(id, { keys = {}, mcp }) {
 export function setAppFolder(id, folder) {
   const a = find(id);
   need(a?.folder, "This app doesn't use a folder");
-  const f = path.resolve(String(folder || "").replace(/^~(?=$|\/)/, os.homedir()));
+  const f = path.resolve(String(folder || "").replace(/^~(?=$|[\\/])/, os.homedir()));
   need(fs.existsSync(f) && fs.statSync(f).isDirectory(), `Not a folder: ${folder}`);
-  need(f !== "/" && f !== os.homedir(), "Pick the app's export folder, not your whole home folder");
+  need(f !== path.parse(f).root && f !== os.homedir(), "Pick the app's export folder, not your whole home folder");
   const s = state();
   s.folders[a.id] = f;
   saveState(s);

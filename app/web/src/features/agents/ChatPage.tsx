@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation } from "react-router";
 import { useQueryClient } from "@tanstack/react-query";
-import { ArrowUp, Bot, Check, ChevronDown, ChevronLeft, ChevronRight, Clapperboard, History, Mic, Palette, Plus, Radar, X } from "lucide-react";
+import { ArrowUp, Bot, Check, ChevronDown, Clapperboard, History, Mic, Palette, Plus, Radar, X } from "lucide-react";
 import type { BrandSummary } from "@/shared/api/types";
 import { ago } from "@/shared/format";
 import { useJob } from "@/features/jobs";
@@ -9,7 +9,9 @@ import { useRun } from "@/shared/hooks/useRun";
 import { useJobs } from "@/app/Layout";
 import { ChatEvents } from "./ChatEvents";
 import { ENTRIES, Thumb, type Entry } from "@/features/create";
-import { ErrorNote, cx } from "@/shared/ui/ui";
+import { Chip, ErrorNote, cx } from "@/shared/ui/ui";
+import { Popover, popItem } from "@/shared/ui/Popover";
+import { ScrollRow } from "@/shared/ui/ScrollRow";
 import { useAgents, AGENT_SHORT, type AgentId } from "./api";
 import { askAgent, useConversations } from "./api";
 import { useBrands } from "@/features/brands/api";
@@ -18,10 +20,6 @@ import { useProjects } from "@/features/projects/api";
 import type { Thread } from "./api";
 import { ASK, buildPrompt, chatTitle, STARTERS, threadOf, type Ctx } from "./model";
 import { useChatTabs } from "./useChatTabs";
-
-
-
-
 
 export default function Claude() {
   const location = useLocation() as { state?: { prompt?: string } };
@@ -89,32 +87,32 @@ export default function Claude() {
     <div className="flex h-[calc(100vh-112px)] min-h-[560px] flex-col">
       {/* Chat tabs */}
       <div className="mb-4 flex items-center gap-2">
-        <div className="flex min-w-0 flex-1 items-center gap-2 overflow-x-auto pb-1">
+        <div className="min-w-0 flex-1"><ScrollRow className="items-center gap-1">
           {tabs.map((t) => {
             const th = threadOf(threads, t);
             const on = t.key === tab.key;
             const live = !!th && jobs.some((j) => th.jobs.includes(j.id) && j.status === "running");
             return (
-              <div key={t.key} className={cx("flex h-10 w-[220px] flex-none items-center gap-2 rounded-xl pr-1.5 pl-3.5 transition-colors duration-150", on ? "bg-inverse text-on-inverse" : "bg-surface text-ink-2 hover:bg-line-soft hover:text-ink")}>
+              <div key={t.key} className={cx("flex h-9 w-[200px] flex-none items-center gap-2 rounded-lg pr-1 pl-3 transition-colors duration-150", on ? "bg-raised font-medium text-ink shadow-[inset_0_0_0_1px_var(--line-soft)]" : "text-ink-2 hover:bg-line-soft hover:text-ink")}>
                 <button onClick={() => setActive(t.key)} className="flex min-w-0 flex-1 items-center gap-2 text-left text-body">
                   {live && <span className="live-dot !size-1.5 flex-none !shadow-none" />}
                   <span className="truncate">{th?.title || (t.thread ? "Starting…" : "New chat")}</span>
                 </button>
-                <button onClick={() => closeTab(t.key)} className={cx("flex size-7 flex-none items-center justify-center rounded-lg transition-colors duration-150", on ? "hover:bg-on-inverse/15" : "hover:bg-line")} aria-label="Close tab">
+                <button onClick={() => closeTab(t.key)} className="flex size-7 flex-none items-center justify-center rounded-md text-ink-3 transition-colors duration-150 hover:bg-line-soft hover:text-ink" aria-label="Close tab">
                   <X className="size-4" />
                 </button>
               </div>
             );
           })}
-          <button onClick={newTab} className="flex size-10 flex-none items-center justify-center rounded-xl text-ink-2 transition-colors duration-150 hover:bg-line-soft hover:text-ink" aria-label="New chat">
+          <button onClick={newTab} className="flex size-9 flex-none items-center justify-center rounded-lg text-ink-2 transition-colors duration-150 hover:bg-line-soft hover:text-ink" aria-label="New chat" title="New chat">
             <Plus className="size-5" />
           </button>
-        </div>
+        </ScrollRow></div>
         <HistoryMenu threads={threads || []} onOpen={openThread} />
       </div>
 
       {tab.thread ? (
-        <div className="flex min-h-0 flex-1 flex-col rounded-[18px] border border-line-soft bg-surface">
+        <div className="flex min-h-0 flex-1 flex-col rounded-[var(--radius-panel)] border border-line-soft bg-surface">
           <div className="min-h-0 flex-1 overflow-y-auto px-4 md:px-8">
             <div className="mx-auto max-w-[780px] space-y-6 py-6">
               {(thread?.jobs || [tab.thread]).map((id) => (
@@ -130,18 +128,16 @@ export default function Claude() {
           </div>
         </div>
       ) : (
-        <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
+        <div className="-mx-1 flex min-h-0 flex-1 flex-col overflow-y-auto px-1 pb-1">
           <div className="flex flex-1 flex-col items-center justify-center px-2 py-8">
-            <h1 className="mb-6 text-center text-[36px] leading-[1.05] tracking-[-0.03em] md:text-[44px]">What should {who} make today?</h1>
+            <h1 className="mb-6 text-center text-title md:text-display">What should {who} make today?</h1>
             <div className="w-full max-w-[860px]">
               <ErrorNote error={error} />
               {composer}
             </div>
             <div className="mt-5 flex flex-wrap justify-center gap-2">
               {STARTERS(brand || "<brand>").map((s) => (
-                <button key={s.label} onClick={() => (setText(s.text), input.current?.focus())} className="h-9 rounded-full border border-line-soft bg-surface px-4 text-caption text-ink-2 transition-colors duration-150 hover:border-ink-3/50 hover:text-ink">
-                  {s.label}
-                </button>
+                <Chip key={s.label} onClick={() => (setText(s.text), input.current?.focus())}>{s.label}</Chip>
               ))}
             </div>
           </div>
@@ -157,23 +153,13 @@ function Composer({ text, setText, onSend, busy, pending, inputRef, brands, bran
   text: string; setText: (s: string) => void; onSend: () => void; busy: boolean; pending: boolean; inputRef: React.RefObject<HTMLTextAreaElement | null>;
   brands: BrandSummary[]; brand: string; setBrand: (s: string) => void; ctx: Ctx[]; setCtx: (c: Ctx[]) => void; big: boolean; locked: boolean; who: string; picker: React.ReactNode;
 }) {
-  const [menu, setMenu] = useState(false);
-  const { data: projects } = useProjects(undefined, { enabled: menu });
-  const box = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    if (!menu) return;
-    const close = (e: MouseEvent) => !box.current?.contains(e.target as Node) && setMenu(false);
-    document.addEventListener("mousedown", close);
-    return () => document.removeEventListener("mousedown", close);
-  }, [menu]);
+  const [opened, setOpened] = useState(false);
+  const { data: projects } = useProjects(undefined, { enabled: opened });
   const b = brands.find((x) => x.slug === brand);
-  const add = (c: Ctx) => {
-    if (!ctx.some((x) => x.kind === c.kind && x.id === c.id)) setCtx([...ctx, c]);
-    setMenu(false);
-  };
+  const add = (c: Ctx) => !ctx.some((x) => x.kind === c.kind && x.id === c.id) && setCtx([...ctx, c]);
 
   return (
-    <div className="rounded-2xl border border-line bg-raised shadow-[0_1px_2px_rgb(0_0_0/0.04)] transition-colors duration-150 focus-within:border-cobalt focus-within:ring-4 focus-within:ring-cobalt/15">
+    <div className="rounded-2xl border border-line bg-raised shadow-[0_1px_2px_rgb(0_0_0/0.04)] transition-colors duration-150 focus-within:border-cobalt focus-within:ring-2 focus-within:ring-cobalt/20">
       {ctx.length > 0 && (
         <div className="flex flex-wrap gap-1.5 px-4 pt-3">
           {ctx.map((c) => (
@@ -203,34 +189,27 @@ function Composer({ text, setText, onSend, busy, pending, inputRef, brands, bran
         aria-label={`Message ${who}`}
       />
       <div className="flex items-center gap-2 px-3 pb-3">
-        <div ref={box} className="relative">
-          <button onClick={() => setMenu(!menu)} className="flex size-9 items-center justify-center rounded-lg text-ink-2 transition-colors duration-150 hover:bg-line-soft hover:text-ink" aria-label="Add a brand or project" aria-expanded={menu}>
-            <Plus className="size-5" />
-          </button>
-          {menu && (
-            <div className="absolute bottom-full left-0 z-30 mb-2 max-h-[320px] w-[280px] overflow-y-auto rounded-xl border border-line-soft bg-raised py-1.5 shadow-float">
+        <Popover area="top span-right" label="Add a brand or project" onOpen={() => setOpened(true)} className="w-[280px]" triggerClass="flex size-9 items-center justify-center rounded-lg text-ink-2 transition-colors duration-150 hover:bg-line-soft hover:text-ink" trigger={<Plus className="size-5" />}>
               <p className="px-4 pt-1 pb-1 text-meta text-ink-3">Give {who} a brand</p>
               {brands.map((x) => (
-                <button key={x.slug} onClick={() => add({ kind: "brand", id: x.slug, label: x.name })} className="flex w-full items-center gap-2.5 px-4 py-2 text-left text-body transition-colors duration-100 hover:bg-line-soft">
+                <button key={x.slug} onClick={() => add({ kind: "brand", id: x.slug, label: x.name })} className={popItem}>
                   <span className="size-4 rounded-full" style={{ background: x.colors.primary, boxShadow: `inset 0 0 0 3px ${x.colors.accent}` }} />
                   {x.name}
                 </button>
               ))}
               <p className="mt-1 border-t border-line-soft px-4 pt-2 pb-1 text-meta text-ink-3">Or a project to work on</p>
               {(projects || []).slice(0, 8).map((p) => (
-                <button key={p.brand + p.id} onClick={() => add({ kind: "project", id: `${p.brand}/${p.id}`, label: p.name })} className="flex w-full items-center gap-2.5 px-4 py-2 text-left text-body transition-colors duration-100 hover:bg-line-soft">
+                <button key={p.brand + p.id} onClick={() => add({ kind: "project", id: `${p.brand}/${p.id}`, label: p.name })} className={popItem}>
                   <Clapperboard className="size-4 text-ink-3" strokeWidth={1.5} />
                   <span className="truncate">{p.name}</span>
                   <span className="ml-auto text-meta text-ink-3">{p.format}</span>
                 </button>
               ))}
-            </div>
-          )}
-        </div>
+        </Popover>
         {!locked && brands.length > 0 && (
-          <label className="flex h-9 items-center gap-2 rounded-lg border border-line-soft pr-1 pl-2.5 text-caption text-ink-2 transition-colors duration-150 hover:border-ink-3/50">
+          <label className="flex h-9 min-w-0 items-center gap-2 rounded-lg border border-line-soft pl-2.5 text-caption text-ink-2 transition-colors duration-150 focus-within:border-cobalt hover:border-ink-3/50">
             {b && <span className="size-3.5 flex-none rounded-full" style={{ background: b.colors.primary, boxShadow: `inset 0 0 0 3px ${b.colors.accent}` }} />}
-            <select value={brand} onChange={(e) => setBrand(e.target.value)} className="h-full cursor-pointer bg-transparent pr-1 focus:outline-none focus-visible:outline-none" aria-label="Brand">
+            <select value={brand} onChange={(e) => setBrand(e.target.value)} className="h-full min-w-0 cursor-pointer bg-transparent focus:outline-none focus-visible:outline-none" aria-label="Brand">
               <option value="">No brand</option>
               {brands.map((x) => (
                 <option key={x.slug} value={x.slug}>
@@ -283,37 +262,31 @@ function MicButton({ onText }: { onText: (t: string) => void }) {
 
 // ---------------------------------------------------------------- history
 function HistoryMenu({ threads, onOpen }: { threads: Thread[]; onOpen: (t: Thread) => void }) {
-  const [open, setOpen] = useState(false);
-  const box = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    if (!open) return;
-    const close = (e: MouseEvent) => !box.current?.contains(e.target as Node) && setOpen(false);
-    document.addEventListener("mousedown", close);
-    return () => document.removeEventListener("mousedown", close);
-  }, [open]);
   return (
-    <div ref={box} className="relative flex-none">
-      <button onClick={() => setOpen(!open)} className="flex h-10 items-center gap-2 rounded-xl px-3 text-body text-ink-2 transition-colors duration-150 hover:bg-line-soft hover:text-ink" aria-expanded={open}>
-        <History className="size-[18px]" strokeWidth={1.5} />
-        History
-      </button>
-      {open && (
-        <div className="absolute top-full right-0 z-30 mt-2 max-h-[420px] w-[340px] overflow-y-auto rounded-xl border border-line-soft bg-raised py-1.5 shadow-float">
-          {threads.length === 0 && <p className="px-4 py-3 text-caption text-ink-3">No conversations yet</p>}
-          {threads.map((t) => (
-            <button key={t.id} onClick={() => (onOpen(t), setOpen(false))} className="flex w-full items-center gap-3 px-4 py-2.5 text-left transition-colors duration-100 hover:bg-line-soft">
-              {t.status === "running" ? <span className="live-dot flex-none" /> : <Check className="size-4 flex-none text-ink-3" />}
-              <span className="min-w-0 flex-1">
-                <span className="block truncate text-body">{t.title}</span>
-                <span className="block text-meta text-ink-3">
-                  {ago(t.updated)} · {t.jobs.length} {t.jobs.length === 1 ? "turn" : "turns"}
-                </span>
-              </span>
-            </button>
-          ))}
-        </div>
-      )}
-    </div>
+    <Popover
+      area="bottom span-left"
+      className="w-[340px] max-w-[calc(100vw-24px)]"
+      triggerClass="flex h-9 flex-none items-center gap-2 rounded-lg px-3 text-body text-ink-2 transition-colors duration-150 hover:bg-line-soft hover:text-ink"
+      trigger={
+        <>
+          <History className="size-[18px]" strokeWidth={1.5} />
+          History
+        </>
+      }
+    >
+      {threads.length === 0 && <p className="px-4 py-3 text-caption text-ink-3">No conversations yet</p>}
+      {threads.map((t) => (
+        <button key={t.id} onClick={() => onOpen(t)} className={popItem}>
+          {t.status === "running" ? <span className="live-dot flex-none" /> : <Check className="size-4 flex-none text-ink-3" />}
+          <span className="min-w-0 flex-1">
+            <span className="block truncate">{t.title}</span>
+            <span className="block text-meta text-ink-3">
+              {ago(t.updated)} · {t.jobs.length} {t.jobs.length === 1 ? "turn" : "turns"}
+            </span>
+          </span>
+        </button>
+      ))}
+    </Popover>
   );
 }
 
@@ -327,24 +300,16 @@ const TOOLS = [
 function FormatRow({ brand, onPick }: { brand: BrandSummary; onPick: (id: string, name: string) => void }) {
   const { data: meta } = useMeta();
   const sizes = useMemo(() => Object.fromEntries((meta?.formats || []).map((f) => [f.id, f])), [meta]);
-  const row = useRef<HTMLDivElement>(null);
-  const [edge, setEdge] = useState({ start: true, end: false });
-  const update = () => {
-    const el = row.current;
-    if (el) setEdge({ start: el.scrollLeft < 8, end: el.scrollLeft + el.clientWidth > el.scrollWidth - 8 });
-  };
-  useEffect(update, [meta]);
   const entries = ROW.map((id) => ENTRIES.find((e) => e.id === id)).filter(Boolean) as Entry[];
-  const scroll = (d: number) => row.current?.scrollBy({ left: d * (row.current.clientWidth - 160), behavior: "smooth" });
   return (
-    <div className="relative mt-4 flex-none border-t border-line-soft pt-6">
-      <div ref={row} onScroll={update} className="flex gap-2 overflow-x-auto pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+    <div className="mt-4 flex-none border-t border-line-soft pt-4">
+      <ScrollRow className="gap-2" label="Formats">
         {entries.map((e) => {
           const w = sizes[e.preset]?.width || 1080;
           const h = sizes[e.preset]?.height || 1920;
           return (
-            <button key={e.id} onClick={() => onPick(e.id, e.name)} className="group flex w-[150px] flex-none flex-col items-center gap-3 rounded-xl py-3 transition-colors duration-150 hover:bg-surface">
-              <span className="flex h-[118px] items-center transition-transform duration-200 group-hover:-translate-y-1">
+            <button key={e.id} onClick={() => onPick(e.id, e.name)} className="flex w-[150px] flex-none flex-col items-center gap-3 rounded-xl py-3 transition-colors duration-150 hover:bg-surface">
+              <span className="flex h-[118px] items-center">
                 <Thumb entry={e} brand={brand} w={w} h={h} height={w > h ? 72 : 110} />
               </span>
               <span className="text-body font-medium">{e.name}</span>
@@ -352,24 +317,14 @@ function FormatRow({ brand, onPick }: { brand: BrandSummary; onPick: (id: string
           );
         })}
         {TOOLS.map((t) => (
-          <button key={t.id} onClick={() => onPick(t.id, t.name)} className="group flex w-[150px] flex-none flex-col items-center gap-3 rounded-xl py-3 text-ink-2 transition-colors duration-150 hover:bg-surface hover:text-ink">
+          <button key={t.id} onClick={() => onPick(t.id, t.name)} className="flex w-[150px] flex-none flex-col items-center gap-3 rounded-xl py-3 text-ink-2 transition-colors duration-150 hover:bg-surface hover:text-ink">
             <span className="flex h-[118px] items-center">
-              <span className="flex size-20 items-center justify-center rounded-2xl border border-line-soft bg-surface transition-transform duration-200 group-hover:-translate-y-1">{t.icon}</span>
+              <span className="flex size-20 items-center justify-center rounded-2xl border border-line-soft bg-surface">{t.icon}</span>
             </span>
             <span className="text-body font-medium">{t.name}</span>
           </button>
         ))}
-      </div>
-      {!edge.start && (
-        <button onClick={() => scroll(-1)} className="absolute top-[86px] -left-2 flex size-10 items-center justify-center rounded-full border border-line-soft bg-raised shadow-float" aria-label="Scroll back">
-          <ChevronLeft className="size-5" />
-        </button>
-      )}
-      {!edge.end && (
-        <button onClick={() => scroll(1)} className="absolute top-[86px] -right-2 flex size-10 items-center justify-center rounded-full border border-line-soft bg-raised shadow-float" aria-label="Scroll forward">
-          <ChevronRight className="size-5" />
-        </button>
-      )}
+      </ScrollRow>
     </div>
   );
 }
@@ -384,16 +339,6 @@ function Turn({ id }: { id: string }) {
 /** Which agent answers: switchable before a conversation starts, fixed once it has */
 function AgentPicker({ locked, agentId }: { locked: boolean; agentId: AgentId }) {
   const { data, setActive } = useAgents();
-  const [open, setOpen] = useState(false);
-  const box = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    if (!open) return;
-    const close = (e: MouseEvent) => !box.current?.contains(e.target as Node) && setOpen(false);
-    const esc = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
-    document.addEventListener("mousedown", close);
-    document.addEventListener("keydown", esc);
-    return () => (document.removeEventListener("mousedown", close), document.removeEventListener("keydown", esc));
-  }, [open]);
   const cur = data?.agents.find((a) => a.id === agentId);
   if (locked)
     return (
@@ -402,35 +347,33 @@ function AgentPicker({ locked, agentId }: { locked: boolean; agentId: AgentId })
       </span>
     );
   return (
-    <div ref={box} className="relative">
-      <button onClick={() => setOpen(!open)} aria-expanded={open} aria-label="Choose the agent" className="flex h-9 items-center gap-2 rounded-lg border border-line-soft pr-2 pl-2.5 text-caption text-ink-2 transition-colors duration-150 hover:border-ink-3/50 hover:text-ink">
-        <span className={cx("size-1.5 rounded-full", cur?.ready ? "bg-ok" : "bg-danger")} />
-        {AGENT_SHORT[agentId]}
-        <ChevronDown className="size-3.5" />
-      </button>
-      {open && (
-        <div className="absolute bottom-full left-0 z-30 mb-2 w-[300px] rounded-xl border border-line-soft bg-raised py-1.5 shadow-float">
-          <p className="px-4 pt-1 pb-1 text-meta text-ink-3">Agent for new chats</p>
-          {data?.agents.map((a) => (
-            <button
-              key={a.id}
-              disabled={!a.ready}
-              onClick={() => (setActive(a.id), setOpen(false))}
-              className="flex w-full items-center gap-2.5 px-4 py-2 text-left transition-colors duration-100 hover:bg-line-soft disabled:cursor-not-allowed disabled:hover:bg-transparent"
-            >
-              <span className={cx("size-1.5 flex-none rounded-full", a.ready ? "bg-ok" : "bg-ink-3")} />
-              <span className="min-w-0 flex-1">
-                <span className={cx("block text-body", !a.ready && "text-ink-3")}>{a.name}</span>
-                <span className="block truncate text-meta text-ink-3">{a.ready ? a.detail : a.installed ? "Not signed in" : "Not installed"}</span>
-              </span>
-              {a.id === agentId && <Check className="size-4 text-cobalt" />}
-            </button>
-          ))}
-          <Link to="/settings?s=agents" className="mt-1 block border-t border-line-soft px-4 pt-2 pb-1 text-caption text-cobalt hover:underline">
-            Connect agents
-          </Link>
-        </div>
-      )}
-    </div>
+    <Popover
+      area="top span-right"
+      label="Choose the agent"
+      className="w-[300px]"
+      triggerClass="flex h-9 flex-none items-center gap-2 rounded-lg border border-line-soft pr-2 pl-2.5 text-caption text-ink-2 transition-colors duration-150 hover:border-ink-3/50 hover:text-ink"
+      trigger={
+        <>
+          <span className={cx("size-1.5 rounded-full", cur?.ready ? "bg-ok" : "bg-danger")} />
+          {AGENT_SHORT[agentId]}
+          <ChevronDown className="size-4 text-ink-3" />
+        </>
+      }
+    >
+      <p className="px-4 pt-1 pb-1 text-meta text-ink-3">Agent for new chats</p>
+      {data?.agents.map((a) => (
+        <button key={a.id} disabled={!a.ready} onClick={() => setActive(a.id)} className={popItem}>
+          <span className={cx("size-1.5 flex-none rounded-full", a.ready ? "bg-ok" : "bg-ink-3")} />
+          <span className="min-w-0 flex-1">
+            <span className={cx("block", !a.ready && "text-ink-3")}>{a.name}</span>
+            <span className="block truncate text-meta text-ink-3">{a.ready ? a.detail : a.installed ? "Not signed in" : "Not installed"}</span>
+          </span>
+          {a.id === agentId && <Check className="size-4 text-cobalt" />}
+        </button>
+      ))}
+      <Link to="/settings?s=agents" className="mt-1 block border-t border-line-soft px-4 pt-2 pb-1 text-caption text-cobalt hover:underline">
+        Connect agents
+      </Link>
+    </Popover>
   );
 }

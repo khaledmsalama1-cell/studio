@@ -13,13 +13,13 @@ brand.json  campaign/brief  content.json  captions.json  index.html   hyperframe
 
 0. **Research** (optional but recommended) — `/social-research` pulls the brand's and competitors' recent posts (Instagram, TikTok, YouTube, Facebook), ranks what performs and extracts the hooks of the winners. Base campaign ideas on `brands/<slug>/research/social/insights.md` when it exists.
 1. **Brand** — every project belongs to a brand in `brands/<slug>/brand.json`. No brand yet? Run `/brand-dna <url>` (existing business) or `/brand-create` (new brand). Never invent colours, fonts or tone that contradict brand.json.
-2. **Plan** — `/campaign` for multi-asset ideas, `/content-calendar` for a schedule. Single assets go straight to step 3.
+2. **Plan** — `/campaign` for multi-asset ideas, `/content-calendar` for a schedule. Single assets go straight to step 3. A posting date is `publishAt` in `project.json` (`--publish-at` when scaffolding); that is what the studio's Plan page shows.
 3. **Write** — `npm run new -- --brand <slug> --format <format> --name <name>` scaffolds `projects/<brand>/<date>-<name>/`. Fill `brief.md`, then write `content.json` scenes. Each video scene's `say` is its voiceover line; `text` is the on-screen words (shorter than `say`).
 4. **Voice** (video only) — `npm run voice -- <project>` → `assets/voiceover.mp3` + `captions.json` (word timings).
 5. **Build** — `npm run build -- <project>` aligns scenes to the spoken words and writes `index.html`.
 6. **Check + look** — `npm run render` runs `hyperframes check` first. Before rendering, look at frames: `npx hyperframes snapshot <project> --at 1,4,8` and read the PNGs. A passing check does not mean it looks good.
 7. **Render** — `npm run render -- <project> [--variants 1x1,4x5,16x9]` → `out/`.
-8. **Deliver** — write platform captions + hashtags in `caption.md`, set `project.json` `status` to `"ready"`, and tell the user the file paths.
+8. **Deliver** — write platform captions + hashtags in `caption.md` (one `## Platform` section each), run `npm run ready -- <project>` and fix what it lists, set `project.json` `status` to `"ready"`, and tell the user the file paths.
 
 ## Formats
 
@@ -80,4 +80,4 @@ Extra tools, skills and MCP connectors are added from the Apps page (local catal
 
 ## Where things are
 
-`brands/` brand DNA + assets + research · `scripts/social/` social scrapers (yt-dlp, Apify, Meta Graph) · `projects/` work in progress + outputs · `templates/hyperframes/` base composition + format presets · `templates/copy/` hook, script and caption frameworks · `engines/remotion/` Remotion engine · `scripts/` CLI · `docs/` deeper guides · `.claude/skills/` the workflows (slash commands) · `.claude/agents/` specialist subagents.
+`brands/` brand DNA + assets + research · `scripts/social/` social scrapers (yt-dlp, Apify, Meta Graph) · `projects/` work in progress + outputs · `templates/hyperframes/` base composition + format presets · `templates/copy/` hook, script and caption frameworks · `engines/remotion/` Remotion engine · `scripts/` CLI · `docs/` deeper guides (`docs/files.md` file formats, `docs/decisions.md` why things are the way they are, `docs/roadmap.md` known limits and what is next) · `.claude/skills/` the workflows (slash commands) · `.claude/agents/` specialist subagents.

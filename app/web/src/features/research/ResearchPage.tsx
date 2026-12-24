@@ -12,7 +12,6 @@ import { useBrands } from "@/features/brands/api";
 import { useSettings } from "@/features/settings/api";
 import { PLATFORM_LABEL, PROVIDER_NOTE } from "./model";
 
-
 export default function Research() {
   const [params, setParams] = useSearchParams();
   const { data } = useResearchList();
@@ -22,15 +21,15 @@ export default function Research() {
     <>
       <PageHeader
         title="Research"
-        subtitle="Pull recent posts from any public account — yours or a competitor's — and see which hooks, lengths, formats and posting times actually perform"
-        actions={
+        subtitle="Pull recent posts from any public account, yours or a competitor's, and see which hooks, lengths, formats and posting times perform best"
+        actions={data?.length !== 0 && (
           <Button variant="primary" icon={<Plus className="size-4" />} onClick={() => setParams({ new: "1" })}>
             Research an account
           </Button>
-        }
+        )}
       />
       {data?.length === 0 ? (
-        <Empty title="No research yet" action={<Button onClick={() => setParams({ new: "1" })}>Research an account</Button>}>
+        <Empty title="No research yet" action={<Button variant="primary" onClick={() => setParams({ new: "1" })}>Research an account</Button>}>
           Start with your own account and two or three competitors on the platform that matters most.
         </Empty>
       ) : (
@@ -116,7 +115,7 @@ function NewResearchDialog({ open, onClose, defaultBrand, brands }: { open: bool
       >
         <div className="grid grid-cols-4 gap-1 rounded-lg bg-ground p-1">
           {Object.keys(PROVIDER_NOTE).map((p) => (
-            <button type="button" key={p} onClick={() => setPlatform(p)} className={cx("rounded-md py-2 text-caption font-medium", platform === p ? "bg-raised shadow-[0_1px_2px_rgb(0_0_0/0.06)]" : "text-ink-2")}>
+            <button type="button" key={p} onClick={() => setPlatform(p)} className={cx("rounded-md py-2 text-caption font-medium transition-colors duration-150", platform === p ? "bg-raised shadow-[0_1px_2px_rgb(0_0_0/0.06)]" : "text-ink-2 hover:text-ink")}>
               {PLATFORM_LABEL[p]}
             </button>
           ))}
@@ -163,10 +162,10 @@ function NewResearchDialog({ open, onClose, defaultBrand, brands }: { open: bool
           </p>
         )}
         <ErrorNote error={error} />
-        <p className="text-meta text-ink-3">Public posts only, for research. Automated collection is against most platforms' terms — keep volumes low.</p>
+        <p className="text-meta text-ink-3">Public posts only, for research. Automated collection is against most platforms' terms, so keep volumes low.</p>
         <div className="flex justify-end gap-2">
           <Button type="button" variant="ghost" onClick={onClose}>
-            {started ? "Close — keep running" : "Cancel"}
+            {started ? "Close and keep running" : "Cancel"}
           </Button>
           <Button type="submit" variant="primary" busy={pending || !!started}>
             {started ? "Pulling posts…" : "Pull posts"}

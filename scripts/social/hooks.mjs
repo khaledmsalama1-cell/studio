@@ -6,7 +6,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { execFileSync } from "node:child_process";
-import { parseArgs, die, ok, readJSON, writeJSON, loadEnv, ROOT } from "../lib/util.mjs";
+import { bin, relPath, venvPython, parseArgs, die, ok, readJSON, writeJSON, loadEnv } from "../lib/util.mjs";
 
 loadEnv();
 const args = parseArgs();
@@ -16,9 +16,8 @@ const summary = readJSON(path.join(dir, "summary.json"));
 const top = Number(args.top || 5);
 const secs = Number(args.seconds || 6);
 const lang = args.language || "en";
-const venvPy = path.join(ROOT, ".venv-voice/bin/python");
-const env = { ...process.env, ...(fs.existsSync(venvPy) && !process.env.HYPERFRAMES_PYTHON ? { HYPERFRAMES_PYTHON: venvPy } : {}) };
-const sh = (cmd, a) => execFileSync(cmd, a, { stdio: ["ignore", "pipe", "pipe"], env, maxBuffer: 64 * 1024 * 1024 }).toString();
+const env = { ...process.env, ...(fs.existsSync(venvPython) && !process.env.HYPERFRAMES_PYTHON ? { HYPERFRAMES_PYTHON: venvPython } : {}) };
+const sh = (cmd, a) => execFileSync(...bin(cmd, a), { stdio: ["ignore", "pipe", "pipe"], env, maxBuffer: 64 * 1024 * 1024 }).toString();
 
 const results = [];
 for (const [i, p] of summary.top.filter((p) => p.duration || p.views != null).slice(0, top).entries()) {
@@ -70,7 +69,7 @@ for (const [i, p] of summary.top.filter((p) => p.duration || p.views != null).sl
     caption_hook: p.hook,
     visual: hasVideo ? "video" : "photo slideshow / audio only (open the URL to see the images)",
     spoken_hook: words.join(" ").trim() || null,
-    frames: ["first.jpg", "at-1.5s.jpg", "at-3s.jpg"].map((f) => path.relative(dir, path.join(mdir, f))).filter((f) => fs.existsSync(path.join(dir, f))),
+    frames: ["first.jpg", "at-1.5s.jpg", "at-3s.jpg"].map((f) => relPath(path.join(mdir, f), dir)).filter((f) => fs.existsSync(path.join(dir, f))),
   });
 }
 
@@ -82,4 +81,4 @@ fs.writeFileSync(
       .map((r) => `## #${r.rank} · ${r.score?.toFixed(1)}× · ${r.url}\n- **Said:** ${r.spoken_hook || "(no speech — music/visual-only hook)"}\n- **Caption:** ${r.caption_hook}\n- **Frames:** ${r.frames.length ? r.frames.map((f) => `[${path.basename(f)}](${f})`).join(" · ") : r.visual}\n`)
       .join("\n")
 );
-ok(`Hooks for ${results.length} videos → ${path.relative(ROOT, dir)}/hooks.md`);
+ok(`Hooks for ${results.length} videos → ${relPath(dir)}/hooks.md`);

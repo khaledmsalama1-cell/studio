@@ -2,6 +2,8 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
+export { relPath } from "../../../scripts/lib/util.mjs";
+
 export const APP = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 export const ROOT = path.resolve(APP, "..");
 export const DATA = path.join(APP, ".data");

@@ -25,6 +25,8 @@ export const useVoices = () => useQuery({ queryKey: ["voices"], queryFn: () => a
 export const createBrand = (body: { name: string; url?: string }) => api.post<{ slug: string }>("/api/brands", body);
 export const createBrandFromStarter = (body: { starter: string; name: string }) => api.post<{ slug: string }>("/api/brands/from-starter", body);
 export const saveBrand = (slug: string, brand: unknown) => api.put(`/api/brands/${slug}`, brand);
+/** Moves it to the trash; `key` restores it */
+export const deleteBrand = (slug: string) => api.del<{ key: string }>(`/api/brands/${slug}`);
 export const uploadBrandLogo = (slug: string, form: FormData) => api.post<{ path: string }>(`/api/brands/${slug}/logo`, form);
 export const uploadBrandAssets = (slug: string, form: FormData) => api.post(`/api/brands/${slug}/assets`, form);
 export const extractBrandFromSite = (slug: string, body: { url: string }) => startJob(`/api/brands/${slug}/extract`, body);

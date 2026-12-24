@@ -25,18 +25,16 @@ const STANDIN_SHAPES = [
   [1080, 1350],
   [1080, 1080],
   [1080, 1920],
-  [1920, 1080],
-  [1080, 1350],
 ];
 
-/** What stands on the home stage: the latest projects that have a frame, topped up to `min` with brand cards */
-export function stageItems(projects: ProjectSummary[], brands: BrandSummary[], max = 6, min = 4): StageItem[] {
+/** What stands on the home stage: the latest four projects that have a frame, topped up with brand cards */
+export function stageItems(projects: ProjectSummary[], brands: BrandSummary[]): StageItem[] {
   const items: StageItem[] = projects
     .filter((p) => p.status !== "archived" && (p.thumbnail || p.firstScene))
     .sort((a, b) => b.updated - a.updated)
-    .slice(0, max)
+    .slice(0, STANDIN_SHAPES.length)
     .map((p) => ({ key: p.brand + p.id, w: p.width || 1080, h: p.height || 1920, project: p }));
-  for (let i = 0; items.length < min && brands.length; i++) {
+  for (let i = 0; items.length < STANDIN_SHAPES.length && brands.length; i++) {
     const [w, h] = STANDIN_SHAPES[items.length];
     items.push({ key: `brand-${i}`, w, h, brand: brands[i % brands.length] });
   }
@@ -44,4 +42,4 @@ export function stageItems(projects: ProjectSummary[], brands: BrandSummary[], m
 }
 
 /** Frame height on the stage by shape, so a reel stands taller than a square post */
-export const stageHeight = (w: number, h: number) => (h / w > 1.5 ? 188 : h / w > 1.1 ? 156 : h === w ? 132 : 96);
+export const stageHeight = (w: number, h: number) => (h / w > 1.5 ? 240 : h / w > 1.1 ? 190 : h === w ? 160 : 108);

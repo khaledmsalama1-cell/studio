@@ -4,11 +4,13 @@
 //   - Media: renders and voiceovers from every project, files imported into library/, and any folders you
 //     add (e.g. where Voice Studio or another tool saves its exports).
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import crypto from "node:crypto";
 import { execFile, execFileSync } from "node:child_process";
 import { promisify } from "node:util";
-import { ROOT, readJSON, fileUrl } from "../../core/paths.mjs";
+import { ROOT, readJSON, fileUrl, relPath } from "../../core/paths.mjs";
+import { bin, venvPython } from "../../core/scripts.mjs";
 import { saveSettings } from "../../core/settings.mjs";
 import { bad, need } from "../../core/http.mjs";
 
@@ -116,7 +118,8 @@ export async function voiceSample({ provider, voiceId, text, modelId, settings }
   const line = String(text || "").trim().slice(0, 300) || "Here's how this voice sounds reading a line from your next reel.";
   const key = sampleKey({ provider, voiceId, line, modelId, settings });
   const out = path.join(SAMPLES, `${provider}-${voiceId.replace(/[^\w-]/g, "")}-${key}.mp3`);
-  if (fs.existsSync(out)) return { url: fileUrl(out), cached: true, chars: line.length };
+  // An empty file is a sample that was interrupted while it was being made
+  if (fs.existsSync(out) && fs.statSync(out).size) return { url: fileUrl(out), cached: true, chars: line.length };
   fs.mkdirSync(SAMPLES, { recursive: true });
 
   if (provider === "elevenlabs") {
@@ -131,11 +134,12 @@ export async function voiceSample({ provider, voiceId, text, modelId, settings }
     fs.writeFileSync(out, Buffer.from(await res.arrayBuffer()));
   } else if (provider === "kokoro") {
     const wav = out.replace(/\.mp3$/, ".wav");
-    const venv = path.join(ROOT, ".venv-voice/bin/python");
-    const e = { ...process.env, ...(fs.existsSync(venv) ? { HYPERFRAMES_PYTHON: venv } : {}) };
+    const part = out.replace(/\.mp3$/, ".part.mp3"); // renamed when complete, so a half-written sample is never played
+    const e = { ...process.env, ...(fs.existsSync(venvPython) ? { HYPERFRAMES_PYTHON: venvPython } : {}) };
     try {
-      await run("npx", ["--yes", "hyperframes@0.9.81", "tts", line, "-o", wav, "-v", voiceId], { cwd: ROOT, env: e, timeout: 180000 });
-      await run("ffmpeg", ["-y", "-loglevel", "error", "-i", wav, "-b:a", "160k", out]);
+      await run(...bin("npx", ["--yes", "hyperframes@0.9.81", "tts", line, "-o", wav, "-v", voiceId]), { cwd: ROOT, env: e, timeout: 180000 });
+      await run("ffmpeg", ["-y", "-loglevel", "error", "-i", wav, "-b:a", "160k", part]);
+      fs.renameSync(part, out);
     } catch (err) {
       const msg = String(err.stderr || err.message);
       throw Object.assign(new Error(/kokoro-onnx/.test(msg) ? "Kokoro isn't set up yet: run npm run setup:voice once" : msg.split("\n").find((l) => l.trim()) || "Kokoro failed"), { status: 500 });
@@ -168,7 +172,7 @@ export function importMedia(files) {
     const dest = path.join(LIB, k === "audio" ? "audio" : k === "video" ? "video" : "images", name);
     fs.mkdirSync(path.dirname(dest), { recursive: true });
     fs.writeFileSync(dest, f.bytes);
-    return path.relative(ROOT, dest);
+    return relPath(dest);
   });
 }
 
@@ -176,9 +180,9 @@ export function importMedia(files) {
 export function setMediaFolders(folders) {
   need(Array.isArray(folders), "folders must be a list");
   const clean = folders.map((raw) => {
-    const f = path.resolve(String(raw).replace(/^~(?=$|\/)/, process.env.HOME || "~"));
+    const f = path.resolve(String(raw).replace(/^~(?=$|[\\/])/, os.homedir()));
     need(fs.existsSync(f) && fs.statSync(f).isDirectory(), `Not a folder: ${raw}`);
-    need(f !== "/" && f !== process.env.HOME, "Pick a specific folder, not your whole home or disk");
+    need(f !== path.parse(f).root && f !== os.homedir(), "Pick a specific folder, not your whole home or disk");
     return f;
   });
   saveSettings({ mediaFolders: [...new Set(clean)] });

@@ -3,7 +3,8 @@ import { useSearchParams } from "react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { Bot, Check, Lock, Plug, ShieldCheck, SlidersHorizontal, Sun } from "lucide-react";
 import { AGENT_SHORT, useAgents } from "@/features/agents";
-import { ErrorNote, cx } from "@/shared/ui/ui";
+import { ErrorNote, PageHeader, cx, navItem } from "@/shared/ui/ui";
+import { ScrollRow } from "@/shared/ui/ScrollRow";
 import { CONNECTIONS, ConnectionsSection } from "./sections/ConnectionsSection";
 import { PermissionsSection } from "./sections/PermissionsSection";
 import { DefaultsSection } from "./sections/DefaultsSection";
@@ -56,31 +57,22 @@ export default function SettingsPage() {
 
   return (
     <>
-      <div className="mb-8 flex items-end justify-between gap-4">
-        <div>
-          <h1 className="text-title tracking-[-0.03em]">Settings</h1>
-          <p className="mt-1 text-body text-ink-2">Changes save as you make them</p>
-        </div>
-        <SavedNote at={saved} />
-      </div>
-      <div className="grid gap-8 lg:grid-cols-[208px_minmax(0,1fr)]">
-        <nav aria-label="Settings sections" className="-mx-1 flex gap-1 overflow-x-auto px-1 pb-1 [scrollbar-width:none] lg:sticky lg:top-6 lg:flex-col lg:self-start lg:overflow-visible">
+      <PageHeader title="Settings" subtitle="Changes save as you make them" actions={<SavedNote at={saved} />} />
+      <div className="grid gap-8 xl:grid-cols-[208px_minmax(0,1fr)]">
+        <nav aria-label="Settings sections" className="min-w-0 xl:sticky xl:top-0 xl:self-start"><ScrollRow className="gap-1 xl:flex-col xl:gap-0.5">
           {SECTIONS.map(({ id, label, icon: Icon }) => (
             <button
               key={id}
               onClick={() => go(id)}
               aria-current={section === id ? "page" : undefined}
-              className={cx(
-                "flex h-9 flex-none items-center gap-2.5 rounded-lg px-3 text-body whitespace-nowrap transition-colors duration-150",
-                section === id ? "bg-surface font-medium text-ink ring-1 ring-line-soft" : "text-ink-2 hover:bg-line-soft hover:text-ink"
-              )}
+              className={navItem(section === id)}
             >
-              <Icon className="size-[18px] flex-none" strokeWidth={1.5} />
+              <Icon />
               <span className="flex-1 text-left">{label}</span>
               {badge[id]}
             </button>
           ))}
-        </nav>
+        </ScrollRow></nav>
         <div className="max-w-[880px] min-w-0">
           <ErrorNote error={err} />
           {!data ? (

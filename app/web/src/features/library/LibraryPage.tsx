@@ -4,7 +4,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { Download, FolderPlus, Play, Upload, X } from "lucide-react";
 import { ago, bytes } from "@/shared/format";
 import { PlayButton, clock } from "./player";
-import { Button, Dialog, Empty, ErrorNote, Input, PageHeader, Select, Tabs, Textarea, cx } from "@/shared/ui/ui";
+import { Button, Dialog, Empty, ErrorNote, Field, Input, LinkButton, PageHeader, Select, Tabs, Textarea, buttonClass, cx } from "@/shared/ui/ui";
 import { importMedia, sampleVoice, setMediaFolders, useLibrary, useLibraryVoices } from "./api";
 import { setBrandNarrator, useBrands } from "@/features/brands/api";
 import type { Media, Voice } from "./api";
@@ -13,14 +13,14 @@ import { useMediaFilters } from "./useMediaFilters";
 
 type Tab = "voices" | "videos" | "audio" | "images";
 
-const CATEGORY: Record<string, string> = { generated: "Designed", cloned: "Cloned", professional: "Professional clone", premade: "ElevenLabs default", local: "Free, on this computer" };
+const CATEGORY: Record<string, string> = { generated: "Designed", cloned: "Cloned", professional: "Professional clone", premade: "ElevenLabs default", local: "" };
 
 export default function Library() {
   const [params, setParams] = useSearchParams();
   const tab = (params.get("tab") as Tab) || "voices";
   const { data: media } = useLibrary();
   const items = media?.items || [];
-  const count = (k: Media["kind"]) => items.filter((i) => i.kind === k).length;
+  const count = (k: Media["kind"]) => media && items.filter((i) => i.kind === k).length;
   return (
     <>
       <PageHeader title="Library" subtitle="Hear every voice and watch every result: renders, voiceovers, and exports from ElevenLabs, Voice Studio or any other tool" actions={<ImportButton />} />
@@ -84,7 +84,7 @@ function Voices() {
   const row = (v: Voice) => {
     const used = data?.usage[v.voice_id] || [];
     const key = `${v.provider}:${v.voice_id}:${line}`;
-    const meta = [CATEGORY[v.category] || v.category, ...Object.values(v.labels || {}).slice(0, 4)].filter(Boolean).join(", ");
+    const meta = [CATEGORY[v.category] ?? v.category, ...Object.values(v.labels || {}).slice(0, 4)].filter(Boolean).join(", ");
     return (
       <li key={v.provider + v.voice_id} className="flex flex-wrap items-center gap-4 px-5 py-3">
         <PlayButton src={samples[key]} title={v.name} subtitle={`Reading your line · ${v.provider === "kokoro" ? "Kokoro" : "ElevenLabs"}`} onBeforePlay={() => sample(v)} />
@@ -100,7 +100,7 @@ function Voices() {
           <div className="truncate text-meta text-ink-3">{v.description || meta}</div>
           {v.description && <div className="truncate text-meta text-ink-3">{meta}</div>}
         </div>
-        {v.preview_url && <PlayButton size="sm" src={v.preview_url} title={`${v.name} — preview`} subtitle="ElevenLabs preview clip" />}
+        {v.preview_url && <PlayButton size="sm" src={v.preview_url} title={`${v.name}, preview`} subtitle="ElevenLabs preview clip" />}
         {v.preview_url && <span className="-ml-2 text-meta text-ink-3">Preview</span>}
         {!!brands?.length && (
           <Select value="" onChange={(e) => e.target.value && assign(v, e.target.value)} className="h-8 w-44 text-caption" aria-label={`Use ${v.name} for a brand`}>
@@ -128,13 +128,15 @@ function Voices() {
             {line.length}/300 characters. Press play to hear a voice read it; each sample is made once and saved, so replays are free. ElevenLabs samples use your character credits.
           </p>
         </div>
-        <Input value={filter} onChange={(e) => setFilter(e.target.value)} placeholder="Filter voices" className="self-end" aria-label="Filter voices" />
+        <Field label="Find a voice">
+          <Input value={filter} onChange={(e) => setFilter(e.target.value)} placeholder="Name, accent or style" />
+        </Field>
       </div>
       <ErrorNote error={error} />
 
       <VoiceGroup title="Your ElevenLabs voices" note="Voices you designed, cloned or added from the ElevenLabs library">
         {data?.elevenlabs === null ? (
-          <Empty title="Connect ElevenLabs to hear your voices" action={<Link to="/settings"><Button>Add API key</Button></Link>}>
+          <Empty title="Connect ElevenLabs to hear your voices" action={<LinkButton to="/settings">Add API key</LinkButton>}>
             Your designed and cloned voices appear here once your key is in Settings.
           </Empty>
         ) : data?.elevenlabs && "error" in data.elevenlabs ? (
@@ -175,8 +177,8 @@ function VoiceGroup({ title, note, children }: { title: string; note?: string; c
   return (
     <section>
       <div className="mb-3">
-        <h2 className="text-lg">{title}</h2>
-        {note && <p className="text-caption text-ink-3">{note}</p>}
+        <h2 className="text-section">{title}</h2>
+        {note && <p className="mt-0.5 text-caption text-ink-3">{note}</p>}
       </div>
       {children}
     </section>
@@ -209,7 +211,6 @@ function MediaFilterBar({ brand, setBrand, source, setSource, brands, sources }:
     </div>
   );
 }
-
 
 function Videos({ items }: { items: Media[] }) {
   const filters = useMediaFilters(items);
@@ -249,18 +250,8 @@ function Videos({ items }: { items: Media[] }) {
               <Meta label="Size" value={bytes(open.size)} />
               <Meta label="Made" value={new Date(open.mtime).toLocaleString()} />
               <div className="flex flex-col gap-2 pt-2">
-                <a href={`${open.url}&download`}>
-                  <Button className="w-full" icon={<Download className="size-4" />}>
-                    Download
-                  </Button>
-                </a>
-                {open.project && (
-                  <Link to={`/projects/${open.brand}/${open.project}`}>
-                    <Button variant="ghost" className="w-full">
-                      Open project
-                    </Button>
-                  </Link>
-                )}
+                <LinkButton href={`${open.url}&download`} icon={<Download className="size-4" />}>Download</LinkButton>
+                {open.project && <LinkButton to={`/projects/${open.brand}/${open.project}`} variant="ghost">Open project</LinkButton>}
               </div>
             </dl>
           </div>
@@ -331,7 +322,7 @@ function Folders({ folders }: { folders: string[] }) {
   };
   return (
     <section className="rounded-[var(--radius-panel)] border border-line-soft bg-surface p-5">
-      <h2 className="text-lg">Folders from other tools</h2>
+      <h2 className="text-section">Folders from other tools</h2>
       <p className="mt-1 mb-4 max-w-[70ch] text-caption text-ink-2">
         Add the folder where Voice Studio, ElevenLabs downloads or any other app saves files. Its audio, video and images show up in the Library. Nothing is copied or changed.
       </p>
@@ -382,14 +373,8 @@ function Images({ items }: { items: Media[] }) {
           <div className="space-y-3">
             <img src={open.url} alt={open.name} className="mx-auto max-h-[70vh] rounded-lg" />
             <div className="flex justify-end gap-2">
-              {open.project && (
-                <Link to={`/projects/${open.brand}/${open.project}`}>
-                  <Button variant="ghost">Open project</Button>
-                </Link>
-              )}
-              <a href={`${open.url}&download`}>
-                <Button icon={<Download className="size-4" />}>Download</Button>
-              </a>
+              {open.project && <LinkButton to={`/projects/${open.brand}/${open.project}`} variant="ghost">Open project</LinkButton>}
+              <LinkButton href={`${open.url}&download`} icon={<Download className="size-4" />}>Download</LinkButton>
             </div>
           </div>
         )}
@@ -405,7 +390,7 @@ function ImportButton() {
   const [busy, setBusy] = useState(false);
   return (
     <>
-      <label className={cx("inline-flex h-10 cursor-pointer items-center gap-2 rounded-lg border border-line bg-raised px-4 text-sm font-medium transition-colors duration-150 hover:border-ink-3/60", busy && "opacity-60")}>
+      <label className={buttonClass({ className: cx("relative cursor-pointer focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-cobalt", busy && "opacity-60") })}>
         <Upload className="size-4" />
         {busy ? "Importing…" : "Import files"}
         <input

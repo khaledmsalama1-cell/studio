@@ -240,7 +240,7 @@
         "script": "setup:voice"
       },
       "check": {
-        "path": ".venv-voice/bin/python"
+        "path": ".venv-voice/pyvenv.cfg"
       }
     },
     {
@@ -281,12 +281,15 @@
           "pip",
           "install",
           "--python",
-          ".venv-voice/bin/python",
+          ".venv-voice",
           "chatterbox-tts"
         ]
       },
       "check": {
-        "glob": ".venv-voice/lib/*/site-packages/chatterbox"
+        "glob": [
+          ".venv-voice/lib/*/site-packages/chatterbox",
+          ".venv-voice/Lib/*/chatterbox"
+        ]
       }
     },
     {

@@ -16,7 +16,7 @@
   --raised: #ffffff;
   --ink: #1c2024;
   --ink-2: #4a525b;
-  --ink-3: #6b737c;
+  --ink-3: #656d76;
   --line: rgb(28 32 36 / 0.16);
   --line-soft: rgb(28 32 36 / 0.08);
   --inverse: #1c2024;
@@ -27,7 +27,7 @@
   --cobalt-soft: #e4e9fd;
   --signal: #f5c518;
   --signal-soft: #fdf3c9;
-  --danger: #c8372d;
+  --danger: #be3329;
   --danger-soft: #fbe5e3;
   --ok: #1f7a49;
   --ok-soft: #dff1e6;
@@ -50,11 +50,11 @@
   --on-inverse: #141415;
   --cobalt: #8ea2ff;
   --cobalt-fill: #3b5bf5;
-  --cobalt-fill-hover: #4e6bff;
+  --cobalt-fill-hover: #4763f7;
   --cobalt-soft: rgb(142 162 255 / 0.14);
   --signal: #f5c518;
   --signal-soft: rgb(245 197 24 / 0.16);
-  --danger: #ef6b6b;
+  --danger: #f17575;
   --danger-soft: rgb(229 72 77 / 0.16);
   --ok: #4cc38a;
   --ok-soft: rgb(76 195 138 / 0.14);
@@ -103,8 +103,14 @@
   --text-body--line-height: 20px;
   --text-ui: 15px;
   --text-ui--line-height: 22px;
+  --text-section: 20px;
+  --text-section--line-height: 28px;
   --text-title: 32px;
   --text-title--line-height: 1.15;
+  --text-title--letter-spacing: -0.03em;
+  --text-display: 44px;
+  --text-display--line-height: 1.05;
+  --text-display--letter-spacing: -0.03em;
   --ease-out-studio: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
@@ -130,6 +136,20 @@
     font-weight: 500;
     letter-spacing: -0.02em;
     line-height: 1.15;
+    text-wrap: balance;
+  }
+  p {
+    text-wrap: pretty;
+  }
+  /* Scrollbars and dropdown arrows from the palette, so Windows and Mac look the same */
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: color-mix(in oklab, var(--ink-3) 50%, transparent) transparent;
+  }
+  select {
+    appearance: none;
+    padding-right: 28px;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23808890' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 8px center / 16px;
   }
   :focus-visible {
     outline: 2px solid var(--cobalt);
@@ -147,9 +167,41 @@
     *::before,
     *::after {
       animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
       transition-duration: 0.01ms !important;
     }
   }
+}
+
+/* Overlays are the only things that animate in. They leave at once, so nothing waits on them */
+dialog[open],
+dialog[open]::backdrop,
+.pop:popover-open {
+  transition: opacity 200ms var(--ease-out-studio), transform 200ms var(--ease-out-studio);
+}
+.pop:popover-open {
+  transition-duration: 140ms;
+}
+@starting-style {
+  dialog[open] {
+    opacity: 0;
+    transform: scale(0.98);
+  }
+  dialog[open]::backdrop {
+    opacity: 0;
+  }
+  .pop:popover-open {
+    opacity: 0;
+    transform: scale(0.98);
+  }
+}
+
+/* Floating panels hang off their button (shared/ui/Popover) and flip when there's no room */
+.pop {
+  inset: auto;
+  margin: 8px 0;
+  position-try-fallbacks: flip-block, flip-inline, flip-block flip-inline;
+  overscroll-behavior: contain;
 }
 
 /* The tally light: only on things that are live right now */

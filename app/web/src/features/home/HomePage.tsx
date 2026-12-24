@@ -2,11 +2,13 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Link, useNavigate } from "react-router";
 import { Headphones, MessageSquareText, Palette, Plus, Radar, Ruler, Search, Sparkles } from "lucide-react";
 import type { BrandSummary } from "@/shared/api/types";
-import { ago, fmt } from "@/shared/format";
+import { ago, count, fmt } from "@/shared/format";
 import { useJobs, Section } from "@/app/Layout";
 import { ProjectTile } from "@/features/projects";
+import { NextUp } from "@/features/plan";
 import { StageWall } from "./StageWall";
 import { Button, Empty, cx } from "@/shared/ui/ui";
+import { ScrollRow } from "@/shared/ui/ScrollRow";
 import { BrandCard } from "@/features/brands";
 import { PLATFORM_LABEL } from "@/features/research";
 
@@ -22,44 +24,49 @@ export default function Home() {
   const { data } = useOverview();
   const { openCreate } = useJobs();
   const nav = useNavigate();
+  const who = AGENT_SHORT[useAgents().activeId];
   const brand = data?.brands[0];
 
   return (
     <>
       {/* Hero: the stage. Your own frames stand on its floor; one question and one search sit in the open middle */}
-      <section className="relative mb-10 overflow-hidden rounded-[20px] bg-stage px-5 dark:ring-1 dark:ring-white/[0.08] pt-14 pb-16 text-center text-stage-ink md:px-10 lg:pb-28">
+      <section className="@container relative mb-8 overflow-hidden rounded-[20px] bg-stage px-5 pt-14 pb-16 text-center text-stage-ink md:px-10 dark:ring-1 dark:ring-white/[0.08]">
         {data && <StageWall projects={data.projects} brands={data.brands} />}
-        <div className="relative">
-          <h1 className="text-[36px] leading-[1.05] tracking-[-0.03em] text-white md:text-[52px]">What will you make today?</h1>
+        <div className="relative @min-[860px]:pb-14">
+          <h1 className="text-title text-white md:text-display">What will you make today?</h1>
           <p className="mx-auto mt-3 flex max-w-[52ch] items-center justify-center gap-2 text-body text-stage-ink/75">
             {/* Tally light: lit while something renders, like a camera that's recording */}
             <span aria-hidden className={cx("size-2 rounded-full", data?.running.length ? "bg-signal shadow-[0_0_0_3px_rgb(245_197_24/0.18)]" : "bg-white/20")} />
             {data
-              ? `${data.brands.length} ${data.brands.length === 1 ? "brand" : "brands"}, ${data.projects.length} ${data.projects.length === 1 ? "project" : "projects"}${data.running.length ? `, ${data.running.length} running now` : ""}`
+              ? `${count(data.brands.length, "brand")}, ${count(data.projectCount, "project")}${data.running.length ? `, ${data.running.length} running now` : ""}`
               : "Opening the studio"}
           </p>
-          <div className="mx-auto max-w-[620px]">
-            <HomeSearch onCreate={(q) => openCreate({ query: q })} onAsk={(q) => nav("/claude", { state: { prompt: q } })} />
-          </div>
+          <HomeSearch onCreate={(q) => openCreate({ query: q })} onAsk={(q) => nav("/claude", { state: { prompt: q } })} />
         </div>
       </section>
 
       {/* Shortcuts: formats drawn in the brand's own colours, tools as quiet icons */}
-      <nav aria-label="Start something" className="mb-12 flex gap-2 overflow-x-auto pb-2 md:justify-center">
-        <Shortcut label="Create" onClick={() => openCreate()} icon={<Plus className="size-6" strokeWidth={1.75} />} primary />
-        <Divider />
+      <nav aria-label="Start something" className="mb-12">
+        <ScrollRow className="justify-center-safe gap-2">
         <Shortcut label="Reel" onClick={() => openCreate({ entry: "reel" })} icon={<FormatGlyph brand={brand} w={9} h={16} />} />
         <Shortcut label="Carousel" onClick={() => openCreate({ entry: "carousel" })} icon={<FormatGlyph brand={brand} w={4} h={5} stack />} />
         <Shortcut label="Post" onClick={() => openCreate({ entry: "post" })} icon={<FormatGlyph brand={brand} w={4} h={5} />} />
         <Shortcut label="Story" onClick={() => openCreate({ entry: "story" })} icon={<FormatGlyph brand={brand} w={9} h={16} bars />} />
         <Shortcut label="YouTube" onClick={() => openCreate({ entry: "landscape" })} icon={<FormatGlyph brand={brand} w={16} h={9} />} />
         <Shortcut label="Custom size" onClick={() => openCreate({ cat: "custom" })} icon={<Ruler className="size-[22px]" strokeWidth={1.5} />} />
-        <Divider />
+        <span className="mx-1 my-3 w-px flex-none bg-line-soft" aria-hidden />
         <Shortcut label="Brand" onClick={() => nav("/brands?new=template")} icon={<Palette className="size-[22px]" strokeWidth={1.5} />} />
         <Shortcut label="Research" onClick={() => nav("/research?new=1")} icon={<Radar className="size-[22px]" strokeWidth={1.5} />} />
         <Shortcut label="Voices" onClick={() => nav("/library")} icon={<Headphones className="size-[22px]" strokeWidth={1.5} />} />
-        <Shortcut label="Ask Claude" onClick={() => nav("/claude")} icon={<MessageSquareText className="size-[22px]" strokeWidth={1.5} />} />
+        <Shortcut label={`Ask ${who}`} onClick={() => nav("/claude")} icon={<MessageSquareText className="size-[22px]" strokeWidth={1.5} />} />
+        </ScrollRow>
       </nav>
+
+      {!!data?.upcoming.length && (
+        <Section title="Next to post" actions={<Link to="/plan" className="text-body text-cobalt hover:underline">See the plan</Link>}>
+          <NextUp projects={data.upcoming} brandName={(slug) => data.brands.find((b) => b.slug === slug)?.name || slug} />
+        </Section>
+      )}
 
       <Section title="Continue working" actions={<Link to="/projects" className="text-body text-cobalt hover:underline">See all</Link>}>
         {data?.projects.length === 0 ? (
@@ -93,7 +100,7 @@ export default function Home() {
                   {r.name} <span className="font-normal text-ink-3">@{r.handle}</span>
                 </span>
                 <span className="hidden text-caption text-ink-2 tabular-nums sm:inline">
-                  {r.posts} posts · typical {fmt(r.median_views)} views
+                  {count(r.posts, "post")} · typical {fmt(r.median_views)} views
                 </span>
                 <span className="text-caption text-ink-3">{ago(r.scraped_at)}</span>
               </Link>
@@ -144,8 +151,8 @@ function HomeSearch({ onCreate, onAsk }: { onCreate: (q: string) => void; onAsk:
   };
 
   return (
-    <div ref={box} className="relative mx-auto mt-8 max-w-[720px] text-left">
-      <label className="flex h-14 items-center gap-3 rounded-2xl border border-line bg-raised px-5 text-ink shadow-[0_8px_24px_rgb(0_0_0/0.3)] transition-colors duration-150 focus-within:border-cobalt focus-within:ring-4 focus-within:ring-cobalt/15">
+    <div ref={box} className="relative mx-auto mt-8 max-w-[560px] text-left">
+      <label className="flex h-14 items-center gap-3 rounded-2xl border border-line bg-raised px-5 text-ink shadow-[0_8px_24px_rgb(0_0_0/0.3)] transition-colors duration-150 focus-within:border-cobalt focus-within:ring-2 focus-within:ring-cobalt/20">
         <Search className="size-5 flex-none text-ink-3" strokeWidth={1.5} />
         <input
           value={q}
@@ -157,8 +164,10 @@ function HomeSearch({ onCreate, onAsk }: { onCreate: (q: string) => void; onAsk:
             if (e.key === "Enter") (e.preventDefault(), go(hits[active]));
             if (e.key === "Escape") setOpen(false);
           }}
-          placeholder="Search projects, brands and research, or describe something to make"
-          aria-label="Search"
+          placeholder="Search, or describe something to make"
+          role="combobox"
+          aria-label="Search projects, brands and research, or describe something to make"
+          aria-activedescendant={open && hits.length ? `home-hit-${active}` : undefined}
           aria-expanded={open && hits.length > 0}
           aria-controls="home-search-results"
           className="h-full min-w-0 flex-1 bg-transparent text-ui placeholder:text-ink-3 focus:outline-none focus-visible:outline-none"
@@ -168,7 +177,7 @@ function HomeSearch({ onCreate, onAsk }: { onCreate: (q: string) => void; onAsk:
       {open && hits.length > 0 && (
         <ul id="home-search-results" role="listbox" className="absolute inset-x-0 top-full z-20 mt-2 overflow-hidden rounded-xl border border-line-soft bg-raised py-1.5 shadow-float">
           {hits.map((h, i) => (
-            <li key={h.key} role="option" aria-selected={i === active}>
+            <li key={h.key} id={`home-hit-${i}`} role="option" aria-selected={i === active}>
               <button onMouseEnter={() => setActive(i)} onClick={() => go(h)} className={cx("flex w-full items-center gap-3 px-4 py-2.5 text-left transition-colors duration-100", i === active && "bg-line-soft")}>
                 <span className="flex size-6 flex-none items-center justify-center">{h.icon}</span>
                 <span className="min-w-0 flex-1 truncate text-body">{h.label}</span>
@@ -183,23 +192,14 @@ function HomeSearch({ onCreate, onAsk }: { onCreate: (q: string) => void; onAsk:
 }
 
 // ---------------------------------------------------------------- shortcuts
-function Shortcut({ label, icon, onClick, primary }: { label: string; icon: ReactNode; onClick: () => void; primary?: boolean }) {
+function Shortcut({ label, icon, onClick }: { label: string; icon: ReactNode; onClick: () => void }) {
   return (
     <button onClick={onClick} className="group flex w-[84px] flex-none flex-col items-center gap-2 py-1">
-      <span
-        className={cx(
-          "flex size-14 items-center justify-center rounded-full transition-[background-color,border-color,transform] duration-150 group-hover:-translate-y-0.5 group-active:scale-95",
-          primary ? "bg-cobalt-fill text-white group-hover:bg-cobalt-fill-hover" : "border border-line-soft bg-surface text-ink-2 group-hover:border-ink-3/50 group-hover:text-ink"
-        )}
-      >
-        {icon}
-      </span>
+      <span className="flex size-14 items-center justify-center rounded-full border border-line-soft bg-surface text-ink-2 transition-[color,border-color,transform] duration-150 group-hover:border-ink-3/50 group-hover:text-ink group-active:scale-95">{icon}</span>
       <span className="text-caption text-ink-2 group-hover:text-ink">{label}</span>
     </button>
   );
 }
-
-const Divider = () => <span className="mx-1 my-3 w-px flex-none bg-line-soft" aria-hidden />;
 
 /** A tiny format silhouette in the brand's colours: the shape tells you the aspect ratio. */
 function FormatGlyph({ brand, w, h, stack, bars }: { brand?: BrandSummary; w: number; h: number; stack?: boolean; bars?: boolean }) {
