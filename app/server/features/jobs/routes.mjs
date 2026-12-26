@@ -1,14 +1,15 @@
-// Jobs: list, read, cancel, stream one job, and one event stream for the activity dock.
+// Jobs: list, read, cancel, stream one job, and one event stream for every open page.
 import { streamSSE } from "hono/streaming";
 import { cancelJob, getJob, listJobs, subscribe, summary } from "../../core/jobs.mjs";
 import { bad } from "../../core/http.mjs";
+import { onFilesChanged } from "../../core/watch.mjs";
 
 export function registerJobs(app) {
   app.get("/api/jobs", (c) => c.json(listJobs({ brand: c.req.query("brand"), project: c.req.query("project"), kind: c.req.query("kind") }).slice(0, 100).map(summary)));
   app.get("/api/jobs/:id", (c) => {
     const j = getJob(c.req.param("id"));
     if (!j) throw bad("Job not found", 404);
-    return c.json({ ...summary(j), log: j.log, events: j.events });
+    return c.json({ ...summary(j), log: j.log, events: j.events, draft: j.draft });
   });
   app.post("/api/jobs/:id/cancel", (c) => c.json({ ok: cancelJob(c.req.param("id")) }));
   app.get("/api/jobs/:id/stream", (c) => {
@@ -29,7 +30,7 @@ export function registerJobs(app) {
         if (e.type === "end") queue.then(finish);
       });
       stream.onAbort(() => finish());
-      const snap = { ...summary(j), log: [...j.log], events: [...j.events] };
+      const snap = { ...summary(j), log: [...j.log], events: [...j.events], draft: j.draft };
       await stream.writeSSE({ event: "snapshot", data: JSON.stringify(snap) });
       for (const e of pending) await stream.writeSSE({ event: e.type, data: JSON.stringify(e) });
       ready = true;
@@ -38,13 +39,13 @@ export function registerJobs(app) {
       off();
     });
   });
-  // One stream for the dock: start/end of every job
+  // One stream for every open page: how each job is doing, and which projects and brands changed on disk
   app.get("/api/events", (c) =>
     streamSSE(c, async (stream) => {
       const seen = new Map();
       const tick = async () => {
         for (const j of listJobs().slice(0, 30)) {
-          const sig = j.status + j.log.length + j.events.length;
+          const sig = j.status + j.log.length + ":" + j.events.length;
           if (seen.get(j.id) !== sig) {
             seen.set(j.id, sig);
             await stream.writeSSE({ event: "job", data: JSON.stringify(summary(j)) });
@@ -52,9 +53,16 @@ export function registerJobs(app) {
         }
       };
       let alive = true;
-      stream.onAbort(() => (alive = false));
+      const changed = new Set();
+      const off = onFilesChanged((thing) => changed.add(thing));
+      stream.onAbort(() => ((alive = false), off()));
       while (alive) {
         await tick();
+        if (changed.size) {
+          const things = [...changed];
+          changed.clear();
+          await stream.writeSSE({ event: "files", data: JSON.stringify(things) });
+        }
         await stream.sleep(700);
       }
     })

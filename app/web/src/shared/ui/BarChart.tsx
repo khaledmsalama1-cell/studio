@@ -22,12 +22,12 @@ export function BarChart({ bars, unit = "×", reference = 1, max: maxProp }: { b
             onMouseEnter={() => setHover(i)}
             onMouseLeave={() => setHover(null)}
           >
-            <span role="cell" className={`truncate text-caption ${i === best ? "text-ink" : "text-ink-2"}`}>{b.label}</span>
+            <span role="cell" className={`truncate text-caption first-letter:uppercase ${i === best ? "text-ink" : "text-ink-2"}`}>{b.label}</span>
             <span role="cell" className="relative h-5">
               {refX != null && <span className="absolute -top-1 -bottom-1 border-l border-dashed border-ink-3/60" style={{ left: `${refX}%` }} aria-hidden />}
               <span className={`absolute top-1 left-0 h-3 rounded-r-[4px] transition-opacity duration-150 ${i === best ? "bg-cobalt" : "bg-ink-3/35"}`} style={{ width: `${Math.max(w, 0.6)}%`, opacity: hover == null || hover === i ? 1 : 0.45 }} />
             </span>
-            <span role="cell" className={`text-right text-caption tabular-nums ${i === best ? "font-medium text-ink" : "text-ink-2"}`}>{b.value == null ? "–" : `${b.value.toFixed(unit === "×" ? 1 : 0)}${unit}`}</span>
+            <span role="cell" className={`text-right text-caption tabular-nums ${i === best ? "font-medium text-ink" : "text-ink-2"}`}>{b.value == null ? "–" : `${b.value.toFixed(unit === "×" ? 1 : 0)}${unit}`}{b.note && <span className="sr-only">, {b.note}</span>}</span>
             {hover === i && b.note && (
               <span className="pointer-events-none absolute right-0 bottom-full z-10 mb-1 rounded-md bg-inverse px-2.5 py-1.5 text-meta whitespace-nowrap text-on-inverse shadow-float">
                 {b.label}: {b.value?.toFixed(2)}

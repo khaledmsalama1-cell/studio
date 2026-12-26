@@ -23,7 +23,10 @@ export const MODELS = [
 ];
 
 export function PermissionsSection({ data, save }: { data: SettingsData; save: Saver }) {
-  const { activeId } = useAgents();
+  const { activeId, active } = useAgents();
+  const who = AGENT_SHORT[activeId];
+  // Some agents can stop and ask; for the rest, a switch that's off is a no
+  const asks = active?.talks ?? true;
   const cl = data.claude;
   const plan = cl.permissionMode === "plan";
   const has = (g: Group) => groupOn(cl.allowedTools, g.tools);
@@ -35,19 +38,19 @@ export function PermissionsSection({ data, save }: { data: SettingsData; save: S
   };
   return (
     <>
-      <Section title="How the agent works" desc="Tasks you start from the studio run in the background, where the agent can't stop to ask you. Pick whether it goes ahead or comes back with a plan.">
+      <Section title="How the agent works" desc={`Pick whether ${who} gets going right away, or shows you a plan first.`}>
         <Choice
-          label="How Claude works"
+          label={`How ${who} works`}
           cols={2}
           value={plan ? "plan" : "do"}
           onChange={(v) => put({ permissionMode: permissionMode(cl.allowedTools, v === "plan") })}
           options={[
             { id: "do", icon: Play, title: "Do the work", desc: "Make the changes, then tell you what it did" },
-            { id: "plan", icon: FileSearch, title: "Plan first", desc: "Look around and propose a plan without changing anything" },
+            { id: "plan", icon: FileSearch, title: "Plan first", desc: asks ? "Look around and propose a plan. It starts when you say so" : "Look around and propose a plan without changing anything" },
           ]}
         />
       </Section>
-      <Section title="What the agent can do on its own" desc="Anything switched off is refused, and the task tells you what it couldn't do.">
+      <Section title={`What ${who} can do without asking`} desc={asks ? "For anything switched off, it stops and asks you first." : `${who} can't stop to ask you, so anything switched off is refused, and it tells you what it couldn't do.`}>
         <Rows>
           {GROUPS.map((g) => (
             <Row key={g.id} icon={g.icon} label={g.label} desc={g.desc}>
@@ -55,7 +58,7 @@ export function PermissionsSection({ data, save }: { data: SettingsData; save: S
             </Row>
           ))}
         </Rows>
-        {plan && <p className="mt-2 text-caption text-ink-3">In Plan first, the agent only reads. Switch to Do the work to use these</p>}
+        {plan && <p className="mt-2 text-caption text-ink-3">{asks ? "These apply once you've said yes to the plan" : "In Plan first, the agent only reads. Switch to Do the work to use these"}</p>}
         {activeId !== "claude" && (
           <p className="mt-3 flex gap-2 rounded-lg bg-ground px-3 py-2 text-caption text-ink-2">
             <TriangleAlert className="mt-0.5 size-4 flex-none text-ink-3" />
@@ -66,12 +69,12 @@ export function PermissionsSection({ data, save }: { data: SettingsData; save: S
         )}
         {extra.length > 0 && (
           <div className="mt-4">
-            <p className="mb-2 text-caption text-ink-2">Also allowed, added by apps</p>
+            <p className="mb-2 text-caption text-ink-2">Also allowed, added by an app or by you with Always allow</p>
             <div className="flex flex-wrap gap-2">
               {extra.map((t) => (
                 <span key={t} className="inline-flex h-8 items-center gap-1.5 rounded-full border border-line-soft bg-surface pr-1.5 pl-3 font-mono text-meta">
                   {t}
-                  <button aria-label={`Remove ${t}`} className="flex size-5 items-center justify-center rounded-full text-ink-3 hover:bg-line-soft hover:text-ink" onClick={() => put({ allowedTools: cl.allowedTools.filter((x) => x !== t) })}>
+                  <button aria-label={`Remove ${t}`} className="flex size-5 items-center justify-center rounded-full text-ink-3 hover:bg-hover hover:text-ink" onClick={() => put({ allowedTools: cl.allowedTools.filter((x) => x !== t) })}>
                     <X className="size-3" />
                   </button>
                 </span>

@@ -1,76 +1,74 @@
-// Create rules: the format catalogue, matching and grouping templates, and filling placeholders.
+// Create rules: the formats and sizes on offer, matching templates, filling placeholders, and what the agent is asked.
 import type { BrandSummary, Scene } from "@/shared/api/types";
 import type { Template } from "./api";
 
-export type Cat = "for-you" | "templates" | "short" | "social" | "stories" | "long" | "custom" | "idea";
-export type Entry = {
-  id: string;
-  preset: string;
-  name: string;
-  note: string;
-  cats: Cat[];
-  keywords: string;
-  look: "phone" | "stack" | "flat" | "story" | "screen";
-  sample: (b: BrandSummary) => Scene;
-  claim?: string; // what Claude should make, if a description is given
-  template?: string; // id in the studio-templates registry
-};
-
-/** A short product line for samples: the tagline up to its first comma or period */
-export const product = (b: BrandSummary) => b.tagline?.split(/[.,]/)[0] || b.name;
-
-/** Every format the picker offers, with the scene its tile shows in the chosen brand */
-export const ENTRIES: Entry[] = [
-  { id: "reel", preset: "reel", name: "Reel", note: "Instagram, TikTok, Shorts", cats: ["for-you", "short"], keywords: "reel instagram tiktok short vertical video 9:16", look: "phone", sample: () => ({ type: "hook", text: "3 things nobody *tells* you", say: "Stop scrolling, this one matters" }) },
-  { id: "promo", preset: "promo", name: "Product promo", note: "Hook, product, proof, call to action", cats: ["for-you", "short"], keywords: "promo product ad advert launch sale video", look: "phone", sample: () => ({ type: "stat", value: "4.9★", text: "from real customers", say: "And people love it" }) },
-  { id: "tiktok", preset: "reel", name: "TikTok video", note: "9:16 with captions", cats: ["short"], keywords: "tiktok video vertical", look: "phone", sample: () => ({ type: "point", kicker: "01", text: "The mistake everyone makes", say: "First, the mistake everyone makes" }) },
-  { id: "short", preset: "reel", name: "YouTube Short", note: "9:16, under a minute", cats: ["short"], keywords: "youtube short shorts vertical", look: "phone", sample: () => ({ type: "list", text: "In 30 seconds", items: ["Why it works", "How to start", "What to avoid"], say: "Here's the whole thing in thirty seconds" }) },
-  { id: "carousel", preset: "carousel", name: "Carousel", note: "Instagram, LinkedIn · swipeable slides", cats: ["for-you", "social"], keywords: "carousel slides swipe instagram linkedin 4:5", look: "stack", sample: (b) => ({ type: "hook", text: `How ${b.name} does it`, sub: "Swipe →" }) },
-  { id: "post", preset: "post", name: "Feed post", note: "Instagram, Facebook · 4:5", cats: ["for-you", "social"], keywords: "post feed instagram facebook 4:5 portrait", look: "flat", sample: (b) => ({ type: "hook", text: product(b), sub: b.name }) },
-  { id: "square", preset: "square", name: "Square post", note: "1:1 for any feed", cats: ["social"], keywords: "square post 1:1 feed", look: "flat", sample: (b) => ({ type: "point", kicker: "Tip", text: "One small change, a better result", sub: b.name }) },
-  { id: "quote", preset: "square", name: "Quote card", note: "A review or a line worth sharing", cats: ["social"], keywords: "quote review testimonial card", look: "flat", sample: () => ({ type: "quote", text: "Honestly the best I've had", author: "A happy customer" }) },
-  { id: "story", preset: "story", name: "Story frames", note: "Instagram, Facebook stories", cats: ["for-you", "stories"], keywords: "story stories frames 9:16", look: "story", sample: (b) => ({ type: "cta", text: b.ctas?.[0] || "Link in bio", button: "Tap to shop" }) },
-  { id: "landscape", preset: "landscape", name: "YouTube video", note: "16:9 with voiceover", cats: ["for-you", "long"], keywords: "youtube landscape 16:9 horizontal video long", look: "screen", sample: () => ({ type: "list", text: "Three things to know", items: ["Start here", "Then this", "Finally"], say: "Three things you need to know" }) },
-  { id: "linkedin-video", preset: "landscape", name: "LinkedIn video", note: "16:9 with captions", cats: ["long"], keywords: "linkedin video landscape 16:9 b2b", look: "screen", sample: (b) => ({ type: "hook", text: `What ${b.name} learned`, say: "Here's what we learned" }) },
+export type Format = { id: string; name: string; plural: string; note: string; keywords: string };
+/** The formats on offer, in the order they're shown everywhere. `keywords` are what people call them */
+export const FORMATS: Format[] = [
+  { id: "reel", name: "Reel", plural: "Reels", note: "Instagram, TikTok, Shorts", keywords: "short vertical video tiktok instagram youtube shorts 9:16" },
+  { id: "carousel", name: "Carousel", plural: "Carousels", note: "Slides to swipe", keywords: "slides swipe instagram linkedin 4:5" },
+  { id: "post", name: "Post", plural: "Posts", note: "Instagram, Facebook", keywords: "feed instagram facebook portrait graphic 4:5" },
+  { id: "story", name: "Story", plural: "Stories", note: "Instagram, Facebook", keywords: "stories frames instagram facebook 9:16" },
+  { id: "landscape", name: "Video", plural: "Videos", note: "YouTube, LinkedIn", keywords: "youtube linkedin landscape horizontal wide long website 16:9" },
+  { id: "promo", name: "Promo", plural: "Promos", note: "Sells one product", keywords: "product ad advert launch sale short vertical video 9:16" },
+  { id: "square", name: "Square", plural: "Squares", note: "Any feed, quotes", keywords: "post quote review testimonial card feed 1:1" },
 ];
 
-export const LOOK: Record<string, Entry["look"]> = { reel: "phone", promo: "phone", landscape: "screen", carousel: "stack", post: "flat", square: "flat", story: "story" };
-export const FORMAT_NAME: Record<string, string> = { reel: "Reels", promo: "Promos", landscape: "Video", carousel: "Carousels", post: "Posts", square: "Square", story: "Stories" };
+export type Size = { name: string; w: number; h: number; keywords?: string };
+export const SIZES: Size[] = [
+  { name: "X post", w: 1600, h: 900, keywords: "twitter" },
+  { name: "LinkedIn banner", w: 1584, h: 396 },
+  { name: "YouTube thumbnail", w: 1280, h: 720 },
+  { name: "Pinterest pin", w: 1000, h: 1500 },
+  { name: "Facebook cover", w: 1640, h: 624 },
+];
+export const sizeOk = (n: number) => n >= 200 && n <= 4096;
 
-/** Placeholders shown in previews; the real values are filled from brand.json when the project is created */
-export const preview = (s: Scene, b: BrandSummary): Scene => {
-  const v: Record<string, string> = { brand: b.name, product: b.name, cta: b.ctas?.[0] || "Follow for more", topic: "your topic", audience: "you", handle: `@${b.slug}` };
+const hits = (text: string, q: string) => {
+  const words = q.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  return words.length > 0 && words.every((w) => text.toLowerCase().includes(w));
+};
+export const matchFormats = (q: string) => FORMATS.filter((f) => hits(`${f.name} ${f.plural} ${f.note} ${f.keywords}`, q));
+export const matchSizes = (q: string) => SIZES.filter((s) => hits(`${s.name} ${s.w} ${s.h} ${s.keywords || ""}`, q));
+/** A search like "reel" is a format; a few words are something to make */
+export const isIdea = (q: string) => q.trim().split(/\s+/).length >= 3;
+
+/** Studio templates in format order, narrowed by format, topic and search */
+export function findTemplates(templates: Template[], { format = "", topic = "", q = "" }: { format?: string; topic?: string; q?: string } = {}) {
+  const order = FORMATS.map((f) => f.id);
+  return templates
+    .filter((t) => t.kind === "studio" && (!format || t.format === format) && (!topic || t.category === topic) && (!q.trim() || hits(`${t.name} ${t.description} ${t.category} ${t.format} ${(t.tags || []).join(" ")}`, q)))
+    .sort((a, b) => order.indexOf(a.format!) - order.indexOf(b.format!));
+}
+/** The topics templates are sorted under, most used first */
+export function topicsOf(templates: Template[]) {
+  const n = new Map<string, number>();
+  for (const t of templates) if (t.kind === "studio") n.set(t.category, (n.get(t.category) || 0) + 1);
+  return [...n].sort((a, b) => b[1] - a[1]).map(([topic]) => topic);
+}
+/** A few templates that don't look alike: one of each format in turn */
+export function mixTemplates(templates: Template[], limit: number) {
+  const byFormat = FORMATS.map((f) => findTemplates(templates, { format: f.id }));
+  const out: Template[] = [];
+  for (let i = 0; out.length < limit && byFormat.some((l) => l[i]); i++) out.push(...byFormat.flatMap((l) => l[i] || []));
+  return out.slice(0, limit);
+}
+
+/** A template's scene with the brand's words in its placeholders, the way creating a project fills them */
+export const fillTemplate = (s: Scene, b: BrandSummary, topic = "your topic"): Scene => {
+  const v: Record<string, string> = { brand: b.name, product: b.name, cta: b.ctas?.[0] || "Follow for more", topic, audience: "you", handle: `@${b.slug}` };
   const f = (x: unknown): unknown => (typeof x === "string" ? x.replace(/\{\{(\w+)\}\}/g, (m, k) => v[k] ?? m) : Array.isArray(x) ? x.map(f) : x);
   return Object.fromEntries(Object.entries(s).map(([k, x]) => [k, f(x)])) as Scene;
 };
 
-
-/** A registry template as a picker tile */
-export function toEntry(t: Template): Entry {
-  const first = t.scenes?.[0] || { type: "hook", text: t.name };
-  return { id: `tpl-${t.id}`, preset: t.format || "reel", name: t.name, note: t.description, cats: [], keywords: "", look: LOOK[t.format || "reel"] || "phone", sample: (b) => preview(first as Scene, b), template: t.id };
-}
-
-/** Formats matching a search, or the ones in a category */
-export const matchEntries = (q: string, cat: Cat) => (q ? ENTRIES.filter((e) => `${e.name} ${e.note} ${e.keywords}`.toLowerCase().includes(q)) : ENTRIES.filter((e) => e.cats.includes(cat)));
-
-/** Studio templates matching a search */
-export const matchTemplates = (templates: Template[], q: string, limit = 12) =>
-  q ? templates.filter((t) => t.kind === "studio" && `${t.name} ${t.description} ${t.category} ${(t.tags || []).join(" ")}`.toLowerCase().includes(q)).slice(0, limit) : [];
-
-/** Templates for the Templates view: studio ones in format order, filtered by format and category, plus external starters */
-export function groupTemplates(templates: Template[], format: string, category: string) {
-  const order = Object.keys(FORMAT_NAME);
-  const studio = templates.filter((t) => t.kind === "studio").sort((x, y) => order.indexOf(x.format!) - order.indexOf(y.format!));
-  return {
-    studio,
-    external: templates.filter((t) => t.kind === "external"),
-    formats: order.filter((f) => studio.some((t) => t.format === f)),
-    categories: [...new Set(studio.filter((t) => !format || t.format === format).map((t) => t.category))].sort(),
-    list: studio.filter((t) => (!format || t.format === format) && (!category || t.category === category)),
-  };
-}
-
 /** What the agent is asked when someone starts from an idea */
-export const ideaPrompt = (brandSlug: string, idea: string) =>
-  `For brand ${brandSlug}: ${idea.trim()}. Pick the right formats, create the projects and write the scripts. Don't record voiceovers or render yet; list the projects you made.`;
+export const ideaPrompt = (idea: string) =>
+  `${idea.trim()}. Pick the right formats, create the projects and write the scripts. Don't record voiceovers or render yet; list the projects you made.`;
+
+/** What the agent is asked when a project was just made for it to write */
+export function writePrompt({ dir, topic, format, template, video }: { dir: string; topic: string; format: string; template?: string; video: boolean }) {
+  const then = video ? "Don't record the voiceover or render yet." : "Then render it.";
+  return template
+    ? `${dir} was created from the "${template}" template. Keep its scene structure, but rewrite every scene's on-screen text${video ? " and voiceover line" : ""} for this topic in the brand's voice, using the scriptwriter agent: ${topic.trim()}. Fill brief.md. ${then}`
+    : `Write the ${format.toLowerCase()} in ${dir}: fill brief.md, then write content.json with the scriptwriter agent (3 hook options in the brief first). Topic: ${topic.trim()}. ${then}`;
+}

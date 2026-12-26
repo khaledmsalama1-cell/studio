@@ -13,6 +13,7 @@ import {
   useCurrentFrame,
   useVideoConfig,
 } from "remotion";
+import { frameLayout, headlineType, sceneDir, sceneGround, sceneLayout, textDir } from "../../../scripts/lib/layout.mjs";
 import { captionChunks, sceneTiming } from "./timing";
 import type { Props, Scene } from "./types";
 
@@ -63,49 +64,55 @@ function SceneView({ scene, props, withCaptions }: { scene: Scene; props: Props;
   const { colors, fonts, handle } = props.project.brand;
   const { width, height } = props.content;
   const landscape = width > height;
-  const bgKey = scene.bg ?? (scene.type === "hook" || scene.type === "cta" ? "primary" : "bg");
+  const bgKey = sceneGround(scene);
+  const dir = sceneDir(scene);
+  const frame = scene.type === "media" && scene.frame ? frameLayout(sceneLayout({ width, height }), scene.frame, dir) : null;
+  const full = scene.type === "media" && !frame;
   const bg = { primary: colors.primary, secondary: colors.secondary, accent: colors.accent, bg: colors.background }[bgKey];
   const fg = bgKey === "primary" ? colors.secondary : colors.ink;
   const accent = bgKey === "accent" ? colors.primary : colors.accent;
   const display: React.CSSProperties = {
     fontFamily: `"${fonts.display?.family ?? "Inter"}", sans-serif`,
     fontWeight: fonts.display?.weight ?? 800,
-    lineHeight: 1.02,
-    letterSpacing: "-0.035em",
+    ...headlineType(dir),
   };
   const H = landscape ? 104 : 96;
-  const center = scene.type === "cta" || scene.type === "quote";
+  const center = scene.type === "cta" || scene.type === "quote" || (!!frame && !landscape);
   // Same safe area as the HyperFrames template (TikTok / Reels / Shorts on 1080x1920)
-  const pad = landscape ? "120px 140px 220px" : `300px 200px ${withCaptions ? height - (props.content.captions?.top ?? 1000) + 20 : 680}px 120px`;
-  const logo = props.project.logos?.mark ?? props.project.logos?.primary;
+  const pad = frame ? frame.pad.map((n) => `${n}px`).join(" ") : landscape ? "120px 140px 220px" : `300px 200px ${withCaptions ? height - (props.content.captions?.top ?? 1000) + (scene.type === "media" ? 40 : 20) : 680}px 120px`;
+  const logos = props.project.logos;
+  const logo = (bgKey === "primary" && logos?.onDark) || logos?.mark || logos?.primary;
   let i = 0;
 
   return (
-    <AbsoluteFill style={{ background: scene.type === "media" ? "#000" : bg, color: fg }}>
+    <AbsoluteFill dir={dir} style={{ background: full ? "#000" : bg, color: fg }}>
       {scene.type === "media" && scene.src && (
+        <div style={{ position: "absolute", ...(frame ? { left: frame.left, top: frame.top, width: frame.width, height: frame.height, borderRadius: `${frame.radius}px ${frame.radius}px 0 0`, overflow: "hidden" } : { inset: 0 }) }}>
+        {
         /\.(mp4|mov|webm)$/i.test(scene.src) ? (
           <OffthreadVideo src={staticFile(scene.src)} muted style={{ width: "100%", height: "100%", objectFit: "cover" }} />
         ) : (
           <Img src={staticFile(scene.src)} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
-        )
+        )}
+        </div>
       )}
-      {scene.type === "media" && <AbsoluteFill style={{ background: "linear-gradient(to top, rgba(0,0,0,.72), rgba(0,0,0,0) 55%)" }} />}
+      {full && <AbsoluteFill style={{ background: withCaptions ? "linear-gradient(to top, rgba(0,0,0,.72), rgba(0,0,0,.55) 62%, rgba(0,0,0,0) 90%)" : "linear-gradient(to top, rgba(0,0,0,.72), rgba(0,0,0,0) 55%)" }} />}
       <AbsoluteFill
         style={{
           padding: pad,
           display: "flex",
           flexDirection: "column",
-          justifyContent: scene.type === "media" ? "flex-end" : withCaptions ? "flex-start" : "center",
+          justifyContent: frame ? "center" : full ? "flex-end" : withCaptions ? "flex-start" : "center",
           alignItems: center ? "center" : "flex-start",
-          textAlign: center ? "center" : "left",
-          gap: 40,
+          textAlign: center ? "center" : "start",
+          gap: frame ? 24 : 40,
           fontFamily: `"${fonts.body?.family ?? "Inter"}", sans-serif`,
-          color: scene.type === "media" ? "#fff" : fg,
+          color: full ? "#fff" : fg,
         }}
       >
         {scene.type === "cta" && logo && (
           <Enter index={i++}>
-            <Img src={staticFile(`assets/brand/${logo}`)} style={{ width: 220, height: 220, objectFit: "contain" }} />
+            <Img src={staticFile(`assets/brand/${logo}`)} style={{ width: 440, height: 220, objectFit: "contain" }} />
           </Enter>
         )}
         {scene.kicker && (
@@ -123,7 +130,7 @@ function SceneView({ scene, props, withCaptions }: { scene: Scene; props: Props;
             “
           </Enter>
         )}
-        <Enter index={i++} style={{ ...display, fontSize: scene.type === "hook" || scene.type === "cta" ? H : H * 0.88 }}>
+        <Enter index={i++} style={{ ...display, fontSize: frame ? frame.headline : scene.type === "hook" || scene.type === "cta" ? H : H * 0.88 }}>
           <Rich text={scene.text} accent={accent} />
         </Enter>
         {scene.type === "hook" && <Enter index={i++} style={{ width: 160, height: 12, borderRadius: 6, background: accent }}>{null}</Enter>}
@@ -142,12 +149,12 @@ function SceneView({ scene, props, withCaptions }: { scene: Scene; props: Props;
         {scene.button && (
           <Enter
             index={i++}
-            style={{ ...display, fontSize: 52, padding: "32px 64px", borderRadius: 999, background: colors.accent, color: colors.primary }}
+            style={{ ...display, fontSize: 52, padding: "32px 64px", borderRadius: 999, background: accent, color: bgKey === "accent" ? colors.accent : colors.primary }}
           >
             {scene.button}
           </Enter>
         )}
-        {scene.type === "cta" && handle && <Enter index={i++} style={{ fontSize: 44, opacity: 0.8 }}>{handle}</Enter>}
+        {scene.type === "cta" && handle && <Enter index={i++} style={{ fontSize: 44, opacity: 0.8 }}><bdi>{handle}</bdi></Enter>}
       </AbsoluteFill>
     </AbsoluteFill>
   );
@@ -165,8 +172,10 @@ function Captions({ props }: { props: Props }) {
   if (idx < 0) return null;
   const chunk = chunks[idx];
   const pop = interpolate(t - chunk[0].start, [0, 0.12], [0.92, 1], { extrapolateRight: "clamp" });
+  const dir = textDir(words.map((w) => w.text).join(" "));
   return (
     <div
+      dir={dir}
       style={{
         position: "absolute",
         top: props.content.captions?.top ?? (landscape ? 800 : 1000),
@@ -180,7 +189,7 @@ function Captions({ props }: { props: Props }) {
         fontFamily: `"${fonts.display?.family ?? "Inter"}", sans-serif`,
         fontWeight: fonts.display?.weight ?? 800,
         fontSize: landscape ? 64 : 80,
-        lineHeight: 1.1,
+        lineHeight: dir === "rtl" ? 1.3 : 1.1,
         color: "#fff",
         WebkitTextStroke: "8px #000",
         paintOrder: "stroke fill",
@@ -207,7 +216,7 @@ export const BrandVideo: React.FC<Props> = (props) => {
     <AbsoluteFill style={{ background: props.project.brand.colors.background }}>
       {props.content.scenes.map((s, i) => (
         <Sequence key={i} from={Math.round(starts[i] * fps)} durationInFrames={Math.max(1, Math.round(durs[i] * fps))}>
-          <SceneView scene={s} props={props} withCaptions={capsOn && s.type !== "media"} />
+          <SceneView scene={s} props={props} withCaptions={capsOn} />
         </Sequence>
       ))}
       {capsOn && <Captions props={props} />}

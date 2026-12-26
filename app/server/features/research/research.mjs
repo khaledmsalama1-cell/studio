@@ -1,7 +1,7 @@
 // Research service: brands/<slug>/research/social/<platform>-<handle>/ (or research/social for no brand). No HTTP here.
 import fs from "node:fs";
 import path from "node:path";
-import { ROOT, slugOk, readJSON, readText, fileUrl } from "../../core/paths.mjs";
+import { ROOT, slugOk, readJSON, readText, fileUrl, relPath } from "../../core/paths.mjs";
 import { startJob } from "../../core/jobs.mjs";
 import { bad, need } from "../../core/http.mjs";
 import { node, script } from "../../core/scripts.mjs";
@@ -58,7 +58,7 @@ export function getResearchDetail(brand, key) {
   return {
     brand,
     key,
-    dir: path.relative(ROOT, d),
+    dir: relPath(d),
     data: readJSON(path.join(d, "posts.json")),
     summary: readJSON(path.join(d, "summary.json")),
     hooks: hooks?.map((h) => ({ ...h, frames: h.frames.map((f) => fileUrl(path.join(d, f))) })) || null,

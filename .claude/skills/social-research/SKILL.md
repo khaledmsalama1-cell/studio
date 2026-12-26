@@ -30,7 +30,7 @@ If yt-dlp fails on content that needs a login, offer `--cookies chromium` (uses 
 `npm run social:hooks -- <research dir> --top 5` → `hooks.md`. **Read the frame images** in `media/*/` to see the visual hook (on-screen text, faces, product, motion), not just the words.
 
 ## 4. Analyse → recommendations
-Read `report.md`, `hooks.md` and `summary.json` for each account. Write `brands/<slug>/research/social/insights.md`:
+Read `report.md`, `hooks.md` and `summary.json` for each account. `posted-<platform>/` holds the brand's own posts made here; their real opening lines are already in its report. Write `brands/<slug>/research/social/insights.md`:
 - **What wins**: 3–6 patterns backed by numbers ("≤15 s posts get 6.9× median views (3 posts) vs 0.8× for 16–30 s (6 posts)"). Always give the sample size; call anything under 5 posts a hunch.
 - **Hook patterns** of the top posts, rewritten as templates for this brand (add any new ones to `templates/copy/hooks.md` if they generalise).
 - **Format, length, cadence, timing** recommendations.

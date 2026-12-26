@@ -13,7 +13,7 @@ How a project is generated: `scripts/build.mjs` reads `content.json` (+ `caption
 
 Scene timing: with a voiceover, scene *i* starts on the first word of its `say` line (word counts are matched in order), so cuts land on speech. Without one, each scene uses its `duration`.
 
-Rules for hand-authored compositions (remove the markers first):
+Rules for hand-authored compositions (remove the markers first; the app then shows the finished file instead of the scene editor):
 1. Timed elements need `data-start`, `data-duration` and `class="clip"`.
 2. One paused timeline per composition, registered on `window.__timelines["<composition-id>"]`.
 3. Deterministic only — no `Math.random()`, `Date.now()`, network fetches at runtime.

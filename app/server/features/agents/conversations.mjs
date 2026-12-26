@@ -1,7 +1,8 @@
 // Conversations with agents: sending a task, and grouping agent jobs into threads.
 import { listJobs } from "../../core/jobs.mjs";
 import { bad, need } from "../../core/http.mjs";
-import { runAgent, agentStatus, agentSettings } from "./agents.mjs";
+import { agentStatus, agentSettings } from "./agents.mjs";
+import { runAgent } from "./run.mjs";
 
 /** Hand a task to an agent. A follow-up (sessionId) stays with the agent its conversation started with. */
 export async function sendToAgent({ prompt, sessionId, title, meta }) {

@@ -39,7 +39,7 @@ export function Connection({ c, masked, save, children }: { c: (typeof CONNECTIO
     if (open) setTimeout(() => input.current?.focus(), 0);
   }, [open]);
   return (
-    <div className="overflow-hidden rounded-[var(--radius-panel)] border border-line-soft bg-surface">
+    <div className="overflow-hidden rounded-panel border border-line-soft bg-surface">
       <div className="flex flex-wrap items-center gap-4 p-5">
         <span className="flex size-11 flex-none items-center justify-center rounded-xl bg-ground ring-1 ring-line-soft">
           <c.icon className="size-5 text-ink-2" strokeWidth={1.5} />
@@ -68,7 +68,7 @@ export function Connection({ c, masked, save, children }: { c: (typeof CONNECTIO
               </Button>
             </>
           ) : (
-            <Button size="sm" variant={open ? "secondary" : "primary"} onClick={toggle}>
+            <Button size="sm" onClick={toggle}>
               {open ? "Cancel" : "Connect"}
             </Button>
           )}
@@ -154,12 +154,12 @@ export function VoicePicker({ value, save }: { value: string | null; save: Saver
       <p className="mb-3 text-body font-medium">
         Default voice <span className="font-normal text-ink-3">for brands that haven't picked one</span>
       </p>
-      <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
+      <div className="grid gap-2 @xl:grid-cols-2 @5xl:grid-cols-3">
         {list.map((v) => {
           const on = v.voice_id === value;
           const tags = [v.labels?.gender, v.labels?.accent, v.labels?.age].filter(Boolean).join(", ");
           return (
-            <div key={v.voice_id} className={cx("flex items-center gap-2 rounded-lg border p-2 transition-colors duration-150", on ? "border-cobalt bg-cobalt-soft" : "border-line-soft hover:border-ink-3/50")}>
+            <div key={v.voice_id} className={cx("flex items-center gap-2 rounded-lg border p-2 transition-colors duration-150", on ? "border-ink bg-raised" : "border-line-soft hover:border-ink-3/50")}>
               <button onClick={() => play(v)} disabled={!v.preview_url} aria-label={`${playing === v.voice_id ? "Stop" : "Play"} ${v.name}`} className="flex size-8 flex-none items-center justify-center rounded-full bg-raised ring-1 ring-line-soft hover:text-cobalt disabled:opacity-40">
                 {playing === v.voice_id ? <Pause className="size-3.5" /> : <Play className="size-3.5" />}
               </button>
@@ -190,7 +190,7 @@ export function InstagramPicker({ accounts, save }: { accounts: NonNullable<Test
       {accounts.length ? (
         <div className="flex flex-wrap gap-2">
           {accounts.map((a) => (
-            <button key={a.id} onClick={() => save({ env: { META_IG_USER_ID: a.id } })} className={cx("flex h-10 items-center gap-2 rounded-full border px-4 text-body transition-colors duration-150", value === a.id ? "border-cobalt bg-cobalt-soft" : "border-line-soft hover:border-ink-3/50")}>
+            <button key={a.id} onClick={() => save({ env: { META_IG_USER_ID: a.id } })} className={cx("flex h-10 items-center gap-2 rounded-full border px-4 text-body transition-colors duration-150", value === a.id ? "border-ink bg-raised" : "border-line-soft hover:border-ink-3/50")}>
               @{a.username} <span className="text-caption text-ink-3">{a.page}</span>
               {value === a.id && <Check className="size-4 text-cobalt" />}
             </button>

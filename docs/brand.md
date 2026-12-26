@@ -19,6 +19,7 @@ brands/<slug>/
 | `visual.colors.*` | `brand.css` variables (`--brand-primary` …) in every HyperFrames project, Remotion props |
 | `visual.fonts.display/body` | Google Fonts import + `--font-display` / `--font-body` |
 | `visual.logo.mark/primary` | copied to `<project>/assets/brand/`, shown on CTA scenes and the slide corner bug |
+| `visual.logo.onDark` | copied there too, shown instead on CTA scenes that sit on the primary colour, and on the brand's page |
 | `visual.motion.energy` | animation speed/distance (`calm` / `medium` / `high`), `ease` = GSAP ease |
 | `voice.*` | scriptwriter + QA rules |
 | `audience`, `content_pillars` | campaign and calendar planning |

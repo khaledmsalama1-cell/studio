@@ -1,5 +1,6 @@
 // Settings service: what the Settings page reads and saves, key checks, one-click fixes and the system check.
-import { execFileSync } from "node:child_process";
+import { execFile } from "node:child_process";
+import { promisify } from "node:util";
 import { ROOT } from "../../core/paths.mjs";
 import { startJob } from "../../core/jobs.mjs";
 import { need } from "../../core/http.mjs";
@@ -52,7 +53,7 @@ const FIXES = { remotion: "setup:remotion", voice: "setup:voice", hooks: "setup:
 export function runFix(id) {
   const s = FIXES[id];
   need(s, "Unknown fix");
-  return startJob({ kind: "setup", title: `Set up · ${s.replace("setup:", "")}`, cmd: process.platform === "win32" ? "npm.cmd" : "npm", args: ["run", s], cwd: ROOT });
+  return startJob({ kind: "setup", title: `Set up · ${s.replace("setup:", "")}`, cmd: "npm", args: ["run", s], cwd: ROOT });
 }
 
 /** doctor.mjs output ("✔ label  detail" lines) as rows */
@@ -70,9 +71,10 @@ export const parseDoctor = (out) =>
 export async function systemCheck() {
   let out = "";
   try {
-    out = execFileSync(node, [script("doctor.mjs")], { cwd: ROOT, timeout: 60000 }).toString();
+    // Takes seconds, so it must not hold up other requests
+    ({ stdout: out } = await promisify(execFile)(node, [script("doctor.mjs")], { cwd: ROOT, timeout: 60000 }));
   } catch (e) {
-    out = (e.stdout || "").toString();
+    out = e.stdout || "";
   }
   const ag = await agentStatus(agentSettings().active);
   return [...parseDoctor(out), { ok: ag.ready, label: "Agent", detail: ag.ready ? `${ag.name} · ${ag.detail}` : `${ag.name}: ${ag.detail}. Connect it in Settings → Agents` }];

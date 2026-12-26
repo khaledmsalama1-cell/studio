@@ -6,6 +6,8 @@ import fs from "node:fs";
 import path from "node:path";
 import { execFileSync } from "node:child_process";
 import { parseArgs, die, ok, readJSON, writeJSON } from "./lib/util.mjs";
+import { frameLayout, headlineType, sceneDir, sceneGround, sceneLayout, textDir } from "./lib/layout.mjs";
+import { captionChunks, sceneTimes } from "./lib/timeline.mjs";
 
 const args = parseArgs();
 const dir = path.resolve(args._[0] || args.project || ".");
@@ -24,6 +26,8 @@ const H = content.height || 1920;
 const isStatic = !!content.static;
 const accent = project.brand?.colors?.accent || "#E4572E";
 const logo = project.logos?.mark || project.logos?.primary;
+// The brand can have a logo made for its primary colour
+const closing = (s) => (sceneGround(s) === "primary" && project.logos?.onDark) || logo;
 const energy = { calm: [0.9, 0.12, 40], medium: [0.6, 0.08, 60], high: [0.35, 0.05, 90] }[
   project.brand?.motion?.energy || "medium"
 ] || [0.6, 0.08, 60];
@@ -32,36 +36,17 @@ const ease = project.brand?.motion?.ease || "power3.out";
 const esc = (s = "") =>
   String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 // *word* -> accent emphasis
-const rich = (s = "") => esc(s).replace(/\*(.+?)\*/g, '<span style="color:var(--brand-accent)">$1</span>');
-const tokens = (s = "") => String(s).trim().split(/\s+/).filter(Boolean);
+const rich = (s = "") => esc(s).replace(/\*(.+?)\*/g, '<span style="color:var(--mark, var(--brand-accent))">$1</span>');
 const r2 = (n) => Math.round(n * 100) / 100;
+const isClip = (s) => s.type === "media" && /\.(mp4|mov|webm)$/i.test(s.src || "");
+const layout = sceneLayout({ width: W, height: H, isStatic, captionTop: content.captions?.top });
+const frameOf = (s) => (s.type === "media" && s.frame ? frameLayout(layout, s.frame, sceneDir(s)) : null);
+const frameBox = (f) => `position:absolute;left:${f.left}px;top:${f.top}px;width:${f.width}px;height:${f.height}px;border-radius:${f.radius}px ${f.radius}px 0 0;overflow:hidden`;
 
 // ---------- timing ----------
 const scenes = content.scenes || [];
 if (!scenes.length) die("content.json has no scenes");
-const starts = [];
-const durs = [];
-if (isStatic) {
-  scenes.forEach((_, i) => ((starts[i] = i * 3), (durs[i] = 3))); // 3s per slide keeps the readability checks quiet; we only snapshot
-} else if (hasVO && words.length) {
-  let cum = 0;
-  scenes.forEach((s, i) => {
-    const n = tokens(s.say).length;
-    if (i === 0) starts[i] = 0;
-    else if (n > 0 && cum < words.length) starts[i] = Math.max(starts[i - 1] + 0.4, words[cum].start - 0.05);
-    else starts[i] = Math.max(starts[i - 1] + 0.4, (words[Math.min(cum, words.length) - 1]?.end ?? 0) + 0.15);
-    cum += n;
-  });
-  const lastWordEnd = words[words.length - 1].end;
-  scenes.forEach((s, i) => {
-    if (i < scenes.length - 1) durs[i] = starts[i + 1] - starts[i];
-    else durs[i] = Math.max(s.duration || 2.5, lastWordEnd + (content.voiceover.tail ?? 1) - starts[i]);
-  });
-} else {
-  let t = 0;
-  scenes.forEach((s, i) => ((starts[i] = t), (durs[i] = s.duration || 3), (t += durs[i])));
-}
-const total = r2(starts.at(-1) + durs.at(-1));
+const { starts, durs, total } = sceneTimes(scenes, { isStatic, words: hasVO ? words : [], tail: content.voiceover?.tail });
 
 // ---------- scenes ----------
 const capsOn = !isStatic && hasVO && content.captions?.enabled !== false;
@@ -86,11 +71,19 @@ function sceneInner(s, i) {
     case "quote":
       return `${bug}<div class="quote-mark in">“</div><h2 class="headline in" style="--headline-size:84px">${rich(s.text)}</h2>${s.author ? `<p class="author in">— ${esc(s.author)}</p>` : ""}${page}`;
     case "media": {
-      const img = s.src && !/\.(mp4|mov|webm)$/i.test(s.src) ? `<img class="media-fill kb" src="${esc(s.src)}" alt="" />` : "";
-      return `${img}<div class="media-shade"></div>${bug}<div class="media-text">${s.text ? `<h2 class="headline in" style="--headline-size:96px">${rich(s.text)}</h2>` : ""}${sub}</div>${page}`;
+      // The words stand above the captions, on a shade that reaches them. Inline, so projects made before this get it too
+      const up = capsOn ? [' style="padding-bottom: calc(var(--h) - var(--cap-top, 1000px) + 40px)"', ' style="background: linear-gradient(to top, rgba(0, 0, 0, 0.72), rgba(0, 0, 0, 0.55) 62%, rgba(0, 0, 0, 0) 90%)"'] : ["", ""];
+      const img = s.src && !isClip(s) ? `<img class="media-fill kb" src="${esc(s.src)}" alt="" />` : "";
+      const f = frameOf(s);
+      if (f) {
+        const box = `position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;gap:24px;padding:${f.pad.map((n) => `${n}px`).join(" ")}${W > H ? "" : ";align-items:center;text-align:center"}`;
+        const text = s.text ? `<h2 class="headline in" style="--headline-size:${f.headline}px">${rich(s.text)}</h2>` : "";
+        return `${bug}<div style="${box}">${text}${sub}</div>${img ? `<div style="${frameBox(f)}">${img}</div>` : ""}${page}`;
+      }
+      return `${img}<div class="media-shade"${up[1]}></div>${bug}<div class="media-text"${up[0]}>${s.text ? `<h2 class="headline in" style="--headline-size:96px">${rich(s.text)}</h2>` : ""}${sub}</div>${page}`;
     }
     case "cta":
-      return `${logo ? `<img class="logo in" src="assets/brand/${logo}" alt="" />` : ""}<h2 class="headline in">${rich(s.text)}</h2>${sub}${s.button ? `<div class="button in">${esc(s.button)}</div>` : ""}${project.brand?.handle ? `<div class="handle in">${esc(project.brand.handle)}</div>` : ""}${page}`;
+      return `${closing(s) ? `<img class="logo in" src="assets/brand/${closing(s)}" alt="" />` : ""}<h2 class="headline in">${rich(s.text)}</h2>${sub}${s.button ? `<div class="button in">${esc(s.button)}</div>` : ""}${project.brand?.handle ? `<div class="handle in"><bdi>${esc(project.brand.handle)}</bdi></div>` : ""}${page}`;
     default:
       die(`Unknown scene type "${s.type}" (use hook, point, list, stat, quote, media, cta)`);
   }
@@ -98,39 +91,33 @@ function sceneInner(s, i) {
 
 const sceneHTML = scenes
   .map((s, i) => {
-    const bg = s.type === "media" ? "" : ` bg-${s.bg || (s.type === "hook" || s.type === "cta" ? "primary" : "bg")}`;
+    const bg = s.type === "media" && !s.frame ? "" : ` bg-${sceneGround(s)}`;
     const align = s.type === "cta" || s.type === "quote" || s.align === "center" ? " align-center" : "";
     const capCls = capsOn && s.type !== "media" ? " with-captions" : "";
     const timing = `data-start="${r2(starts[i])}" data-duration="${r2(durs[i])}" data-track-index="1"`;
     const video =
-      s.type === "media" && /\.(mp4|mov|webm)$/i.test(s.src || "")
-        ? `<video id="v${i}" class="clip media-fill" src="${esc(s.src)}" muted playsinline ${timing.replace('"1"', '"0"')}${
+      isClip(s)
+        ? `<video id="v${i}" class="clip media-fill"${s.frame ? ` style="${frameBox(frameOf(s))};z-index:1"` : ""} src="${esc(s.src)}" muted playsinline ${timing.replace('"1"', '"0"')}${
             s.trim ? ` data-media-start="${s.trim}"` : ""
           }></video>\n      `
         : "";
-    return `${video}<div id="s${i}" class="clip scene ${s.type}${bg}${align}${capCls}" ${timing}>${sceneInner(s, i)}</div>`;
+    return `${video}<div id="s${i}" dir="${sceneDir(s)}" class="clip scene ${s.type}${bg}${align}${capCls}" ${timing}>${sceneInner(s, i)}</div>`;
   })
   .join("\n      ");
 
 // ---------- captions ----------
 let capHTML = "";
-const capChunks = [];
+let capChunks = [];
 if (capsOn) {
-  const per = content.captions?.wordsPerChunk || 3;
-  let cur = [];
-  words.forEach((w, i) => {
-    cur.push({ ...w, i });
-    const endsSentence = /[.!?,;:]$/.test(w.text);
-    if (cur.length >= per || endsSentence || i === words.length - 1) (capChunks.push(cur), (cur = []));
-  });
+  capChunks = captionChunks(words, content.captions?.wordsPerChunk || 3);
+  const dir = textDir(words.map((w) => w.text).join(" "));
   capHTML = capChunks
-    .map((c, k) => {
-      const start = c[0].start;
-      const end = k < capChunks.length - 1 ? capChunks[k + 1][0].start : c.at(-1).end + 0.3;
-      return `<div id="c${k}" class="clip cap" data-start="${r2(start)}" data-duration="${r2(Math.max(0.1, end - start))}" data-track-index="2">${c
-        .map((w) => `<span id="w${w.i}" class="w">${esc(w.text)}</span>`)
-        .join("")}</div>`;
-    })
+    .map(
+      (c, k) =>
+        `<div id="c${k}" dir="${dir}" class="clip cap" data-start="${r2(c.start)}" data-duration="${r2(Math.max(0.1, c.end - c.start))}" data-track-index="2">${c.words
+          .map((w) => `<span id="w${w.i}" class="w">${esc(w.text)}</span>`)
+          .join("")}</div>`
+    )
     .join("\n      ");
 }
 
@@ -163,28 +150,32 @@ if (!isStatic) {
       tl.push(
         `tl.fromTo("#s${i} .in", { opacity: 0, y: ${y} }, { opacity: 1, y: 0, duration: ${d}, stagger: ${st}, ease: "${ease}" }, ${t});`
       );
-    if (s.type === "media" && !/\.(mp4|mov|webm)$/i.test(s.src || ""))
+    if (s.type === "media" && !isClip(s))
       tl.push(`tl.fromTo("#s${i} .kb", { scale: 1 }, { scale: 1.08, duration: ${r2(durs[i])}, ease: "none" }, ${r2(starts[i])});`);
   });
   capChunks.forEach((c, k) => {
-    tl.push(`tl.fromTo("#c${k}", { scale: 0.92 }, { scale: 1, duration: 0.12, ease: "back.out(2)" }, ${r2(c[0].start)});`);
-    c.forEach((w, j) => {
-      const off = j < c.length - 1 ? c[j + 1].start : c.at(-1).end + 0.3;
+    tl.push(`tl.fromTo("#c${k}", { scale: 0.92 }, { scale: 1, duration: 0.12, ease: "back.out(2)" }, ${r2(c.start)});`);
+    c.words.forEach((w, j) => {
+      const off = j < c.words.length - 1 ? c.words[j + 1].start : c.words.at(-1).end + 0.3;
       tl.push(`tl.set("#w${w.i}", { color: "${accent}" }, ${r2(w.start)}).set("#w${w.i}", { color: "#ffffff" }, ${r2(off)});`);
     });
   });
 }
 
-// Per-shape spacing: vertical video keeps clear of platform UI, landscape and static posts don't need to
-function layoutVars() {
-  const v =
-    W > H
-      ? { "pad-top": 120, "pad-right": 140, "pad-bottom": 220, "pad-left": 140, "cap-top": 800, "cap-left": 200, "cap-right": 200, "cap-size": 64, "headline-size": 104 }
-      : isStatic
-        ? { "pad-top": 200, "pad-right": 110, "pad-bottom": 160, "pad-left": 110, "headline-size": 104 }
-        : {};
-  if (content.captions?.top) v["cap-top"] = content.captions.top;
-  return Object.entries(v).map(([k, n]) => `--${k}:${n}px;`).join("");
+// The canvas and the spacing on it. Sizes whose short side isn't 1080 are laid out at 1080 and scaled
+function sizeCSS() {
+  const { scale, w, h, pad, cap, headline } = layout;
+  const vars = { w: W, h: H, "pad-top": pad[0], "pad-right": pad[1], "pad-bottom": pad[2], "pad-left": pad[3], "cap-top": cap.top, "cap-left": cap.left, "cap-right": cap.right, "cap-size": cap.size, "headline-size": headline };
+  const css = (o) => Object.entries(o).map(([k, n]) => `--${k}:${r2(n)}px;`).join("");
+  // Not in styles.css, which a project copies once: projects made before this get these too
+  const rtl = headlineType("rtl");
+  const rules = [
+    ".logo{width:440px}", // room for a logo with its name
+    ".bg-accent{--mark:var(--brand-primary)}.bg-accent .button{background:var(--brand-primary);color:var(--brand-accent)}",
+    `[dir=rtl] :is(.headline,.kicker,.stat,.button){letter-spacing:${rtl.letterSpacing}}[dir=rtl] .headline,.cap[dir=rtl]{line-height:${rtl.lineHeight}}`,
+    "[dir=rtl] .bug{left:auto;right:var(--pad-left)}[dir=rtl] .page{right:auto;left:var(--pad-right)}",
+  ].join("");
+  return `:root{${css(vars)}}${rules}${scale === 1 ? "" : `.scene,.cap{zoom:${scale};${css({ w, h })}}`}`;
 }
 
 // ---------- write ----------
@@ -211,8 +202,8 @@ html = html
   .replace(/(id="root"[\s\S]*?data-duration=")[^"]*(")/, `$1${total}$2`)
   .replace(/(id="root"[\s\S]*?data-width=")[^"]*(")/, `$1${W}$2`)
   .replace(/(id="root"[\s\S]*?data-height=")[^"]*(")/, `$1${H}$2`)
-  .replace(/<style id="size">[\s\S]*?<\/style>\n?\s*/, "")
-  .replace("</head>", `  <style id="size">:root{--w:${W}px;--h:${H}px;${layoutVars()}}</style>\n  </head>`);
+  .replace(/\s*<style id="size">[\s\S]*?<\/style>\s*/, "\n  ")
+  .replace("</head>", `  <style id="size">${sizeCSS()}</style>\n  </head>`);
 fs.writeFileSync(htmlPath, html);
 
 writeJSON(path.join(dir, "timing.json"), {

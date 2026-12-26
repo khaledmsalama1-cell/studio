@@ -11,12 +11,15 @@ import { registerHome } from "./features/home/routes.mjs";
 import { registerBrands } from "./features/brands/routes.mjs";
 import { registerVoices } from "./features/voices/routes.mjs";
 import { registerProjects } from "./features/projects/routes.mjs";
+import { registerPlan } from "./features/plan/routes.mjs";
+import { registerTrash } from "./features/trash/routes.mjs";
 import { registerResearch } from "./features/research/routes.mjs";
 import { registerAgents, registerChat } from "./features/agents/routes.mjs";
 import { registerJobs } from "./features/jobs/routes.mjs";
 import { registerSettings } from "./features/settings/routes.mjs";
 import { registerFiles } from "./features/files/routes.mjs";
 import { MIME } from "./core/stream.mjs";
+import { watchFiles } from "./core/watch.mjs";
 import { registerLibrary } from "./features/library/routes.mjs";
 import { registerRegistry } from "./features/registry/routes.mjs";
 import { registerApps } from "./features/apps/routes.mjs";
@@ -39,6 +42,8 @@ registerHome(app);
 registerBrands(app);
 registerVoices(app);
 registerProjects(app);
+registerPlan(app);
+registerTrash(app);
 registerResearch(app);
 registerChat(app);
 registerAgents(app);
@@ -60,6 +65,7 @@ app.get("*", (c) => {
   return new Response(fs.createReadStream(file), { headers: { "content-type": type, "cache-control": file.includes("/assets/") ? "public, max-age=31536000, immutable" : "no-cache" } });
 });
 
+watchFiles();
 serve({ fetch: app.fetch, hostname: "127.0.0.1", port: PORT }, () => {
   console.log(`Studio → http://127.0.0.1:${PORT}${DEV ? "  (API only; UI on :5173)" : ""}`);
 });

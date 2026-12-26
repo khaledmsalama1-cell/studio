@@ -54,7 +54,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
 
 export const clock = (t: number) => (Number.isFinite(t) ? `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, "0")}` : "0:00");
 
-/** Thin bar above the dock while something is playing. */
+/** Thin bar at the bottom while something is playing */
 export function NowPlaying() {
   const p = usePlayer();
   if (!p.track) return null;
@@ -81,7 +81,7 @@ export function NowPlaying() {
         aria-label="Position"
       />
       <span className="text-meta text-ink-3 tabular-nums">{clock(p.duration)}</span>
-      <button onClick={p.stop} className="rounded-md p-1 text-ink-3 transition-colors duration-150 hover:bg-line-soft hover:text-ink" aria-label="Close player">
+      <button onClick={p.stop} className="rounded-md p-1 text-ink-3 transition-colors duration-150 hover:bg-hover hover:text-ink" aria-label="Close player">
         <X className="size-4" />
       </button>
     </div>

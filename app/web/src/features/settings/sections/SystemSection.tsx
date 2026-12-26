@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Check, CircleDashed, LoaderCircle, RefreshCw, Wrench } from "lucide-react";
-import { useJobs } from "@/app/Layout";
+import { useShell } from "@/app/Layout";
 import { Button, ErrorNote } from "@/shared/ui/ui";
 import { Row, Rows, Section } from "../controls";
 import type { Doctor, SectionId } from "../types";
@@ -15,7 +15,7 @@ export const FIX: Record<string, { fix?: "remotion" | "voice" | "hooks"; connect
   META_ACCESS_TOKEN: { connect: "Meta" },
 };
 export function SystemSection({ doctor, fetching, refetch, go }: { doctor?: Doctor; fetching: boolean; refetch: () => void; go: (s: SectionId) => void }) {
-  const { jobs, openJob } = useJobs();
+  const { jobs, openJob } = useShell();
   const [err, setErr] = useState<unknown>(null);
   const setup = jobs.filter((j) => j.kind === "setup");
   const runningFix = (id: string) => setup.find((j) => j.status === "running" && j.title.endsWith(id));
@@ -36,7 +36,7 @@ export function SystemSection({ doctor, fetching, refetch, go }: { doctor?: Doct
   const run = async (id: string) => {
     setErr(null);
     try {
-      openJob((await runFix(id)).job.id);
+      openJob((await runFix(id)).job);
     } catch (e) {
       setErr(e);
     }

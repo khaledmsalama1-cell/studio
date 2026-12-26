@@ -1,227 +1,88 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { Link, useNavigate } from "react-router";
-import { Headphones, MessageSquareText, Palette, Plus, Radar, Ruler, Search, Sparkles } from "lucide-react";
-import type { BrandSummary } from "@/shared/api/types";
-import { ago, fmt } from "@/shared/format";
-import { useJobs, Section } from "@/app/Layout";
-import { ProjectTile } from "@/features/projects";
-import { StageWall } from "./StageWall";
-import { Button, Empty, cx } from "@/shared/ui/ui";
-import { BrandCard } from "@/features/brands";
-import { PLATFORM_LABEL } from "@/features/research";
-
-import { FORMAT_LABEL } from "@/features/projects";
-import { useBrands } from "@/features/brands/api";
-import { useOverview } from "./api";
+import { useState } from "react";
+import { Link } from "react-router";
+import type { BrandSummary, ProjectSummary } from "@/shared/api/types";
+import { Section } from "@/app/Layout";
+import { AGENT_SHORT, Composer, EMPTY, useAbout, useAgents, useSend, type Draft } from "@/features/agents";
+import { FirstBrand, useStudioBrand } from "@/features/brands";
+import { TemplateDialog, TemplateTile, mixTemplates, useCreate, useTemplates, type Template } from "@/features/create";
+import { NextUp, nextUp } from "@/features/plan";
+import { ContactSheet, ProjectTile, SheetBones } from "@/features/projects";
 import { useProjects } from "@/features/projects/api";
-import { useResearchList } from "@/features/research/api";
-import { searchStudio, type SearchResult } from "./model";
-import { AGENT_SHORT, useAgents } from "@/features/agents";
+import { ErrorNote, cx } from "@/shared/ui/ui";
+import { FormatSheets } from "./FormatSheets";
 
+const more = "text-body font-medium text-cobalt hover:underline";
+
+/** Ask for something, start something, or carry on */
 export default function Home() {
-  const { data } = useOverview();
-  const { openCreate } = useJobs();
-  const nav = useNavigate();
-  const brand = data?.brands[0];
+  const { brands, brand, chosen } = useStudioBrand();
+  const { data } = useProjects(chosen?.slug);
+  if (brands && !brand) return <FirstBrand />;
 
+  const projects = data?.filter((p) => p.status !== "archived");
+  const next = nextUp(projects || []).slice(0, 4);
   return (
     <>
-      {/* Hero: the stage. Your own frames stand on its floor; one question and one search sit in the open middle */}
-      <section className="relative mb-10 overflow-hidden rounded-[20px] bg-stage px-5 dark:ring-1 dark:ring-white/[0.08] pt-14 pb-16 text-center text-stage-ink md:px-10 lg:pb-28">
-        {data && <StageWall projects={data.projects} brands={data.brands} />}
-        <div className="relative">
-          <h1 className="text-[36px] leading-[1.05] tracking-[-0.03em] text-white md:text-[52px]">What will you make today?</h1>
-          <p className="mx-auto mt-3 flex max-w-[52ch] items-center justify-center gap-2 text-body text-stage-ink/75">
-            {/* Tally light: lit while something renders, like a camera that's recording */}
-            <span aria-hidden className={cx("size-2 rounded-full", data?.running.length ? "bg-signal shadow-[0_0_0_3px_rgb(245_197_24/0.18)]" : "bg-white/20")} />
-            {data
-              ? `${data.brands.length} ${data.brands.length === 1 ? "brand" : "brands"}, ${data.projects.length} ${data.projects.length === 1 ? "project" : "projects"}${data.running.length ? `, ${data.running.length} running now` : ""}`
-              : "Opening the studio"}
-          </p>
-          <div className="mx-auto max-w-[620px]">
-            <HomeSearch onCreate={(q) => openCreate({ query: q })} onAsk={(q) => nav("/claude", { state: { prompt: q } })} />
-          </div>
+      <Start brand={brand} />
+      {projects?.length !== 0 && (
+        <div className={cx("grid gap-x-12", next.length > 0 && "@5xl:grid-cols-[minmax(0,1fr)_320px]")}>
+          <Section title="Carry on" actions={<Link to="/projects" className={more}>All projects</Link>}>
+            {projects ? <Recent projects={projects} all={!chosen} /> : <SheetBones rows={1} />}
+          </Section>
+          {next.length > 0 && (
+            <Section title="Next to post" actions={<Link to="/plan" className={more}>Plan</Link>}>
+              <NextUp projects={next} />
+            </Section>
+          )}
         </div>
-      </section>
-
-      {/* Shortcuts: formats drawn in the brand's own colours, tools as quiet icons */}
-      <nav aria-label="Start something" className="mb-12 flex gap-2 overflow-x-auto pb-2 md:justify-center">
-        <Shortcut label="Create" onClick={() => openCreate()} icon={<Plus className="size-6" strokeWidth={1.75} />} primary />
-        <Divider />
-        <Shortcut label="Reel" onClick={() => openCreate({ entry: "reel" })} icon={<FormatGlyph brand={brand} w={9} h={16} />} />
-        <Shortcut label="Carousel" onClick={() => openCreate({ entry: "carousel" })} icon={<FormatGlyph brand={brand} w={4} h={5} stack />} />
-        <Shortcut label="Post" onClick={() => openCreate({ entry: "post" })} icon={<FormatGlyph brand={brand} w={4} h={5} />} />
-        <Shortcut label="Story" onClick={() => openCreate({ entry: "story" })} icon={<FormatGlyph brand={brand} w={9} h={16} bars />} />
-        <Shortcut label="YouTube" onClick={() => openCreate({ entry: "landscape" })} icon={<FormatGlyph brand={brand} w={16} h={9} />} />
-        <Shortcut label="Custom size" onClick={() => openCreate({ cat: "custom" })} icon={<Ruler className="size-[22px]" strokeWidth={1.5} />} />
-        <Divider />
-        <Shortcut label="Brand" onClick={() => nav("/brands?new=template")} icon={<Palette className="size-[22px]" strokeWidth={1.5} />} />
-        <Shortcut label="Research" onClick={() => nav("/research?new=1")} icon={<Radar className="size-[22px]" strokeWidth={1.5} />} />
-        <Shortcut label="Voices" onClick={() => nav("/library")} icon={<Headphones className="size-[22px]" strokeWidth={1.5} />} />
-        <Shortcut label="Ask Claude" onClick={() => nav("/claude")} icon={<MessageSquareText className="size-[22px]" strokeWidth={1.5} />} />
-      </nav>
-
-      <Section title="Continue working" actions={<Link to="/projects" className="text-body text-cobalt hover:underline">See all</Link>}>
-        {data?.projects.length === 0 ? (
-          <Empty title="Nothing in production yet" action={<Button variant="primary" icon={<Plus className="size-4" />} onClick={() => openCreate()}>Create something</Button>}>
-            Pick a format above. Every project is styled from a brand and saved here
-          </Empty>
-        ) : (
-          <div className="grid grid-cols-[repeat(auto-fill,minmax(200px,1fr))] gap-x-5 gap-y-8">
-            {data?.projects.slice(0, 10).map((p) => <ProjectTile key={p.brand + p.id} p={p} brand={data.brands.find((b) => b.slug === p.brand)} />)}
-          </div>
-        )}
-      </Section>
-
-      <Section title="Brands" actions={<Link to="/brands?new=template" className="text-body text-cobalt hover:underline">Add a brand</Link>}>
-        {data?.brands.length === 0 ? (
-          <Empty title="No brands yet" action={<Button variant="primary" onClick={() => nav("/brands?new=template")}>Add your first brand</Button>}>
-            Everything you make is styled from a brand: its colours, fonts, voice and audience
-          </Empty>
-        ) : (
-          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">{data?.brands.map((b) => <BrandCard key={b.slug} b={b} />)}</div>
-        )}
-      </Section>
-
-      {!!data?.research.length && (
-        <Section title="Latest research" actions={<Link to="/research" className="text-body text-cobalt hover:underline">See all</Link>}>
-          <div className="divide-y divide-line-soft rounded-[var(--radius-panel)] border border-line-soft bg-surface">
-            {data.research.map((r) => (
-              <Link key={r.brand + r.key} to={`/research/${r.brand}/${r.key}`} className="flex items-center gap-4 px-5 py-3 transition-colors duration-150 hover:bg-raised">
-                <span className="w-24 text-caption text-ink-3">{PLATFORM_LABEL[r.platform] || r.platform}</span>
-                <span className="min-w-0 flex-1 truncate font-medium">
-                  {r.name} <span className="font-normal text-ink-3">@{r.handle}</span>
-                </span>
-                <span className="hidden text-caption text-ink-2 tabular-nums sm:inline">
-                  {r.posts} posts · typical {fmt(r.median_views)} views
-                </span>
-                <span className="text-caption text-ink-3">{ago(r.scraped_at)}</span>
-              </Link>
-            ))}
-          </div>
-        </Section>
       )}
+      {brand && <Templates brand={brand} />}
     </>
   );
 }
 
-// ---------------------------------------------------------------- search
-type Hit = { key: string; label: string; meta: string; to?: string; run?: () => void; icon: ReactNode };
-
-function HomeSearch({ onCreate, onAsk }: { onCreate: (q: string) => void; onAsk: (q: string) => void }) {
-  const [q, setQ] = useState("");
-  const [open, setOpen] = useState(false);
-  const [active, setActive] = useState(0);
-  const nav = useNavigate();
-  const box = useRef<HTMLDivElement>(null);
-  // Everything is local and small, so search on the client
-  const { data: projects } = useProjects(undefined, { enabled: open });
-  const { data: brands } = useBrands({ enabled: open });
-  const { data: research } = useResearchList(undefined, { enabled: open });
-  const who = AGENT_SHORT[useAgents().activeId];
-
-  const hits = useMemo<Hit[]>(() => {
-    const text = q.trim();
-    if (!text) return [];
-    return [
-      ...searchStudio(text, { brands, projects, research }).map((r) => ({ key: r.key, label: r.label, to: r.to, ...resultLook(r) })),
-      { key: "create", label: `Create “${text}”`, meta: "Find a format", run: () => onCreate(text), icon: <Plus className="size-5 text-ink-3" strokeWidth={1.5} /> },
-      { key: "ask", label: `Ask ${who}: ${text}`, meta: `${who} plans and makes it`, run: () => onAsk(text), icon: <Sparkles className="size-5 text-cobalt" strokeWidth={1.5} /> },
-    ];
-  }, [q, projects, brands, research, onCreate, onAsk, who]);
-
-  useEffect(() => setActive(0), [q]);
-  useEffect(() => {
-    const close = (e: MouseEvent) => !box.current?.contains(e.target as Node) && setOpen(false);
-    document.addEventListener("mousedown", close);
-    return () => document.removeEventListener("mousedown", close);
-  }, []);
-  const go = (h?: Hit) => {
-    if (!h) return;
-    setOpen(false);
-    if (h.to) nav(h.to);
-    else h.run?.();
-  };
-
+/** The front door: tell the agent what's needed, or take a blank sheet */
+function Start({ brand }: { brand?: BrandSummary }) {
+  const { activeId } = useAgents();
+  const { usual } = useAbout();
+  const { send, error, pending } = useSend();
+  const { create, making } = useCreate();
+  const [draft, setDraft] = useState<Draft>(EMPTY);
+  const about = draft.about === undefined ? usual : draft.about;
+  const ideas = ["A week of posts", "Turn our best review into a quote card", "A launch carousel"];
   return (
-    <div ref={box} className="relative mx-auto mt-8 max-w-[720px] text-left">
-      <label className="flex h-14 items-center gap-3 rounded-2xl border border-line bg-raised px-5 text-ink shadow-[0_8px_24px_rgb(0_0_0/0.3)] transition-colors duration-150 focus-within:border-cobalt focus-within:ring-4 focus-within:ring-cobalt/15">
-        <Search className="size-5 flex-none text-ink-3" strokeWidth={1.5} />
-        <input
-          value={q}
-          onChange={(e) => (setQ(e.target.value), setOpen(true))}
-          onFocus={() => setOpen(true)}
-          onKeyDown={(e) => {
-            if (e.key === "ArrowDown") (e.preventDefault(), setActive((a) => Math.min(a + 1, hits.length - 1)));
-            if (e.key === "ArrowUp") (e.preventDefault(), setActive((a) => Math.max(a - 1, 0)));
-            if (e.key === "Enter") (e.preventDefault(), go(hits[active]));
-            if (e.key === "Escape") setOpen(false);
-          }}
-          placeholder="Search projects, brands and research, or describe something to make"
-          aria-label="Search"
-          aria-expanded={open && hits.length > 0}
-          aria-controls="home-search-results"
-          className="h-full min-w-0 flex-1 bg-transparent text-ui placeholder:text-ink-3 focus:outline-none focus-visible:outline-none"
-        />
-        <kbd className="hidden rounded border border-line px-1.5 text-meta text-ink-3 md:inline">Enter</kbd>
-      </label>
-      {open && hits.length > 0 && (
-        <ul id="home-search-results" role="listbox" className="absolute inset-x-0 top-full z-20 mt-2 overflow-hidden rounded-xl border border-line-soft bg-raised py-1.5 shadow-float">
-          {hits.map((h, i) => (
-            <li key={h.key} role="option" aria-selected={i === active}>
-              <button onMouseEnter={() => setActive(i)} onClick={() => go(h)} className={cx("flex w-full items-center gap-3 px-4 py-2.5 text-left transition-colors duration-100", i === active && "bg-line-soft")}>
-                <span className="flex size-6 flex-none items-center justify-center">{h.icon}</span>
-                <span className="min-w-0 flex-1 truncate text-body">{h.label}</span>
-                <span className="text-meta text-ink-3">{h.meta}</span>
-              </button>
-            </li>
-          ))}
-        </ul>
-      )}
-    </div>
+    <section className="on-cobalt relative mb-12 rounded-panel bg-cobalt-fill px-4 pt-7 text-white @2xl:px-10 @2xl:pt-10">
+      <h1 className="text-[28px] @2xl:text-display">What will you make{brand ? ` for ${brand.name}` : ""}?</h1>
+      <div className="mt-5 max-w-[760px] text-ink @2xl:mt-6">
+        <Composer big draft={draft} setDraft={setDraft} about={about} pending={pending} agentId={activeId} placeholder={`Tell ${AGENT_SHORT[activeId]} what you need: a reel about why fresh beans matter`} onSend={async () => (await send(draft, about)) && setDraft(EMPTY)} />
+        <div className="mt-2 empty:hidden"><ErrorNote error={error} /></div>
+      </div>
+      <p className="mt-3 flex flex-wrap items-center gap-x-1 text-body text-white/75 @max-2xl:hidden">
+        Try
+        {ideas.map((x) => (
+          <button key={x} onClick={() => setDraft({ ...draft, text: x, filled: Date.now() })} className="h-8 rounded-lg px-2 font-medium text-white underline decoration-white/35 underline-offset-4 transition-colors duration-150 hover:bg-white/12 hover:decoration-transparent">{x}</button>
+        ))}
+      </p>
+      <FormatSheets making={making} onPick={(format) => create({ format })} />
+    </section>
   );
 }
 
-// ---------------------------------------------------------------- shortcuts
-function Shortcut({ label, icon, onClick, primary }: { label: string; icon: ReactNode; onClick: () => void; primary?: boolean }) {
-  return (
-    <button onClick={onClick} className="group flex w-[84px] flex-none flex-col items-center gap-2 py-1">
-      <span
-        className={cx(
-          "flex size-14 items-center justify-center rounded-full transition-[background-color,border-color,transform] duration-150 group-hover:-translate-y-0.5 group-active:scale-95",
-          primary ? "bg-cobalt-fill text-white group-hover:bg-cobalt-fill-hover" : "border border-line-soft bg-surface text-ink-2 group-hover:border-ink-3/50 group-hover:text-ink"
-        )}
-      >
-        {icon}
-      </span>
-      <span className="text-caption text-ink-2 group-hover:text-ink">{label}</span>
-    </button>
-  );
+function Recent({ projects, all }: { projects: ProjectSummary[]; all: boolean }) {
+  const { nameOf, brands } = useStudioBrand();
+  return <ContactSheet rows={2}>{projects.slice(0, 14).map((p) => <ProjectTile key={p.brand + p.id} p={p} brandName={all && (brands?.length || 0) > 1 ? nameOf(p.brand) : undefined} />)}</ContactSheet>;
 }
 
-const Divider = () => <span className="mx-1 my-3 w-px flex-none bg-line-soft" aria-hidden />;
-
-/** A tiny format silhouette in the brand's colours: the shape tells you the aspect ratio. */
-function FormatGlyph({ brand, w, h, stack, bars }: { brand?: BrandSummary; w: number; h: number; stack?: boolean; bars?: boolean }) {
-  const c = brand?.colors || {};
-  const scale = 26 / Math.max(w, h);
-  const W = Math.round(w * scale);
-  const H = Math.round(h * scale);
+function Templates({ brand }: { brand: BrandSummary }) {
+  const { data } = useTemplates();
+  const creating = useCreate();
+  const [look, setLook] = useState<Template | null>(null);
+  const list = mixTemplates(data?.templates || [], 14);
+  if (!list.length) return null;
   return (
-    <span className="relative" style={{ width: W + (stack ? 5 : 0), height: H }}>
-      {stack && <span className="absolute top-1 left-[5px] rounded-[3px] opacity-50 shadow-[0_0_0_1px_var(--line)]" style={{ width: W, height: H - 2, background: c.primary || "#555" }} />}
-      <span className="absolute top-0 left-0 flex flex-col justify-end gap-[2px] overflow-hidden rounded-[3px] p-[3px] shadow-[0_0_0_1px_var(--line)]" style={{ width: W, height: H, background: c.primary || "#333" }}>
-        {bars && <span className="absolute inset-x-[3px] top-[3px] h-px bg-white/70" />}
-        <span className="h-[2px] w-3/4 rounded-full" style={{ background: c.secondary || "#ddd" }} />
-        <span className="h-[2px] w-1/2 rounded-full" style={{ background: c.accent || "#f80" }} />
-      </span>
-    </span>
+    <Section title={`Templates in ${brand.name}'s style`} actions={<Link to="/templates" className={more}>All templates</Link>}>
+      <ContactSheet rows={2}>{list.map((t) => <TemplateTile key={t.id} t={t} brand={brand} onPick={() => setLook(t)} />)}</ContactSheet>
+      <TemplateDialog t={look} brand={brand} creating={creating} onClose={() => setLook(null)} />
+    </Section>
   );
-}
-
-/** How a search result looks: its meta line and a small swatch or icon */
-function resultLook(r: SearchResult): { meta: string; icon: ReactNode } {
-  if (r.kind === "brand") return { meta: "Brand", icon: <span className="size-5 rounded-full" style={{ background: r.brand.colors.primary, boxShadow: `inset 0 0 0 4px ${r.brand.colors.accent}` }} /> };
-  if (r.kind === "project") return { meta: `${FORMAT_LABEL[r.project.format] || r.project.format} · ${r.project.brand}`, icon: <span className="size-5 rounded" style={{ background: r.project.colors.primary }} /> };
-  return { meta: `Research · ${PLATFORM_LABEL[r.research.platform] || r.research.platform}`, icon: <Radar className="size-5 text-ink-3" strokeWidth={1.5} /> };
 }

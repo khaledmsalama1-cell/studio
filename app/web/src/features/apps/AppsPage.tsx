@@ -1,22 +1,22 @@
-import { useMemo, useRef, useState, useEffect } from "react";
+import { useMemo, useState, useEffect } from "react";
 import { Link } from "react-router";
 import { useQueryClient } from "@tanstack/react-query";
-import { Check, ChevronLeft, ChevronRight, ExternalLink, FolderOpen, Link2, Plug, Search, Trash2, X } from "lucide-react";
+import { Check, ExternalLink, FolderOpen, Link2, Plug, Trash2 } from "lucide-react";
 import { useRun } from "@/shared/hooks/useRun";
-import { useJobs } from "@/app/Layout";
-import { Button, Dialog, ErrorNote, Field, Input, cx } from "@/shared/ui/ui";
+import { useShell } from "@/app/Layout";
+import { Button, Chip, Dialog, ErrorNote, Field, Input, LinkButton, PageHeader, SearchField, cx } from "@/shared/ui/ui";
+import { ScrollRow } from "@/shared/ui/ScrollRow";
+import { useWho } from "@/features/agents/api";
 import { addAppFromLink, connectApp, installApp, refreshRegistry, removeApp, setAppFolder, useApps, useRegistry } from "./api";
 import type { App, Source } from "./api";
 import { filterApps } from "./model";
 import { useCategoryName } from "./useCategoryName";
 
-
-
 /** App mark: a solid tile in the app's colour with its initials */
 function Mark({ app, size = 44 }: { app: Pick<App, "name" | "color">; size?: number }) {
   const initials = app.name.replace(/[^A-Za-z0-9 ]/g, "").split(/\s+/).map((w) => w[0]).join("").slice(0, 2).toUpperCase() || app.name.slice(0, 2);
   return (
-    <span className="flex flex-none items-center justify-center rounded-xl font-display font-medium text-white" style={{ width: size, height: size, background: app.color, fontSize: size * 0.36, letterSpacing: "-0.02em" }}>
+    <span className="flex flex-none items-center justify-center rounded-xl font-display text-white ring-1 ring-white/10 ring-inset" style={{ width: size, height: size, background: app.color, fontSize: size * 0.36, letterSpacing: "-0.02em" }}>
       {initials}
     </span>
   );
@@ -26,7 +26,8 @@ const state = (a: App) => (a.builtin ? "Built in" : a.installed ? (a.connector ?
 
 export default function Apps() {
   const { data } = useApps();
-  const { jobs } = useJobs();
+  const { jobs } = useShell();
+  const who = useWho();
   const qc = useQueryClient();
   const [q, setQ] = useState("");
   const [cat, setCat] = useState("for-you");
@@ -40,43 +41,27 @@ export default function Apps() {
   }, [running, qc]);
 
   const all = useMemo(() => [...(data?.apps || []), ...(data?.custom || [])], [data]);
-  const featured = all.find((a) => a.featured && !a.installed) || all.find((a) => a.featured);
   const searching = !!q.trim();
   const filtered = filterApps(all, q, cat);
-  const picks = all.filter((a) => a.featured);
   const current = open && all.find((a) => a.id === open.id);
 
   return (
     <>
-      {featured && <Hero app={featured} onOpen={() => setOpen(featured)} />}
-
-      <div className="mb-8 flex flex-wrap items-center gap-3">
-        <label className="flex h-11 w-full items-center gap-3 rounded-xl border border-line bg-raised px-4 transition-colors duration-150 focus-within:border-cobalt focus-within:ring-4 focus-within:ring-cobalt/15 md:w-[340px]">
-          <Search className="size-[18px] flex-none text-ink-3" strokeWidth={1.5} />
-          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search apps, skills and connectors" aria-label="Search apps" className="h-full min-w-0 flex-1 bg-transparent text-body placeholder:text-ink-3 focus:outline-none focus-visible:outline-none" />
-          {q && (
-            <button onClick={() => setQ("")} className="text-ink-3 hover:text-ink" aria-label="Clear search">
-              <X className="size-4" />
-            </button>
-          )}
-        </label>
-        <div className="flex min-w-0 flex-1 gap-2 overflow-x-auto pb-1 [scrollbar-width:none]">
+      <PageHeader title="Apps" subtitle="Tools, skills and connectors your agent can use while it works" actions={<Button icon={<Link2 className="size-4" />} onClick={() => setAdding(true)}>Add from a link</Button>} />
+      <div className="mb-10 space-y-4">
+        <SearchField value={q} onChange={setQ} placeholder="Search apps, skills and connectors" className="max-w-[560px]" />
+        <ScrollRow className="gap-2" label="Category">
           {[["for-you", "For you"], ["installed", "Installed"], ...(data?.categories || [])].map(([id, label]) => (
-            <button key={id} onClick={() => (setCat(id), setQ(""))} className={cx("h-10 flex-none rounded-full border px-4 text-body whitespace-nowrap transition-colors duration-150", cat === id && !searching ? "border-ink bg-raised font-medium" : "border-line-soft bg-surface text-ink-2 hover:border-ink-3/50 hover:text-ink")}>
+            <Chip key={id} on={cat === id && !searching} onClick={() => (setCat(id), setQ(""))}>
               {label}
-            </button>
+            </Chip>
           ))}
-        </div>
-        <Button icon={<Link2 className="size-4" />} onClick={() => setAdding(true)}>
-          Add from a link
-        </Button>
+        </ScrollRow>
       </div>
-
-      <Sources />
 
       {filtered ? (
         <section>
-          <h2 className="mb-4 text-xl">{searching ? `Results for “${q}”` : cat === "installed" ? "Installed" : data?.categories.find(([id]) => id === cat)?.[1]}</h2>
+          <h2 className="mb-4 text-section">{searching ? `Results for “${q}”` : cat === "installed" ? "Installed" : data?.categories.find(([id]) => id === cat)?.[1]}</h2>
           {filtered.length ? (
             <AppGrid apps={filtered} onOpen={setOpen} />
           ) : (
@@ -90,26 +75,15 @@ export default function Apps() {
         </section>
       ) : (
         <>
-          <PicksRow apps={picks} onOpen={setOpen} />
-          {!!data?.custom.length && (
-            <section className="mb-12">
-              <h2 className="mb-4 text-xl">Added from links</h2>
-              <AppGrid apps={data.custom} onOpen={setOpen} />
-            </section>
-          )}
-          <h2 className="mb-6 text-[28px] tracking-[-0.02em]">Collections</h2>
-          {(data?.categories || []).map(([id, label]) => {
-            const list = all.filter((a) => a.category === id && !a.custom);
-            if (!list.length) return null;
-            return (
-              <section key={id} className="mb-10">
-                <h3 className="mb-3 text-lg">{label}</h3>
-                <AppGrid apps={list} onOpen={setOpen} />
-              </section>
-            );
-          })}
+          <Group title="Worth adding" apps={all.filter((a) => a.featured && !a.installed && !a.builtin)} onOpen={setOpen} />
+          <Group title={`What ${who} has now`} apps={all.filter((a) => a.installed || a.builtin || a.custom)} max={6} more={() => setCat("installed")} onOpen={setOpen} />
+          {(data?.categories || []).map(([id, label]) => (
+            <Group key={id} title={label} apps={all.filter((a) => a.category === id && !a.custom)} max={6} more={() => setCat(id)} onOpen={setOpen} />
+          ))}
         </>
       )}
+
+      <Sources />
 
       <AppDialog app={current || null} all={all} onClose={() => setOpen(null)} />
       <AddLinkDialog open={adding} onClose={() => setAdding(false)} />
@@ -117,109 +91,39 @@ export default function Apps() {
   );
 }
 
-// ---------------------------------------------------------------- hero + picks
-function Hero({ app, onOpen }: { app: App; onOpen: () => void }) {
-  const catName = useCategoryName();
+// ---------------------------------------------------------------- lists
+/** One kind of app. Long ones show the first few, and the rest behind "See all" */
+function Group({ title, apps, max = apps.length, more, onOpen }: { title: string; apps: App[]; max?: number; more?: () => void; onOpen: (a: App) => void }) {
+  if (!apps.length) return null;
   return (
-    <section className="mb-8 grid overflow-hidden rounded-[20px] border border-line-soft bg-surface md:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
-      <div className="flex flex-col justify-center gap-4 p-7 md:p-10">
-        <span className="text-caption text-ink-3">Featured {catName(app.category).toLowerCase()}</span>
-        <h1 className="text-[34px] leading-[1.05] tracking-[-0.03em] md:text-[44px]">{app.tagline || app.name}</h1>
-        <p className="max-w-[56ch] text-body text-ink-2">{app.description}</p>
-        <div className="flex flex-wrap gap-2 pt-1">
-          <Button variant="primary" onClick={onOpen}>
-            {app.installed ? `Open ${app.name}` : `Add ${app.name}`}
-          </Button>
-          {app.links && Object.entries(app.links)[0] && (
-            <a href={Object.entries(app.links)[0][1]} target="_blank" rel="noreferrer">
-              <Button variant="ghost" icon={<ExternalLink className="size-4" />}>
-                {Object.entries(app.links)[0][0]}
-              </Button>
-            </a>
-          )}
-        </div>
+    <section className="mb-10">
+      <div className="mb-2 flex items-baseline justify-between gap-4">
+        <h2 className="text-section">{title}</h2>
+        {apps.length > max && <button onClick={more} className="text-caption text-cobalt hover:underline">See all {apps.length}</button>}
       </div>
-      {/* The app's mark, large, over a quiet grid of the other tools it joins */}
-      <div className="relative hidden min-h-[260px] items-center justify-center overflow-hidden md:flex" style={{ background: `color-mix(in oklab, ${app.color} 14%, var(--surface))` }}>
-        <div className="absolute inset-0 grid grid-cols-6 gap-3 p-6 opacity-40" aria-hidden>
-          {Array.from({ length: 24 }, (_, i) => (
-            <span key={i} className="rounded-xl" style={{ background: `color-mix(in oklab, ${app.color} ${10 + ((i * 7) % 20)}%, transparent)` }} />
-          ))}
-        </div>
-        <div className="relative flex flex-col items-center gap-4">
-          <Mark app={app} size={112} />
-          <span className="rounded-full bg-raised px-3 py-1 text-caption font-medium shadow-[0_1px_2px_rgb(0_0_0/0.08)]">{app.name}</span>
-        </div>
-      </div>
-    </section>
-  );
-}
-
-function PicksRow({ apps, onOpen }: { apps: App[]; onOpen: (a: App) => void }) {
-  const catName = useCategoryName();
-  const row = useRef<HTMLDivElement>(null);
-  const [edge, setEdge] = useState({ start: true, end: false });
-  const update = () => {
-    const el = row.current;
-    if (el) setEdge({ start: el.scrollLeft < 8, end: el.scrollLeft + el.clientWidth > el.scrollWidth - 8 });
-  };
-  useEffect(update, [apps.length]);
-  const scroll = (d: number) => row.current?.scrollBy({ left: d * (row.current.clientWidth - 160), behavior: "smooth" });
-  return (
-    <section className="mb-12">
-      <h2 className="mb-4 text-[28px] tracking-[-0.02em]">Top picks for the studio</h2>
-      <div className="relative">
-        <div ref={row} onScroll={update} className="flex gap-5 overflow-x-auto pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-          {apps.map((a) => (
-            <button key={a.id} onClick={() => onOpen(a)} className="group w-[300px] flex-none overflow-hidden rounded-2xl border border-line-soft bg-surface text-left transition-[border-color,transform] duration-150 hover:-translate-y-0.5 hover:border-ink-3/50">
-              <div className="relative h-[180px] overflow-hidden p-5" style={{ background: `color-mix(in oklab, ${a.color} 16%, var(--surface))` }}>
-                <p className="relative z-10 max-w-[22ch] text-lg leading-snug font-medium">
-                  {a.tagline} <ChevronRight className="inline size-4" />
-                </p>
-                <span className="absolute -right-4 -bottom-6 opacity-90 transition-transform duration-200 group-hover:-translate-y-1">
-                  <Mark app={a} size={120} />
-                </span>
-              </div>
-              <div className="flex items-center gap-3 p-4">
-                <Mark app={a} size={40} />
-                <span className="min-w-0 flex-1">
-                  <span className="block truncate text-body font-medium">{a.name}</span>
-                  <span className="block truncate text-meta text-ink-3">{catName(a.category)}</span>
-                </span>
-                <StatusPill app={a} />
-              </div>
-            </button>
-          ))}
-        </div>
-        {!edge.start && (
-          <button onClick={() => scroll(-1)} className="absolute top-[118px] -left-3 flex size-11 items-center justify-center rounded-full border border-line-soft bg-raised shadow-float" aria-label="Scroll back">
-            <ChevronLeft className="size-5" />
-          </button>
-        )}
-        {!edge.end && (
-          <button onClick={() => scroll(1)} className="absolute top-[118px] -right-3 flex size-11 items-center justify-center rounded-full border border-line-soft bg-raised shadow-float" aria-label="Scroll forward">
-            <ChevronRight className="size-5" />
-          </button>
-        )}
-      </div>
+      <AppGrid apps={apps.slice(0, max)} onOpen={onOpen} />
     </section>
   );
 }
 
 function AppGrid({ apps, onOpen }: { apps: App[]; onOpen: (a: App) => void }) {
   return (
-    <div className="grid grid-cols-[repeat(auto-fill,minmax(300px,1fr))] gap-3">
+    <ul className="-mx-3 grid grid-cols-[repeat(auto-fill,minmax(min(100%,300px),1fr))] gap-x-4">
       {apps.map((a) => (
-        <button key={a.id} onClick={() => onOpen(a)} className="flex items-center gap-4 rounded-xl border border-line-soft bg-surface p-4 text-left transition-colors duration-150 hover:border-ink-3/50">
-          <Mark app={a} />
-          <span className="min-w-0 flex-1">
-            <span className="block truncate text-body font-medium">{a.name}</span>
-            <span className="line-clamp-2 text-caption text-ink-2">{a.tagline || a.description}</span>
-          </span>
-          <StatusPill app={a} />
-        </button>
+        <li key={a.id}>
+          <button onClick={() => onOpen(a)} className="flex w-full items-start gap-3.5 rounded-xl p-3 text-left transition-colors duration-150 hover:bg-hover">
+            <Mark app={a} />
+            <span className="min-w-0 flex-1">
+              <span className="flex items-center gap-2">
+                <span className="truncate text-body font-medium">{a.name}</span>
+                {(a.installed || a.builtin) && <Check className="size-4 flex-none text-ok" aria-label={state(a)} />}
+              </span>
+              <span className="line-clamp-2 text-caption text-ink-2">{a.tagline || a.description}</span>
+            </span>
+          </button>
+        </li>
       ))}
-    </div>
+    </ul>
   );
 }
 
@@ -234,7 +138,7 @@ function AppDialog({ app, all, onClose }: { app: App | null; all: App[]; onClose
   const catName = useCategoryName();
   const qc = useQueryClient();
   const { run, error: runErr } = useRun();
-  const { jobs } = useJobs();
+  const { jobs } = useShell();
   const [keys, setKeys] = useState<Record<string, string>>({});
   const [folder, setFolder] = useState("");
   const [busy, setBusy] = useState("");
@@ -263,12 +167,12 @@ function AppDialog({ app, all, onClose }: { app: App | null; all: App[]; onClose
 
   return (
     <Dialog open={!!app} onClose={onClose} title={app.name} wide>
-      <div className="grid gap-8 md:grid-cols-[minmax(0,1fr)_240px]">
+      <div className="grid gap-8 @2xl:grid-cols-[minmax(0,1fr)_240px]">
         <div className="space-y-5">
           <div className="flex items-center gap-4">
             <Mark app={app} size={56} />
             <div>
-              <p className="text-lg leading-snug">{app.tagline}</p>
+              <p className="text-ui font-medium">{app.tagline}</p>
               <p className="text-caption text-ink-3">
                 {[catName(app.category), app.custom ? "added from a link" : app.kind, app.pricing, app.license].filter(Boolean).join(" · ")}
               </p>
@@ -296,7 +200,7 @@ function AppDialog({ app, all, onClose }: { app: App | null; all: App[]; onClose
           {!!app.keys?.length && (
             <div className="space-y-3">
               {app.keys.map((k) => (
-                <Field key={k} label={k} hint={app.keysSet?.[k] ? "Saved in .env — type to replace" : "Saved only in this computer's .env"}>
+                <Field key={k} label={k} hint={app.keysSet?.[k] ? "Saved in .env. Type to replace it" : "Saved only in this computer's .env"}>
                   <div className="flex items-center gap-2">
                     <Input type="password" autoComplete="off" value={keys[k] || ""} onChange={(e) => setKeys({ ...keys, [k]: e.target.value })} placeholder={app.keysSet?.[k] ? "••••••••" : "Paste key"} className="font-mono text-caption" />
                     {app.keysSet?.[k] && <Check className="size-5 flex-none text-ok" aria-label="Saved" />}
@@ -318,23 +222,19 @@ function AppDialog({ app, all, onClose }: { app: App | null; all: App[]; onClose
             </Field>
           )}
 
-          {app.mcp?.oauth && !app.installed && <p className="rounded-lg bg-signal-soft px-3 py-2 text-caption">After adding, sign in once: run <code className="font-mono">claude</code> in the studio folder, type <code className="font-mono">/mcp</code>, pick {app.name} and finish the browser sign-in.</p>}
-          {missing.length > 0 && <p className="rounded-lg bg-signal-soft px-3 py-2 text-caption">Needs {missing.map((m) => all.find((x) => x.id === m)?.name || m).join(", ")} first</p>}
+          {app.mcp?.oauth && !app.installed && <p className="rounded-lg bg-ground px-3 py-2 text-caption">After adding, sign in once: run <code className="font-mono">claude</code> in the studio folder, type <code className="font-mono">/mcp</code>, pick {app.name} and finish the browser sign-in.</p>}
+          {missing.length > 0 && <p className="rounded-lg bg-ground px-3 py-2 text-caption">Needs {missing.map((m) => all.find((x) => x.id === m)?.name || m).join(", ")} first</p>}
           <ErrorNote error={err || runErr} />
 
           <div className="flex flex-wrap gap-2 border-t border-line-soft pt-5">
             {app.linkOnly ? (
-              <a href={Object.values(app.links || {})[0]} target="_blank" rel="noreferrer">
-                <Button variant="primary" icon={<ExternalLink className="size-4" />}>Open {Object.keys(app.links || {})[0] || "website"}</Button>
-              </a>
+              <LinkButton href={Object.values(app.links || {})[0]} variant="primary" icon={<ExternalLink className="size-4" />}>Open {Object.keys(app.links || {})[0] || "website"}</LinkButton>
             ) : app.builtin ? (
               <span className="flex items-center gap-2 text-body text-ok">
                 <Check className="size-4" /> Built into the studio
               </span>
             ) : app.connector ? (
-              <a href={Object.values(app.links || {})[0]} target="_blank" rel="noreferrer">
-                <Button variant="primary" icon={<ExternalLink className="size-4" />}>Set up in Claude</Button>
-              </a>
+              <LinkButton href={Object.values(app.links || {})[0]} variant="primary" icon={<ExternalLink className="size-4" />}>Set up in Claude</LinkButton>
             ) : (
               <>
                 {app.install && !app.installed && (
@@ -366,7 +266,7 @@ function AppDialog({ app, all, onClose }: { app: App | null; all: App[]; onClose
         <aside className="space-y-4">
           <div className="rounded-xl border border-line-soft p-4">
             <p className="mb-2 text-caption font-medium text-ink-2">Status</p>
-            <StatusPill app={app} />
+            {app.installed || app.builtin ? <StatusPill app={app} /> : <p className="text-body">{app.connector ? "Not connected" : "Not added yet"}</p>}
             {app.mcp && <p className="mt-3 text-caption text-ink-3">MCP connector: {app.mcpAdded ? "added to .mcp.json" : "not added"}</p>}
             {app.registry && <p className="mt-2 text-caption text-ink-3">Listed in the studio-apps registry</p>}
             {app.folderPath && <p className="mt-2 truncate font-mono text-meta text-ink-3" title={app.folderPath}>{app.folderPath}</p>}
@@ -386,7 +286,7 @@ function AppDialog({ app, all, onClose }: { app: App | null; all: App[]; onClose
             </div>
           )}
           <p className="text-meta text-ink-3">
-            Installed apps are listed for Claude in apps/INSTALLED.md. Start a new chat after adding skills or connectors. Edit apps/catalog.json to add your own.
+            Your agent finds installed apps in apps/INSTALLED.md. Start a new conversation after adding skills or connectors. Edit apps/catalog.json to add your own.
           </p>
         </aside>
       </div>
@@ -402,7 +302,7 @@ function AddLinkDialog({ open, onClose }: { open: boolean; onClose: () => void }
   const [err, setErr] = useState<unknown>(null);
   const [done, setDone] = useState<string | null>(null);
   const qc = useQueryClient();
-  const { openJob } = useJobs();
+  const { openJob } = useShell();
   const kind = /github\.com|^[\w.-]+\/[\w.-]+$/.test(input.trim()) ? "skills" : /^https?:\/\//.test(input.trim()) ? "mcp-url" : input.trim() ? "package" : null;
   const examples: [string, string][] = [
     ["remotion-dev/skills", "Skills repo on GitHub"],
@@ -412,7 +312,7 @@ function AddLinkDialog({ open, onClose }: { open: boolean; onClose: () => void }
   return (
     <Dialog open={open} onClose={() => (onClose(), setDone(null), setInput(""), setToken(""))} title="Add from a link">
       <div className="space-y-4">
-        <p className="text-body text-ink-2">Paste a GitHub repo of Claude skills (from skills.sh or anywhere), the URL of an MCP connector, or an MCP package name.</p>
+        <p className="text-body text-ink-2">Paste a GitHub repo of agent skills (from skills.sh or anywhere), the URL of an MCP connector, or an MCP package name.</p>
         <Field label="Link or package">
           <Input value={input} onChange={(e) => (setInput(e.target.value), setDone(null))} placeholder="owner/repo, https://…/mcp, or @scope/package" autoFocus className="font-mono text-caption" />
         </Field>
@@ -433,7 +333,7 @@ function AddLinkDialog({ open, onClose }: { open: boolean; onClose: () => void }
             <Input type="password" value={token} onChange={(e) => setToken(e.target.value)} />
           </Field>
         )}
-        <p className="rounded-lg bg-signal-soft px-3 py-2 text-caption">Skills and connectors act with Claude's permissions. Only add ones from sources you trust, and read a skill's SKILL.md if you're unsure.</p>
+        <p className="rounded-lg bg-ground px-3 py-2 text-caption">Skills and connectors act with your agent's permissions. Only add ones from sources you trust, and read a skill's SKILL.md if you're unsure.</p>
         <ErrorNote error={err} />
         {done && <p className="rounded-lg bg-ok-soft px-3 py-2 text-caption text-ok">{done}</p>}
         <div className="flex justify-end gap-2">
@@ -449,8 +349,8 @@ function AddLinkDialog({ open, onClose }: { open: boolean; onClose: () => void }
               setErr(null);
               try {
                 const r = await addAppFromLink({ input, token: token || undefined });
-                if (r.job) openJob(r.job.id);
-                setDone(r.job ? `Adding ${r.added.name}. Progress is in the dock below` : `Added ${r.added.name} to .mcp.json`);
+                if (r.job) openJob(r.job);
+                setDone(r.job ? `Adding ${r.added.name}. Progress is under Activity` : `Added ${r.added.name} to .mcp.json`);
                 setInput("");
                 setToken("");
                 qc.invalidateQueries({ queryKey: ["apps"] });
@@ -480,7 +380,6 @@ function AddLinkDialog({ open, onClose }: { open: boolean; onClose: () => void }
   );
 }
 
-
 // ---------------------------------------------------------------- registry sources
 function Sources() {
   const qc = useQueryClient();
@@ -498,7 +397,7 @@ function Sources() {
   );
   const synced = [data.apps.fetchedAt, data.templates.fetchedAt].filter(Boolean).sort()[0];
   return (
-    <div className="mb-8 flex flex-wrap items-center gap-x-6 gap-y-2 rounded-xl border border-line-soft bg-surface px-4 py-3">
+    <div className="mt-12 flex flex-wrap items-center gap-x-6 gap-y-2 rounded-xl border border-line-soft bg-surface px-4 py-3">
       <span className="text-caption font-medium text-ink-2">Sources</span>
       {row("Apps", data.apps)}
       {row("Templates", data.templates)}

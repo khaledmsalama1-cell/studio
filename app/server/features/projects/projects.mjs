@@ -1,14 +1,18 @@
 // Projects service: project folders, editing, uploads and pipeline steps. No HTTP here; routes.mjs calls these.
 import fs from "node:fs";
 import path from "node:path";
+import crypto from "node:crypto";
 import { execFileSync } from "node:child_process";
-import { ROOT, DATA, slugOk, readJSON, readText, fileUrl } from "../../core/paths.mjs";
+import { ROOT, DATA, slugOk, readJSON, readText, fileUrl, relPath } from "../../core/paths.mjs";
 import { startJob } from "../../core/jobs.mjs";
 import { bad, need } from "../../core/http.mjs";
 import { node, script } from "../../core/scripts.mjs";
 import { getSettings } from "../../core/settings.mjs";
 import { loadEnvInto } from "../../core/env.mjs";
 import { cached as registryCache } from "../registry/registry.mjs";
+import { checkFolder, parsePosts } from "../../../../scripts/lib/publish.mjs";
+import { typicalViews } from "../../../../scripts/lib/results.mjs";
+import { slugify, today, writeJSON } from "../../../../scripts/lib/util.mjs";
 
 export const projectsDir = path.join(ROOT, "projects");
 
@@ -17,6 +21,13 @@ export function projectDir(brand, id) {
   const dir = path.join(projectsDir, brand, id);
   if (!fs.existsSync(path.join(dir, "project.json"))) throw bad("Project not found", 404);
   return dir;
+}
+
+/** project.json, or an error when it can't be read: writing back a part of it would lose the rest */
+export function projectJSON(dir) {
+  const project = readJSON(path.join(dir, "project.json"));
+  need(project, "project.json can't be read. Fix the file, or ask your agent to");
+  return project;
 }
 
 export function outputs(dir) {
@@ -33,6 +44,7 @@ export function outputs(dir) {
     .sort((a, b) => a.name.localeCompare(b.name));
 }
 
+const DONE = new Set(["posted", "archived"]);
 export function listProjects(brand) {
   const brands = brand ? [brand] : fs.existsSync(projectsDir) ? fs.readdirSync(projectsDir).filter((d) => fs.statSync(path.join(projectsDir, d)).isDirectory()) : [];
   const list = [];
@@ -43,17 +55,23 @@ export function listProjects(brand) {
       const dir = path.join(bdir, id);
       const p = readJSON(path.join(dir, "project.json"));
       if (!p) continue;
-      const content = readJSON(path.join(dir, "content.json"), {});
+      const contentPath = path.join(dir, "content.json");
+      const content = readJSON(contentPath, {});
+      const open = p.publishAt && !DONE.has(p.status);
       const outs = outputs(dir);
       const thumb = outs.find((o) => o.name === "thumbnail.jpg") || outs.find((o) => o.kind === "image");
       list.push({
         brand: b,
         id,
-        name: id.replace(/^\d{4}-\d{2}-\d{2}-/, ""),
+        name: projectName(id),
         format: p.format,
         engine: p.engine,
         status: p.status || "draft",
         createdAt: p.createdAt,
+        publishAt: p.publishAt || null,
+        postedAt: p.postedAt || null,
+        // How much is left to do, for what's on the plan
+        fixes: open ? checkFolder(dir).filter((r) => r.level === "fix").length : null,
         width: content.width,
         height: content.height,
         scenes: content.scenes?.length || 0,
@@ -62,7 +80,7 @@ export function listProjects(brand) {
         fonts: p.brand?.fonts || {},
         thumbnail: thumb?.url || null,
         outputs: outs.filter((o) => o.kind !== "file" && o.name !== "thumbnail.jpg").length,
-        updated: fs.statSync(path.join(dir, "content.json")).mtimeMs,
+        updated: fs.statSync(fs.existsSync(contentPath) ? contentPath : path.join(dir, "project.json")).mtimeMs,
       });
     }
   }
@@ -71,11 +89,24 @@ export function listProjects(brand) {
 
 // ---------------------------------------------------------------- creating
 /** Scaffold a project (optionally from a registry template); returns its id */
-export function createProject({ brand, format, name, engine, width, height, template, topic }) {
+/** What a project is called: "2026-01-02-tired-beans" is "Tired beans" */
+export const projectName = (id) => id.replace(/^\d{4}-\d{2}-\d{2}-/, "").replace(/-/g, " ").replace(/^./, (c) => c.toUpperCase());
+/** A project folder name that isn't taken: <date>-<name>, then -2, -3… */
+export function freeId(brand, date, name) {
+  const slug = slugify(name);
+  need(slug, "Give the project a name with letters or numbers");
+  for (let i = 1; ; i++) {
+    const id = `${date}-${slug}${i > 1 ? `-${i}` : ""}`;
+    if (!fs.existsSync(path.join(projectsDir, brand, id))) return id;
+  }
+}
+/** Scaffolds a project. A name that's taken today gets a number, so "Reel" can be made twice */
+export function createProject({ brand, format, name, engine, width, height, template, topic, publishAt }) {
   need(slugOk(brand), "Choose a brand");
   need(name?.trim(), "Give the project a name");
   need(/^[a-z]+$/.test(format || "reel"), "Unknown format");
-  const args = ["--brand", brand, "--format", format || "reel", "--name", name.trim(), "--engine", engine || "hyperframes"];
+  const number = freeId(brand, today(), name).slice(`${today()}-${slugify(name)}`.length).replace("-", " ");
+  const args = ["--brand", brand, "--format", format || "reel", "--name", name.trim() + number, "--engine", engine || "hyperframes"];
   if (width && height) args.push("--width", String(Number(width)), "--height", String(Number(height)));
   if (template) args.push("--template", templateFile(template));
   if (topic?.trim()) args.push("--topic", topic.trim().slice(0, 120));
@@ -85,7 +116,9 @@ export function createProject({ brand, format, name, engine, width, height, temp
   } catch (e) {
     throw bad(String(e.stderr || e.message).replace(/\x1b\[[0-9;]*m/g, "").replace(/^✖\s*/, "").trim().split("\n")[0]);
   }
-  return out.match(/projects\/[^/]+\/([^\s]+)/)?.[1];
+  const id = out.match(/projects\/[^/]+\/([^\s]+)/)?.[1];
+  if (publishAt) setPublishAt(brand, id, publishAt);
+  return id;
 }
 /** A studio template from the synced registry, written where new-project.mjs can read it */
 function templateFile(id) {
@@ -104,7 +137,7 @@ function filesUnder(d, base, out = []) {
     if (e.name.startsWith(".")) continue;
     const abs = path.join(d, e.name);
     if (e.isDirectory()) filesUnder(abs, base, out);
-    else out.push({ path: path.relative(base, abs), url: fileUrl(abs), size: fs.statSync(abs).size });
+    else out.push({ path: relPath(abs, base), url: fileUrl(abs), size: fs.statSync(abs).size });
   }
   return out;
 }
@@ -114,21 +147,39 @@ function snapshots(dir) {
   if (!fs.existsSync(snapDir)) return [];
   return fs.readdirSync(snapDir).filter((f) => f.endsWith(".png")).sort().map((f) => ({ name: f, url: fileUrl(path.join(snapDir, f)) + `?v=${Math.round(fs.statSync(path.join(snapDir, f)).mtimeMs)}` }));
 }
+/** Which version of content.json an editor is looking at */
+const revOf = (text) => crypto.createHash("sha1").update(text).digest("hex").slice(0, 12);
+
 /** Everything the project editor shows */
 export function getProjectDetail(brand, id) {
   const dir = projectDir(brand, id);
   const file = (f) => path.join(dir, f);
+  const contentText = readText(file("content.json"));
+  let content;
+  try {
+    content = JSON.parse(contentText);
+  } catch (e) {
+    throw bad(`content.json can't be read (${e.message}). Fix the file, or ask your agent to`, 422);
+  }
+  const caption = readText(file("caption.md"));
   return {
     brand,
     id,
-    dir: path.relative(ROOT, dir),
+    dir: relPath(dir),
     project: readJSON(file("project.json")),
-    content: readJSON(file("content.json")),
+    content,
+    rev: revOf(contentText),
     brief: readText(file("brief.md")),
-    caption: readText(file("caption.md")),
+    caption,
+    posts: parsePosts(caption),
+    checks: checkFolder(dir),
+    results: readJSON(file("results.json"), {}),
+    typicalViews: typicalViews(brand),
     captions: readJSON(file("captions.json")),
     timing: readJSON(file("timing.json")),
     script: readText(file("script.txt")),
+    // Without the build's markers index.html is hand-written, and the scenes don't reach it
+    handMade: fs.existsSync(file("index.html")) && !readText(file("index.html")).includes("@build:scenes:start"),
     outputs: outputs(dir),
     assets: filesUnder(path.join(dir, "assets"), dir),
     snapshots: snapshots(dir),
@@ -137,22 +188,36 @@ export function getProjectDetail(brand, id) {
 }
 
 // ---------------------------------------------------------------- editing
-const writeJSON = (p, v) => fs.writeFileSync(p, JSON.stringify(v, null, 2) + "\n");
 export const STATUSES = ["draft", "in-review", "ready", "posted", "archived"];
-export function saveContent(brand, id, content) {
+const changedElsewhere = () => bad("This was changed somewhere else, for example by your agent", 409);
+/** Save the scenes; `rev` is the version being replaced, and a newer one on disk is never overwritten. Returns the new version */
+export function saveContent(brand, id, content, rev) {
   need(Array.isArray(content?.scenes), "content.json needs a scenes list");
-  writeJSON(path.join(projectDir(brand, id), "content.json"), content);
+  const p = path.join(projectDir(brand, id), "content.json");
+  if (rev && revOf(readText(p)) !== rev) throw changedElsewhere();
+  writeJSON(p, content);
+  return revOf(readText(p));
+}
+const patchProject = (brand, id, change) => {
+  const dir = projectDir(brand, id);
+  writeJSON(path.join(dir, "project.json"), { ...projectJSON(dir), ...change });
+};
+/** When a project goes out: "2026-12-28" or "2026-12-28T18:00" in local time, or empty to take it off the plan */
+export function setPublishAt(brand, id, when) {
+  need(!when || (/^20\d{2}-\d{2}-\d{2}(T\d{2}:\d{2})?$/.test(when) && !Number.isNaN(Date.parse(when))), "Choose a date");
+  patchProject(brand, id, { publishAt: when || undefined });
 }
 export function setStatus(brand, id, status) {
   need(STATUSES.includes(status), "Unknown status");
-  const p = path.join(projectDir(brand, id), "project.json");
-  writeJSON(p, { ...readJSON(p), status });
+  patchProject(brand, id, { status, postedAt: status === "posted" ? today() : undefined });
 }
 const TEXT_FILES = { brief: "brief.md", caption: "caption.md" };
-/** brief.md or caption.md */
-export function saveText(brand, id, file, text) {
+/** brief.md or caption.md. `was` is the text being replaced; a newer one on disk is never overwritten */
+export function saveText(brand, id, file, text, was) {
   need(TEXT_FILES[file], "Unknown file");
-  fs.writeFileSync(path.join(projectDir(brand, id), TEXT_FILES[file]), text ?? "");
+  const p = path.join(projectDir(brand, id), TEXT_FILES[file]);
+  if (was !== undefined && readText(p) !== was) throw changedElsewhere();
+  fs.writeFileSync(p, text ?? "");
 }
 /** Save uploaded files ({ name, bytes }) into the project's assets/; returns their paths */
 export function saveAssets(brand, id, files) {
@@ -164,7 +229,7 @@ export function saveAssets(brand, id, files) {
     const dest = path.join(dir, "assets", name);
     fs.mkdirSync(path.dirname(dest), { recursive: true });
     fs.writeFileSync(dest, f.bytes);
-    return path.relative(dir, dest);
+    return relPath(dest, dir);
   });
 }
 
@@ -182,12 +247,11 @@ export function voiceProvider(brandJson, content, requested, studioDefault, hasE
 /** Frame times to capture: the ones asked for, else 60% into each scene */
 export const snapshotTimes = (timing, at) => (at?.length ? at : timing.scenes.map((s) => +(s.start + Math.min(s.duration * 0.6, s.duration - 0.1)).toFixed(2))).join(",");
 
-/** Start a pipeline step for a project: voice, build, sync, render, snapshot or preview */
+/** Start a pipeline step for a project: voice, build, sync, render, snapshot, preview or results */
 export function runStep(brand, id, step, body = {}) {
   const dir = projectDir(brand, id);
   const meta = { brand, project: id };
-  const name = id.replace(/^\d{4}-\d{2}-\d{2}-/, "");
-  const run = (kind, title, args, cmd = node, cwd = ROOT) => startJob({ kind, title: `${title} · ${name}`, cmd, args, cwd, meta });
+  const run = (kind, title, args, cmd = node, cwd = ROOT) => startJob({ kind, title: `${title} · ${projectName(id)}`, cmd, args, cwd, meta });
   if (step === "voice") {
     const args = [script("voiceover.mjs"), dir];
     if (body.audio) args.push("--audio", path.join(dir, body.audio));
@@ -206,7 +270,7 @@ export function runStep(brand, id, step, body = {}) {
     const v = (body.variants || []).filter((x) => /^(1x1|4x5|16x9|9x16)$/.test(x));
     if (v.length) args.push("--variants", v.join(","));
     if (body.force) args.push("--force");
-    return run("render", "Render", args);
+    return run("render", "Export", args);
   }
   if (step === "snapshot") {
     const timing = readJSON(path.join(dir, "timing.json"));
@@ -215,6 +279,7 @@ export function runStep(brand, id, step, body = {}) {
     fs.rmSync(out, { recursive: true, force: true });
     return run("snapshot", "Frames", ["--yes", "hyperframes@0.9.81", "snapshot", ".", "--at", snapshotTimes(timing, body.at), "--no-end", "-o", out], "npx", dir);
   }
+  if (step === "results") return run("results", "Post numbers", [script("results.mjs"), dir]);
   if (step === "preview") return run("preview", "Preview", [script("preview.mjs"), dir]);
   throw bad("Unknown step");
 }

@@ -5,7 +5,7 @@ import { cx } from "@/shared/ui/ui";
 export function Section({ title, desc, children }: { title: string; desc?: string; children: ReactNode }) {
   return (
     <section className="mb-10">
-      <h2 className="text-xl">{title}</h2>
+      <h2 className="text-section">{title}</h2>
       {desc && <p className="mt-1 max-w-[64ch] text-body text-ink-2">{desc}</p>}
       <div className="mt-4">{children}</div>
     </section>
@@ -29,7 +29,7 @@ export function Toggle({ on, onChange, label, disabled }: { on: boolean; onChang
 
 /** A list of rows in one panel: icon, label, description, control on the right */
 export function Rows({ children }: { children: ReactNode }) {
-  return <div className="divide-y divide-line-soft overflow-hidden rounded-[var(--radius-panel)] border border-line-soft bg-surface">{children}</div>;
+  return <div className="divide-y divide-line-soft overflow-hidden rounded-panel border border-line-soft bg-surface">{children}</div>;
 }
 export function Row({ icon: Icon, label, desc, children }: { icon?: (p: { className?: string; strokeWidth?: number }) => ReactNode; label: ReactNode; desc?: ReactNode; children?: ReactNode }) {
   return (
@@ -48,7 +48,7 @@ export type Option<T> = { id: T; title: string; desc?: string; icon?: typeof Plu
 /** Pick one of a few options, shown as cards */
 export function Choice<T extends string>({ value, onChange, options, cols = 3, label }: { value: T; onChange: (v: T) => void; options: Option<T>[]; cols?: 2 | 3 | 4; label: string }) {
   return (
-    <div role="radiogroup" aria-label={label} className={cx("grid gap-3", cols === 2 ? "sm:grid-cols-2" : cols === 3 ? "sm:grid-cols-3" : "sm:grid-cols-2 xl:grid-cols-4")}>
+    <div role="radiogroup" aria-label={label} className={cx("grid gap-3", cols === 2 ? "@xl:grid-cols-2" : cols === 3 ? "@xl:grid-cols-3" : "@xl:grid-cols-2 @5xl:grid-cols-4")}>
       {options.map((o) => {
         const on = o.id === value;
         return (
@@ -62,11 +62,11 @@ export function Choice<T extends string>({ value, onChange, options, cols = 3, l
             onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && !o.disabled && (e.preventDefault(), onChange(o.id))}
             className={cx(
               "relative flex cursor-pointer flex-col items-start gap-1 rounded-xl border bg-surface p-4 text-left transition-[border-color,box-shadow] duration-150 outline-none focus-visible:ring-2 focus-visible:ring-cobalt/50",
-              on ? "border-cobalt shadow-[0_0_0_1px_var(--color-cobalt)]" : "border-line-soft hover:border-ink-3/50",
+              on ? "border-ink shadow-[0_0_0_1px_var(--color-ink)]" : "border-line-soft hover:border-ink-3/50",
               o.disabled && "cursor-not-allowed opacity-55"
             )}
           >
-            <span className={cx("absolute top-3.5 right-3.5 flex size-5 items-center justify-center rounded-full border", on ? "border-cobalt bg-cobalt-fill text-white" : "border-line")}>{on && <Check className="size-3" strokeWidth={3} />}</span>
+            <span className={cx("absolute top-3.5 right-3.5 flex size-5 items-center justify-center rounded-full border", on ? "border-ink bg-inverse text-on-inverse" : "border-line")}>{on && <Check className="size-3" strokeWidth={3} />}</span>
             {o.icon && <o.icon className="mb-1 size-5 text-ink-2" strokeWidth={1.5} />}
             <span className="pr-6 text-body font-medium">{o.title}</span>
             {o.desc && <span className="text-caption text-ink-3">{o.desc}</span>}

@@ -2,9 +2,12 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
+export { relPath } from "../../../scripts/lib/util.mjs";
+
 export const APP = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 export const ROOT = path.resolve(APP, "..");
-export const DATA = path.join(APP, ".data");
+/** The app's own state. STUDIO_DATA moves it, so tests and a second copy keep theirs apart */
+export const DATA = process.env.STUDIO_DATA || path.join(APP, ".data");
 
 // Only these top-level folders are ever served or written through the API.
 const SERVABLE = ["brands", "projects", "research", "library"];
@@ -17,7 +20,7 @@ export function safePath(rel) {
   return abs;
 }
 
-export const slugOk = (s) => typeof s === "string" && /^[a-z0-9][a-z0-9-_]*$/i.test(s);
+export const slugOk = (s) => typeof s === "string" && /^[\p{L}\p{N}][\p{L}\p{N}_-]*$/u.test(s);
 
 export function readJSON(p, fallback = null) {
   try {

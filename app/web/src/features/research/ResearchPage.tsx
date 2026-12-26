@@ -1,178 +1,57 @@
-import { useEffect, useState } from "react";
-import { Link, useNavigate, useSearchParams } from "react-router";
-import { Plus } from "lucide-react";
-import type { BrandSummary } from "@/shared/api/types";
-import { ago, fmt } from "@/shared/format";
-import { useRun } from "@/shared/hooks/useRun";
-import { useJobs } from "@/app/Layout";
-import { Button, Dialog, Empty, ErrorNote, Field, Input, PageHeader, Select, cx } from "@/shared/ui/ui";
-import { getResearchList, startResearch, useResearchList } from "./api";
-import { findReport } from "./model";
-import { useBrands } from "@/features/brands/api";
-import { useSettings } from "@/features/settings/api";
-import { PLATFORM_LABEL, PROVIDER_NOTE } from "./model";
+import { Link } from "react-router";
+import { BrandMark, useStudioBrand } from "@/features/brands";
+import { ago, count, fmt } from "@/shared/format";
+import { Empty, ErrorNote, PageHeader } from "@/shared/ui/ui";
+import { useResearchList } from "./api";
+import { LookUp } from "./LookUp";
+import { PLATFORM_LABEL } from "./model";
 
-
+/** Look an account up, and compare the ones already looked up */
 export default function Research() {
-  const [params, setParams] = useSearchParams();
-  const { data } = useResearchList();
-  const { data: brands } = useBrands();
-  const brandName = (s: string) => (s === "_" ? "No brand" : brands?.find((b) => b.slug === s)?.name || s);
+  const { brands, chosen } = useStudioBrand();
+  const { data, error } = useResearchList(chosen?.slug);
   return (
     <>
-      <PageHeader
-        title="Research"
-        subtitle="Pull recent posts from any public account — yours or a competitor's — and see which hooks, lengths, formats and posting times actually perform"
-        actions={
-          <Button variant="primary" icon={<Plus className="size-4" />} onClick={() => setParams({ new: "1" })}>
-            Research an account
-          </Button>
-        }
-      />
-      {data?.length === 0 ? (
-        <Empty title="No research yet" action={<Button onClick={() => setParams({ new: "1" })}>Research an account</Button>}>
-          Start with your own account and two or three competitors on the platform that matters most.
-        </Empty>
+      <PageHeader title="Research" subtitle="See which hooks, lengths and posting times work, for any public account" />
+      <LookUp />
+      <ErrorNote error={error} />
+      {!data ? (
+        !error && <div className="mt-10 space-y-2">{[1, 2, 3].map((i) => <div key={i} className="bone h-14 !rounded-xl" />)}</div>
+      ) : !data.length ? (
+        <div className="mt-10"><Empty title={chosen ? `No research for ${chosen.name} yet` : "No research yet"}>Start with your own account, then two or three you'd like to do as well as. Each becomes a report you can write from</Empty></div>
       ) : (
-        <div className="overflow-x-auto rounded-[var(--radius-panel)] border border-line-soft bg-surface">
-          <table className="w-full min-w-[720px] text-left text-body">
-            <thead className="border-b border-line-soft text-caption text-ink-2">
-              <tr>
-                <th className="px-5 py-3 font-medium">Account</th>
-                <th className="px-3 py-3 font-medium">Platform</th>
-                <th className="px-3 py-3 font-medium">For brand</th>
-                <th className="px-3 py-3 text-right font-medium">Posts</th>
-                <th className="px-3 py-3 text-right font-medium">Median views</th>
-                <th className="px-3 py-3 text-right font-medium">Posts/week</th>
-                <th className="px-5 py-3 text-right font-medium">Updated</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-line-soft">
-              {data?.map((r) => (
-                <tr key={r.brand + r.key} className="hover:bg-raised">
-                  <td className="px-5 py-3">
-                    <Link to={`/research/${r.brand}/${r.key}`} className="font-medium hover:text-cobalt">
-                      {r.name}
-                    </Link>
-                    <span className="ml-2 text-ink-3">@{r.handle}</span>
+        <table className="mt-10 -mx-3 w-[calc(100%+24px)] text-left text-body">
+          <thead className="text-caption text-ink-3">
+            <tr className="[&>th]:px-3 [&>th]:pb-2 [&>th]:font-medium">
+              <th>Account</th>
+              {!chosen && <th className="@max-4xl:hidden">For</th>}
+              <th className="text-right">Typical views</th>
+              <th className="text-right @max-2xl:hidden">Posts a week</th>
+              <th className="text-right @max-lg:hidden">Looked at</th>
+              <th className="text-right @max-2xl:hidden">Updated</th>
+            </tr>
+          </thead>
+          <tbody>
+            {data.map((r) => {
+              const brand = brands?.find((b) => b.slug === r.brand);
+              return (
+                <tr key={r.brand + r.key} className="relative transition-colors duration-100 hover:bg-hover [&>td]:px-3 [&>td]:py-3 [&>td:first-child]:rounded-l-xl [&>td:last-child]:rounded-r-xl">
+                  <td>
+                    {/* The whole row opens it */}
+                    <Link to={`/research/${r.brand}/${r.key}`} className="block font-semibold after:absolute after:inset-0">{r.name}</Link>
+                    <span className="text-caption text-ink-3">{[PLATFORM_LABEL[r.platform] || r.platform, r.provider === "studio" ? "posts made here" : `@${r.handle}`].join(", ")}</span>
                   </td>
-                  <td className="px-3 py-3">{PLATFORM_LABEL[r.platform] || r.platform}</td>
-                  <td className="px-3 py-3 text-ink-2">{brandName(r.brand)}</td>
-                  <td className="px-3 py-3 text-right tabular-nums">{r.posts}</td>
-                  <td className="px-3 py-3 text-right tabular-nums">{fmt(r.median_views)}</td>
-                  <td className="px-3 py-3 text-right tabular-nums">{fmt(r.posts_per_week)}</td>
-                  <td className="px-5 py-3 text-right text-ink-3">{ago(r.scraped_at)}</td>
+                  {!chosen && <td className="@max-4xl:hidden">{brand && <span className="flex items-center gap-2 text-ink-2"><BrandMark brand={brand} className="size-6 !rounded-md !text-meta" />{brand.name}</span>}</td>}
+                  <td className="text-right font-display text-ui tabular-nums">{fmt(r.median_views)}</td>
+                  <td className="text-right text-ink-2 tabular-nums @max-2xl:hidden">{fmt(r.posts_per_week)}</td>
+                  <td className="text-right text-ink-2 @max-lg:hidden">{count(r.posts, "post")}</td>
+                  <td className="text-right text-ink-3 @max-2xl:hidden">{ago(r.scraped_at)}</td>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+              );
+            })}
+          </tbody>
+        </table>
       )}
-      <NewResearchDialog open={params.get("new") === "1"} defaultBrand={params.get("brand") || ""} onClose={() => setParams({})} brands={brands || []} />
     </>
-  );
-}
-
-
-function NewResearchDialog({ open, onClose, defaultBrand, brands }: { open: boolean; onClose: () => void; defaultBrand: string; brands: BrandSummary[] }) {
-  const [platform, setPlatform] = useState("tiktok");
-  const [target, setTarget] = useState("");
-  const [brand, setBrand] = useState(defaultBrand);
-  const [limit, setLimit] = useState(30);
-  const [provider, setProvider] = useState("auto");
-  const [tab, setTab] = useState("shorts");
-  const { data: settings } = useSettings({ enabled: open });
-  const { run, error, pending } = useRun();
-  const { jobs } = useJobs();
-  const nav = useNavigate();
-  const [started, setStarted] = useState<string | null>(null);
-  useEffect(() => setBrand(defaultBrand), [defaultBrand]);
-
-  // When the scrape finishes, jump to its report
-  useEffect(() => {
-    const j = jobs.find((x) => x.id === started);
-    if (j?.status === "done") {
-      getResearchList(brand || undefined).then((list) => {
-        const r = findReport(list, platform, target);
-        if (r) nav(`/research/${r.brand}/${r.key}`);
-        onClose();
-        setStarted(null);
-      });
-    }
-  }, [jobs, started, brand, target, platform, nav, onClose]);
-
-  const isUrl = /^https?:\/\//.test(target.trim());
-  const needsKey = !isUrl && (platform === "instagram" || platform === "facebook") && provider === "auto" && !settings?.env.APIFY_TOKEN && !(platform === "instagram" ? settings?.env.META_ACCESS_TOKEN && settings?.env.META_IG_USER_ID : settings?.env.META_ACCESS_TOKEN);
-
-  return (
-    <Dialog open={open} onClose={onClose} title="Research an account">
-      <form
-        className="space-y-4"
-        onSubmit={async (e) => {
-          e.preventDefault();
-          const job = await run(() => startResearch({ platform, target, brand: brand || undefined, limit, provider, tab: platform === "youtube" ? tab : undefined }));
-          if (job) setStarted(job.id);
-        }}
-      >
-        <div className="grid grid-cols-4 gap-1 rounded-lg bg-ground p-1">
-          {Object.keys(PROVIDER_NOTE).map((p) => (
-            <button type="button" key={p} onClick={() => setPlatform(p)} className={cx("rounded-md py-2 text-caption font-medium", platform === p ? "bg-raised shadow-[0_1px_2px_rgb(0_0_0/0.06)]" : "text-ink-2")}>
-              {PLATFORM_LABEL[p]}
-            </button>
-          ))}
-        </div>
-        <Field label="Account or post links" hint="@handle for a whole account. Paste one or more post links (space-separated) to analyse specific posts.">
-          <Input required value={target} onChange={(e) => setTarget(e.target.value)} placeholder={platform === "facebook" ? "page name or link" : "@handle"} autoFocus />
-        </Field>
-        <div className="grid grid-cols-2 gap-4">
-          <Field label="Save under brand">
-            <Select value={brand} onChange={(e) => setBrand(e.target.value)}>
-              <option value="">No brand</option>
-              {brands.map((b) => (
-                <option key={b.slug} value={b.slug}>
-                  {b.name}
-                </option>
-              ))}
-            </Select>
-          </Field>
-          <Field label="Posts to pull">
-            <Input type="number" min={5} max={200} value={limit} onChange={(e) => setLimit(Number(e.target.value))} />
-          </Field>
-          {platform === "youtube" && (
-            <Field label="Which videos">
-              <Select value={tab} onChange={(e) => setTab(e.target.value)}>
-                <option value="shorts">Shorts</option>
-                <option value="videos">Long videos</option>
-                <option value="all">Both</option>
-              </Select>
-            </Field>
-          )}
-          <Field label="Source">
-            <Select value={provider} onChange={(e) => setProvider(e.target.value)}>
-              <option value="auto">Automatic</option>
-              <option value="ytdlp">yt-dlp (free)</option>
-              <option value="apify">Apify</option>
-              {(platform === "instagram" || platform === "facebook") && <option value="graph">Meta Graph API</option>}
-            </Select>
-          </Field>
-        </div>
-        <p className="text-caption text-ink-2">{PROVIDER_NOTE[platform].auto}</p>
-        {needsKey && (
-          <p className="rounded-lg bg-signal-soft px-3 py-2 text-caption">
-            No Instagram/Facebook source is set up. Add an Apify token or Meta credentials in <Link to="/settings" className="font-medium underline">Settings</Link>, paste single post links instead, or ask Claude to collect posts through your browser.
-          </p>
-        )}
-        <ErrorNote error={error} />
-        <p className="text-meta text-ink-3">Public posts only, for research. Automated collection is against most platforms' terms — keep volumes low.</p>
-        <div className="flex justify-end gap-2">
-          <Button type="button" variant="ghost" onClick={onClose}>
-            {started ? "Close — keep running" : "Cancel"}
-          </Button>
-          <Button type="submit" variant="primary" busy={pending || !!started}>
-            {started ? "Pulling posts…" : "Pull posts"}
-          </Button>
-        </div>
-      </form>
-    </Dialog>
   );
 }

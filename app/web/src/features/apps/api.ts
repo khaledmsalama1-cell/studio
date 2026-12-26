@@ -1,5 +1,6 @@
 // Apps data layer: the app catalogue, registries, and installing or connecting apps.
 import { useQuery } from "@tanstack/react-query";
+import type { JobSummary } from "@/shared/api/types";
 import { api, startJob } from "@/shared/api/client";
 
 export type App = {
@@ -47,4 +48,4 @@ export const installApp = (id: string) => startJob(`/api/apps/${id}/install`);
 export const connectApp = (id: string, body: { keys: Record<string, string>; mcp: boolean }) => api.post(`/api/apps/${id}/connect`, body);
 export const setAppFolder = (id: string, body: { folder: string }) => api.post(`/api/apps/${id}/folder`, body);
 export const removeApp = (id: string) => api.post(`/api/apps/${id}/remove`);
-export const addAppFromLink = (body: { input: string; token?: string }) => api.post<{ added: { name: string }; job?: { id: string } }>("/api/apps/custom", body);
+export const addAppFromLink = (body: { input: string; token?: string }) => api.post<{ added: { name: string }; job?: JobSummary }>("/api/apps/custom", body);

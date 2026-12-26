@@ -9,8 +9,9 @@
 import fs from "node:fs";
 import path from "node:path";
 import { execFileSync } from "node:child_process";
-import { ROOT, parseArgs, die, ok, readJSON, writeJSON, loadEnv } from "./lib/util.mjs";
+import { bin, relPath, venvPython, parseArgs, die, ok, readJSON, writeJSON, loadEnv } from "./lib/util.mjs";
 import { loadBrand } from "./lib/brand.mjs";
+import { alignToScript } from "./lib/align.mjs";
 
 loadEnv();
 const args = parseArgs();
@@ -40,13 +41,14 @@ const out = path.join(dir, outRel);
 fs.mkdirSync(path.dirname(out), { recursive: true });
 
 // Local Kokoro/Whisper helpers use the venv made by `npm run setup:voice`, if present.
-const venvPy = path.join(ROOT, ".venv-voice/bin/python");
-const env = { ...process.env, ...(fs.existsSync(venvPy) && !process.env.HYPERFRAMES_PYTHON ? { HYPERFRAMES_PYTHON: venvPy } : {}) };
-const run = (cmd, argv) => execFileSync(cmd, argv, { stdio: ["ignore", "pipe", "inherit"], cwd: dir, env }).toString();
+const env = { ...process.env, ...(fs.existsSync(venvPython) && !process.env.HYPERFRAMES_PYTHON ? { HYPERFRAMES_PYTHON: venvPython } : {}) };
+const run = (cmd, argv) => execFileSync(...bin(cmd, argv), { stdio: ["ignore", "pipe", "inherit"], cwd: dir, env }).toString();
 const toMp3 = (src) => {
   run("ffmpeg", ["-y", "-loglevel", "error", "-i", src, "-ar", "44100", "-ac", "2", "-b:a", "192k", out]);
 };
 
+// Your own recording may stray from the script; below this share of matching words, captions show what was said instead
+const OWN_TAKE_MATCH = 0.6;
 let words;
 
 if (provider === "elevenlabs") {
@@ -71,22 +73,27 @@ if (provider === "elevenlabs") {
   fs.writeFileSync(out, Buffer.from(data.audio_base64, "base64"));
   words = charsToWords(data.alignment || data.normalized_alignment);
 } else if (provider === "kokoro") {
+  const lang = (brand.language || "en").slice(0, 2);
+  if (!["en", "es", "fr", "hi", "it", "ja", "pt", "zh"].includes(lang)) die(`The free local voice can't speak ${new Intl.DisplayNames("en", { type: "language" }).of(lang)}. Use an ElevenLabs voice, or record it yourself: npm run voice -- ${relPath(dir)} --audio take.wav`);
   const wav = path.join(dir, "assets/.voiceover.wav");
   run("npx", ["--yes", "hyperframes@0.9.81", "tts", script, "-o", wav, "-v", args["voice-id"] || voice.voice_id || "af_heart", "-s", String(args.speed || 1)]);
   toMp3(wav);
   fs.rmSync(wav, { force: true });
-  words = transcribe(out);
+  words = alignToScript(script, transcribe(out)).words;
 } else if (provider === "file") {
   const src = path.resolve(args.audio);
   if (!fs.existsSync(src)) die(`Audio file not found: ${src}`);
   toMp3(src);
-  words = transcribe(out);
+  const heard = transcribe(out);
+  const aligned = alignToScript(script, heard);
+  words = aligned.match >= OWN_TAKE_MATCH ? aligned.words : heard;
+  if (script && words === heard) console.warn(`Only ${Math.round(aligned.match * 100)}% of the script was heard in this recording, so captions show what was said. Update the "say" lines to match it, or scenes may change at the wrong moment.`);
 } else die(`Unknown provider "${provider}" (elevenlabs | kokoro | --audio <file>)`);
 
 writeJSON(path.join(dir, "captions.json"), { source: provider, script, words });
 const dur = words.at(-1)?.end ?? 0;
-ok(`Voiceover → ${path.relative(ROOT, out)} (${provider}, ${words.length} words, ${dur.toFixed(1)}s)`);
-console.log(`Next: npm run build -- ${path.relative(ROOT, dir)}`);
+ok(`Voiceover → ${relPath(out)} (${provider}, ${words.length} words, ${dur.toFixed(1)}s)`);
+console.log(`Next: npm run build -- ${relPath(dir)}`);
 
 // ---------- helpers ----------
 
@@ -128,7 +135,13 @@ function transcribe(file) {
   }
   const model = lang === "en" ? "small.en" : "small";
   // --json prints one result line pointing at transcript.json
-  const out = run("npx", ["--yes", "hyperframes@0.9.81", "transcribe", file, "--model", model, "--language", lang, "--json", "-d", dir]);
+  let out;
+  try {
+    out = run("npx", ["--yes", "hyperframes@0.9.81", "transcribe", file, "--model", model, "--language", lang, "--json", "-d", dir]);
+  } catch (e) {
+    if (!String(e.stdout).includes("whisper_unavailable")) throw e;
+    die("The voiceover is saved, but timing its captions needs a speech model. Install Parakeet once (Apps page, or `npx hyperframes@0.9.81 models install parakeet`, about 600 MB), then run this again.");
+  }
   const result = out.trim().split("\n").map((l) => { try { return JSON.parse(l); } catch { return null; } }).filter(Boolean).at(-1) || {};
   const tPath = result.transcriptPath || path.join(dir, "transcript.json");
   if (!fs.existsSync(tPath)) die("Transcription produced no transcript.json");

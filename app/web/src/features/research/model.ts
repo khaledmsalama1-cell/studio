@@ -7,15 +7,26 @@ export function findReport(list: ResearchSummary[], platform: string, target: st
   return list.find((x) => x.platform === platform && x.handle?.toLowerCase() === handle) || list[0];
 }
 
-export const PLATFORM_LABEL: Record<string, string> = { instagram: "Instagram", tiktok: "TikTok", youtube: "YouTube", facebook: "Facebook", linkedin: "LinkedIn" };
+export const PLATFORM_LABEL: Record<string, string> = { instagram: "Instagram", tiktok: "TikTok", youtube: "YouTube", facebook: "Facebook", linkedin: "LinkedIn", x: "X", threads: "Threads", pinterest: "Pinterest" };
 
-/** How each platform is scraped, shown under the platform picker */
+/** The platforms that can be looked up, and what each takes */
 export const PROVIDER_NOTE: Record<string, Record<string, string>> = {
-  tiktok: { auto: "Free via yt-dlp. Falls back to Apify if TikTok blocks it and a token is set." },
-  youtube: { auto: "Free via yt-dlp, with likes, comments and dates." },
-  instagram: { auto: "Profiles need Apify (paid) or the Meta Graph API (free, business/creator accounts). Single post links are free." },
-  facebook: { auto: "Pages need Apify. Pages you manage can use the Meta Graph API. Single video links are free." },
+  tiktok: { auto: "Free, with yt-dlp. If TikTok blocks it, Apify is used when you've added a token" },
+  youtube: { auto: "Free, with yt-dlp, including likes, comments and dates" },
+  instagram: { auto: "Accounts come from Apify, which costs money, or from Meta for business and creator accounts, which is free. Links to single posts are free" },
+  facebook: { auto: "Pages come from Apify, or from Meta for pages you manage. Links to single videos are free" },
 };
+
+/** The platform a pasted link belongs to */
+export const platformOf = (text: string) => (/^https?:\/\//i.test(text.trim()) ? Object.keys(PROVIDER_NOTE).find((p) => text.includes(`${p}.com`) || (p === "youtube" && text.includes("youtu.be"))) : undefined);
+
+type Env = Record<string, unknown>;
+/** Whole Instagram and Facebook accounts need a paid or connected source. True while there is none */
+export function needsSource({ platform, target, provider, env = {} }: { platform: string; target: string; provider: string; env?: Env }) {
+  if (platformOf(target) || provider !== "auto" || env.APIFY_TOKEN) return false;
+  if (platform === "instagram") return !(env.META_ACCESS_TOKEN && env.META_IG_USER_ID);
+  return platform === "facebook" && !env.META_ACCESS_TOKEN;
+}
 
 export const DAY_ORDER = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 

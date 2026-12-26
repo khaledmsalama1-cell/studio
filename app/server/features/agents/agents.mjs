@@ -1,27 +1,21 @@
-// Agents the studio can hand work to: Claude Code, OpenAI Codex and Google Gemini CLI.
-// Each runs headless in the repo; its output is turned into the same chat events
-// (text, tool, tool_result, result) so the UI doesn't care which agent answered.
+// The agents the studio can hand work to (Claude Code, OpenAI Codex, Google Gemini CLI): installing them,
+// signing in and picking one. Running a task is in run.mjs.
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import { ROOT } from "../../core/paths.mjs";
-import { startJob, addEvent } from "../../core/jobs.mjs";
+import { startJob } from "../../core/jobs.mjs";
 import { getSettings, saveSettings } from "../../core/settings.mjs";
 import { bad, need } from "../../core/http.mjs";
 import { writeEnvKeys } from "../../core/env.mjs";
+import { bin } from "../../core/scripts.mjs";
 
-const run = promisify(execFile);
+const exec = promisify(execFile);
+const run = (cmd, args, opts) => exec(...bin(cmd, args), opts);
 
-// Every headless task gets this, whichever agent runs it
-
-const UI_CONTEXT = `You are running inside the Studio web UI as a background task.
-The person reads your messages in a chat panel and can reply in a follow-up turn, but cannot answer
-interactive questions or approve permission prompts mid-task. So: make sensible decisions, finish the
-task end to end with the repo's npm scripts and skills, and if something truly needs their input,
-stop and ask clearly in your final message. End with the paths of every file you created or changed.`;
-const short = (v, n = 160) => {
+export const short = (v, n = 160) => {
   const s = typeof v === "string" ? v : JSON.stringify(v ?? "");
   return s.length > n ? s.slice(0, n) + "…" : s;
 };
@@ -39,6 +33,7 @@ export const AGENTS = {
     keyEnv: "ANTHROPIC_API_KEY",
     keyUrl: "https://console.anthropic.com/settings/keys",
     accountLabel: "Claude account (Pro or Max)",
+    talks: true, // reads messages and answers while it works; the others run on their own until they're done
   },
   codex: {
     name: "Codex",
@@ -81,7 +76,7 @@ function readEnv() {
 }
 
 /** The environment an agent runs with: .env keys for MCP connectors, but only its own sign-in key, and only in key mode. */
-function agentEnv(id) {
+export function agentEnv(id) {
   const env = readEnv();
   for (const k of AGENT_KEYS) env[k] = undefined;
   const { auth } = agentSettings();
@@ -95,9 +90,9 @@ const cleanEnv = (id) => {
 };
 
 // ---------------------------------------------------------------- status
-async function version(bin) {
+async function version(cmd) {
   try {
-    const { stdout } = await run(bin, ["--version"], { timeout: 15000 });
+    const { stdout } = await run(cmd, ["--version"], { timeout: 15000 });
     return stdout.trim().split("\n")[0];
   } catch {
     return null;
@@ -142,7 +137,7 @@ export async function agentStatus(id, { fresh = false } = {}) {
   const mode = agentSettings().auth[id];
   const v = await version(a.bin);
   const auth = v ? await signedIn(id, mode) : { ok: false, detail: "Not installed" };
-  const value = { id, name: a.name, maker: a.maker, installed: !!v, version: v, mode, signedIn: auth.ok, how: auth.how || null, detail: auth.detail, signIn: a.signIn, signInNote: a.signInNote || null, keyUrl: a.keyUrl, accountLabel: a.accountLabel, ready: !!v && auth.ok };
+  const value = { id, name: a.name, maker: a.maker, installed: !!v, version: v, mode, signedIn: auth.ok, how: auth.how || null, detail: auth.detail, signIn: a.signIn, signInNote: a.signInNote || null, keyUrl: a.keyUrl, accountLabel: a.accountLabel, talks: !!a.talks, ready: !!v && auth.ok };
   cache.set(id, { at: Date.now(), value });
   return value;
 }
@@ -162,134 +157,6 @@ const KEY_CHECKS = {
     return r.ok ? null : r.status === 400 || r.status === 403 ? "Google didn't accept this key" : `Google answered ${r.status}`;
   },
 };
-
-// ---------------------------------------------------------------- running tasks
-// Permissions come from Settings → Permissions. Claude takes the exact rules; Codex and Gemini
-// can't limit commands by name, so they get the closest sandbox / approval mode.
-function permissionArgs(id) {
-  const { claude: p } = getSettings();
-  const tools = p.allowedTools || [];
-  const plan = p.permissionMode === "plan";
-  const edit = tools.includes("Edit");
-  const commands = tools.some((t) => t.startsWith("Bash("));
-  const web = tools.includes("WebFetch") || tools.includes("WebSearch");
-  if (id === "claude") {
-    const a = ["--permission-mode", p.permissionMode];
-    if (tools.length) a.push("--allowedTools", ...tools);
-    if (p.model) a.push("--model", p.model);
-    return a;
-  }
-  if (id === "codex") {
-    // workspace-write keeps every file change and command inside the studio folder
-    const a = ["--sandbox", plan || !edit ? "read-only" : "workspace-write"];
-    if (web && !plan) a.push("-c", "sandbox_workspace_write.network_access=true");
-    return a;
-  }
-  // Gemini: plan = read-only; commands need yolo, since headless mode can't ask
-  return ["--approval-mode", plan ? "plan" : commands ? "yolo" : edit ? "auto_edit" : "default", "--skip-trust"];
-}
-
-const ADAPTERS = {
-  claude: {
-    args: (prompt, sessionId) => ["-p", prompt, "--output-format", "stream-json", "--verbose", "--append-system-prompt", UI_CONTEXT, ...(sessionId ? ["--resume", sessionId] : []), ...permissionArgs("claude")],
-    onLine(m, job) {
-      if (m.session_id && !job.meta.sessionId) job.meta.sessionId = m.session_id;
-      if (m.type === "assistant") {
-        for (const c of m.message?.content || []) {
-          if (c.type === "text" && c.text.trim()) addEvent(job, { t: "text", text: c.text });
-          if (c.type === "tool_use") addEvent(job, { t: "tool", id: c.id, name: c.name, input: short(c.input?.command || c.input?.file_path || c.input?.pattern || c.input?.description || c.input?.url || c.input, 200) });
-        }
-      } else if (m.type === "user") {
-        for (const c of m.message?.content || []) {
-          if (c.type === "tool_result") {
-            const text = Array.isArray(c.content) ? c.content.map((x) => x.text || "").join("\n") : c.content;
-            addEvent(job, { t: "tool_result", id: c.tool_use_id, error: !!c.is_error, text: short(text || "", 600) });
-          }
-        }
-      } else if (m.type === "result") {
-        job.result = { text: m.result, cost: m.total_cost_usd, turns: m.num_turns, error: m.is_error, denials: (m.permission_denials || []).map((d) => d.tool_name + (d.tool_input?.command ? `: ${d.tool_input.command}` : "")) };
-        addEvent(job, { t: "result", ...job.result });
-      }
-    },
-  },
-  codex: {
-    // `codex exec [options] resume <id> <prompt>` continues a conversation
-    args: (prompt, sessionId) => ["exec", "--json", "--skip-git-repo-check", ...permissionArgs("codex"), ...(sessionId ? ["resume", sessionId] : []), `${UI_CONTEXT}\n\n${prompt}`],
-    onLine(m, job) {
-      const it = m.item || {};
-      if (m.type === "thread.started" && !job.meta.sessionId) job.meta.sessionId = m.thread_id;
-      else if (m.type === "item.started" && it.type === "command_execution") addEvent(job, { t: "tool", id: it.id, name: "Shell", input: short(it.command, 200) });
-      else if (m.type === "item.completed") {
-        if (it.type === "agent_message" && it.text?.trim()) (addEvent(job, { t: "text", text: it.text }), (job.meta.last = it.text));
-        else if (it.type === "command_execution") addEvent(job, { t: "tool_result", id: it.id, error: it.exit_code != null && it.exit_code !== 0, text: short(it.aggregated_output || "", 600) });
-        else if (it.type === "file_change") {
-          addEvent(job, { t: "tool", id: it.id, name: "Edit", input: short((it.changes || []).map((c) => `${c.kind || "update"} ${c.path}`).join(", "), 200) });
-          addEvent(job, { t: "tool_result", id: it.id, error: it.status === "failed", text: "" });
-        } else if (it.type === "mcp_tool_call") {
-          addEvent(job, { t: "tool", id: it.id, name: `${it.server}.${it.tool}`, input: short(it.arguments, 200) });
-          addEvent(job, { t: "tool_result", id: it.id, error: it.status === "failed", text: short(it.result || it.error || "", 600) });
-        } else if (it.type === "web_search") addEvent(job, { t: "tool", id: it.id, name: "WebSearch", input: short(it.query, 200) });
-        else if (it.type === "error") addEvent(job, { t: "text", text: `Codex: ${it.message}` });
-      } else if (m.type === "turn.completed") {
-        job.result = { text: job.meta.last || "", error: false };
-        addEvent(job, { t: "result", ...job.result });
-      } else if (m.type === "turn.failed" || m.type === "error") {
-        job.result = { text: m.error?.message || m.message || "Codex stopped with an error", error: true };
-        addEvent(job, { t: "result", ...job.result });
-      }
-    },
-  },
-  gemini: {
-    args: (prompt, sessionId) => ["-p", `${UI_CONTEXT}\n\n${prompt}`, "--output-format", "stream-json", ...(sessionId ? ["--resume", sessionId] : []), ...permissionArgs("gemini")],
-    onLine(m, job) {
-      // Assistant text streams in pieces; it's posted as one message once something else happens
-      const flush = () => {
-        if (job.meta.buf?.trim()) (addEvent(job, { t: "text", text: job.meta.buf }), (job.meta.last = job.meta.buf));
-        job.meta.buf = "";
-      };
-      if (m.type === "init" && m.session_id && !job.meta.sessionId) job.meta.sessionId = m.session_id;
-      else if (m.type === "message" && m.role === "assistant") job.meta.buf = (job.meta.buf || "") + (m.content || "");
-      else if (m.type === "tool_use") {
-        flush();
-        const p = m.parameters || {};
-        addEvent(job, { t: "tool", id: m.tool_id, name: m.tool_name, input: short(p.command || p.file_path || p.absolute_path || p.path || p.pattern || p.query || p.url || p, 200) });
-      } else if (m.type === "tool_result") addEvent(job, { t: "tool_result", id: m.tool_id, error: m.status !== "success", text: short(m.output || m.error?.message || "", 600) });
-      else if (m.type === "error") (flush(), addEvent(job, { t: "text", text: `Gemini: ${m.message || short(m)}` }));
-      else if (m.type === "result") {
-        flush();
-        job.result = { text: job.meta.last || "", error: m.status !== "success", turns: m.stats?.tool_calls };
-        if (job.result.error && m.error?.message) job.result.text = m.error.message;
-        addEvent(job, { t: "result", ...job.result });
-      }
-    },
-  },
-};
-
-/** Start a task with the active agent (or the agent a conversation started with). */
-export function runAgent({ prompt, sessionId, title, meta = {}, agent }) {
-  const id = AGENTS[agent] ? agent : agentSettings().active;
-  const ad = ADAPTERS[id];
-  return startJob({
-    kind: "claude", // all agent conversations share one history
-    env: agentEnv(id),
-    title: title || prompt.split("\n")[0].slice(0, 70),
-    cmd: AGENTS[id].bin,
-    args: ad.args(prompt, sessionId),
-    cwd: ROOT,
-    meta: { ...meta, prompt, agent: id, sessionId: sessionId || null },
-    onLine(line, job) {
-      if (!line.startsWith("{")) return;
-      let m;
-      try {
-        m = JSON.parse(line);
-      } catch {
-        return;
-      }
-      ad.onLine(m, job);
-      return false; // structured lines don't go to the raw log
-    },
-  });
-}
 
 // ---------------------------------------------------------------- managing agents
 const requireAgent = (id) => need(AGENTS[id], "Unknown agent");
@@ -316,7 +183,7 @@ export function updateAgentPrefs({ active, auth }) {
 /** Codex keeps its own credentials; this is its documented way to sign in with a key */
 const codexLogin = (key) =>
   new Promise((resolve, reject) => {
-    const p = execFile("codex", ["login", "--with-api-key"], { timeout: 30000, env: cleanEnv("codex") }, (e) => (e ? reject(e) : resolve()));
+    const p = execFile(...bin("codex", ["login", "--with-api-key"]), { timeout: 30000, env: cleanEnv("codex") }, (e) => (e ? reject(e) : resolve()));
     p.stdin.end(key);
   });
 
@@ -379,5 +246,5 @@ export async function testAgent(id) {
 export function installAgent(id) {
   requireAgent(id);
   cache.delete(id);
-  return startJob({ kind: "setup", title: `Install ${AGENTS[id].name}`, cmd: process.platform === "win32" ? "npm.cmd" : "npm", args: ["install", "-g", AGENTS[id].pkg], cwd: ROOT });
+  return startJob({ kind: "setup", title: `Install ${AGENTS[id].name}`, cmd: "npm", args: ["install", "-g", AGENTS[id].pkg], cwd: ROOT });
 }

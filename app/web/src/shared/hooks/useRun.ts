@@ -1,18 +1,18 @@
 import { useState } from "react";
 import type { JobSummary } from "@/shared/api/types";
-import { useJobs } from "@/app/Layout";
+import { useShell } from "@/app/Layout";
 
-/** Run an action that starts a job (from a feature's api.ts), open it in the dock, and expose busy/error state. */
+/** Run an action that starts a job (from a feature's api.ts) and expose busy/error state. Agent work opens beside the page */
 export function useRun() {
-  const { openJob, jobs } = useJobs();
+  const { openJob, jobs } = useShell();
   const [error, setError] = useState<unknown>(null);
   const [pending, setPending] = useState(false);
-  const run = async (action: () => Promise<{ job: JobSummary }>, { openDock = true } = {}) => {
+  const run = async (action: () => Promise<{ job: JobSummary }>, { show = true } = {}) => {
     setError(null);
     setPending(true);
     try {
       const { job } = await action();
-      if (openDock) openJob(job.id);
+      if (show && job.kind === "claude") openJob(job);
       return job;
     } catch (e) {
       setError(e);

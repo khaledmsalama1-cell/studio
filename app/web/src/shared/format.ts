@@ -11,3 +11,5 @@ export const ago = (t: number | string | null | undefined) => {
   return new Date(t).toLocaleDateString(undefined, { day: "numeric", month: "short" });
 };
 export const bytes = (n: number) => (n > 1e6 ? (n / 1e6).toFixed(1) + " MB" : Math.max(1, Math.round(n / 1e3)) + " KB");
+/** "1 slide", "3 slides" */
+export const count = (n: number, one: string, many = one + "s") => `${n} ${n === 1 ? one : many}`;
