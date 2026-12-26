@@ -10,6 +10,7 @@ export type Scene = {
   value?: string;
   author?: string;
   src?: string;
+  frame?: "arch" | "card";
   button?: string;
   bg?: "primary" | "secondary" | "accent" | "bg";
   duration?: number;

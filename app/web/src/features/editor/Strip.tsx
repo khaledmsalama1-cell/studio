@@ -77,7 +77,7 @@ export function Strip() {
                   </span>
                   {!isStatic && (
                     <span className="flex min-w-0 flex-1 flex-col">
-                      <span className="line-clamp-2 text-meta font-medium">{plainText(s) || TYPE_LABEL[s.type]}</span>
+                      <span dir="auto" className="line-clamp-2 text-meta font-medium">{plainText(s) || TYPE_LABEL[s.type]}</span>
                       <span className="mt-auto flex items-center gap-1 text-meta text-ink-3 tabular-nums">
                         {ed.voice && s.say && <Mic className="size-3" strokeWidth={2} aria-label="Has a spoken line" />}
                         {times.durs[i].toFixed(1)}s

@@ -50,10 +50,11 @@ export function useWorkspace(brand: string, id: string, project: Editor) {
   const { clock, playing } = player;
 
   const logo = asset(`assets/brand/${p.logos?.mark || p.logos?.primary}`)?.url;
+  const logoOnDark = asset(`assets/brand/${p.logos?.onDark}`)?.url;
   /** How every scene of this project is drawn */
   const look = useMemo(
-    () => ({ colors: p.brand.colors, fonts: p.brand.fonts, handle: p.brand.handle, brandName: p.brand.name, logo, width, height, isStatic, captions: capsOn, captionTop: content.captions?.top }),
-    [p.brand, logo, width, height, isStatic, capsOn, content.captions?.top]
+    () => ({ colors: p.brand.colors, fonts: p.brand.fonts, handle: p.brand.handle, brandName: p.brand.name, logo, logoOnDark, width, height, isStatic, captions: capsOn, captionTop: content.captions?.top }),
+    [p.brand, logo, logoOnDark, width, height, isStatic, capsOn, content.captions?.top]
   );
 
   const select = (i: number) => {
@@ -107,7 +108,7 @@ export function useWorkspace(brand: string, id: string, project: Editor) {
     tool, setTool, zoom, setZoom, safe, setSafe,
     /** The apps lay their buttons and captions over a full-screen vertical design; the layouts already stay clear of them */
     fullScreen: height / width > 1.5,
-    view: params.get("view") === "post" ? ("post" as const) : ("design" as const),
+    view: data.handMade || params.get("view") === "post" ? ("post" as const) : ("design" as const),
     setView: (view: "design" | "post") => (player.pause(), setParams(view === "post" ? { view } : {}, { replace: true })),
     field, setField, adding, setAdding, edit,
     select, seek,

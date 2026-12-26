@@ -18,3 +18,36 @@ export function sceneLayout({ width, height, isStatic = false, captionTop }) {
   if (captionTop) cap.top = captionTop;
   return { scale, w, h, pad, cap, headline: tall ? 96 : 104 };
 }
+
+/** Which way words read. A Latin name or a web address inside Arabic doesn't turn the design around */
+export function textDir(text = "") {
+  const rtl = text.match(/[\p{Script=Arabic}\p{Script=Hebrew}]/gu)?.length || 0;
+  return rtl * 4 > (text.match(/\p{L}/gu)?.length || 0) ? "rtl" : "ltr";
+}
+/** @param {{ kicker?: string, text?: string, sub?: string, items?: string[], author?: string, button?: string }} s */
+export const sceneDir = (s) => textDir([s.kicker, s.text, s.sub, ...(s.items || []), s.author, s.button].join(" "));
+/** Joined letters break when they're squeezed together, and their dots and marks need taller lines */
+export const headlineType = (dir = "ltr") => (dir === "rtl" ? { letterSpacing: "0", lineHeight: 1.3 } : { letterSpacing: "-0.035em", lineHeight: 1.02 });
+/**
+ * The brand colour behind a scene, unless it picked one
+ * @param {{ type: string, bg?: "primary" | "secondary" | "accent" | "bg" }} s
+ */
+export const sceneGround = (s) => s.bg || (["hook", "cta", "media"].includes(s.type) ? "primary" : "bg");
+
+/**
+ * A photo in a frame ("arch" or "card") instead of behind the words: it stands on the bottom edge with the words
+ * above it, or beside them on a wide canvas. "pad" keeps the words clear of it.
+ * @param {ReturnType<typeof sceneLayout>} layout
+ * @param {"arch" | "card"} shape
+ * @param {string} [dir]
+ */
+export function frameLayout({ w, h, pad: [top, right, , left] }, shape, dir) {
+  const wide = w > h;
+  const tall = h > w * 1.1;
+  const height = Math.round(h * (wide ? 0.82 : tall ? 0.56 : 0.5));
+  const width = Math.round(Math.min(height * 0.86, w - 380));
+  const side = Math.max(left, right);
+  const beside = side + width + 80;
+  const pad = !wide ? [top, side, height + 40, side] : dir === "rtl" ? [top, side, 120, beside] : [top, beside, 120, side];
+  return { width, height, top: h - height, left: !wide ? (w - width) / 2 : dir === "rtl" ? side : w - side - width, radius: shape === "arch" ? width / 2 : 48, pad, headline: wide || tall ? 96 : 72 };
+}

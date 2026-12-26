@@ -28,7 +28,7 @@ export function Header() {
       <IconButton label="Undo (Ctrl Z)" disabled={!ed.canUndo} onClick={ed.undo} className={onCobalt}><Undo2 /></IconButton>
       <IconButton label="Redo (Ctrl Shift Z)" disabled={!ed.canRedo} onClick={ed.redo} className={cx(onCobalt, "max-sm:hidden")}><Redo2 /></IconButton>
       <span role="status" className="flex-1 truncate pl-1 text-caption text-white/75 max-lg:text-transparent">{ed.saveError || ed.conflict ? "Not saved" : ed.dirty ? "Saving…" : "Saved"}</span>
-      <Segmented onColor label="View" value={ed.view} onChange={ed.setView} options={[{ id: "design", label: "Design" }, { id: "post", label: "Post" }]} />
+      {!ed.data.handMade && <Segmented onColor label="View" value={ed.view} onChange={ed.setView} options={[{ id: "design", label: "Design" }, { id: "post", label: "Post" }]} />}
       <span className="flex-1 max-sm:hidden" />
       <button
         onClick={() => openPanel(panel ? null : "chat")}
@@ -119,7 +119,7 @@ function More() {
         <button className={cx(popItem, "sm:hidden")} onClick={() => openPanel("chat")}><Disc className="size-4" />Ask {ed.who}</button>
         {hyperframes && <button className={popItem} onClick={() => setFrames(true)}><ScanEye className="size-4" />Check exact frames</button>}
         {!ed.isStatic && <button className={popItem} disabled={!!ed.busy("preview")} onClick={openPreview}><ExternalLink className="size-4" />Open in {hyperframes ? "HyperFrames" : "Remotion"}</button>}
-        {hyperframes && <button className={popItem} disabled={!!ed.busy("build")} onClick={() => ed.action("build")}><Hammer className="size-4" />Build index.html</button>}
+        {hyperframes && !data.handMade && <button className={popItem} disabled={!!ed.busy("build")} onClick={() => ed.action("build")}><Hammer className="size-4" />Build index.html</button>}
         <div className="my-1.5 border-t border-line-soft" />
         <button className={popItem} onClick={() => act(async () => nav(`/projects/${brand}/${(await duplicateProject(brand, id)).id}`))}><CopyPlus className="size-4" />Duplicate</button>
         <button className={cx(popItem, "text-danger")} onClick={async () => (await ed.save()) && (await toTrash(projectName(id), () => deleteProject(brand, id))) && nav("/projects")}><Trash2 className="size-4" />Delete</button>

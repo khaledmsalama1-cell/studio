@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { AlignCenter, AlignLeft, ArrowLeft, ArrowRight, Copy, Ellipsis, Highlighter, ImagePlus, Keyboard, LayoutTemplate, ListPlus, Plus, Smartphone, Trash2, ZoomIn, ZoomOut } from "lucide-react";
+import { sceneGround } from "@studio/layout.mjs";
 import type { Scene } from "@/shared/api/types";
 import { count } from "@/shared/format";
 import { Popover, popItem } from "@/shared/ui/Popover";
@@ -87,10 +88,10 @@ function SceneTools() {
               s
             </label>
           )}
+          <Frames />
         </>
-      ) : (
-        <Backgrounds />
-      )}
+      ) : null}
+      {(t !== "media" || scene.frame) && <Backgrounds />}
       {!["cta", "quote", "media"].includes(t) && (
         <IconButton size="sm" label={scene.align === "center" ? "Align left" : "Centre"} onClick={() => ed.patch(sel, { align: scene.align === "center" ? undefined : "center" })}>
           {scene.align === "center" ? <AlignCenter /> : <AlignLeft />}
@@ -112,6 +113,32 @@ function SceneTools() {
   );
 }
 
+const FRAMES = [
+  { id: undefined, name: "Fill the whole design", shape: "rounded-[2px]" },
+  { id: "arch", name: "In an arch, beside the words", shape: "mt-auto h-3 rounded-t-full" },
+  { id: "card", name: "In a card, beside the words", shape: "mt-auto h-3 rounded-t-[3px]" },
+] as const;
+/** The photo behind the words, or in a frame on the brand's colour */
+function Frames() {
+  const { scene, sel, patch } = useEditor();
+  return (
+    <span role="group" aria-label="Photo shape" className="flex flex-none items-center gap-0.5 px-1">
+      {FRAMES.map((f) => (
+        <button
+          key={f.name}
+          aria-label={f.name}
+          title={f.name}
+          aria-pressed={scene.frame === f.id}
+          onClick={() => patch(sel, { frame: f.id })}
+          className={cx("grid size-8 place-items-center rounded-lg transition-colors duration-150 hover:bg-hover active:bg-press", scene.frame === f.id ? "text-cobalt" : "text-ink-3")}
+        >
+          <span aria-hidden className="flex h-[18px] w-3.5 rounded-[2px] ring-[1.5px] ring-current"><span className={cx("mx-auto bg-current", f.id ? "w-2" : "w-full", f.shape)} /></span>
+        </button>
+      ))}
+    </span>
+  );
+}
+
 const GROUNDS: { id: NonNullable<Scene["bg"]>; name: string; color: "primary" | "secondary" | "accent" | "background" }[] = [
   { id: "primary", name: "Primary", color: "primary" },
   { id: "secondary", name: "Secondary", color: "secondary" },
@@ -121,7 +148,7 @@ const GROUNDS: { id: NonNullable<Scene["bg"]>; name: string; color: "primary" | 
 /** The brand's colours as the scene's background */
 export function Backgrounds({ className = "size-7" }: { className?: string }) {
   const { scene, sel, look, patch } = useEditor();
-  const now = scene.bg || (scene.type === "hook" || scene.type === "cta" ? "primary" : "bg");
+  const now = sceneGround(scene);
   return (
     <span role="group" aria-label="Background" className="flex flex-none items-center gap-1.5 px-1">
       {GROUNDS.map((g) => (

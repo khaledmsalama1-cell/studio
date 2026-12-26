@@ -6,10 +6,12 @@ What the studio can't do yet, and what's worth doing next. The order is a recomm
 
 1. **Produce a week in one go.** Pick several projects on the Plan page and run voice, build, render and the ready check for each, one after another. Say what the voiceovers will cost first.
 2. **Carousels as PDF** for LinkedIn, which doesn't take separate images as a carousel.
-3. **A second layout for headline and photo scenes** (words at the top, picture beside the text). Most variety for the least work, because every template gains from it.
+3. **A second layout for headline scenes** (words at the top). Most variety for the least work, because every template gains from it. Photos have one: the arch and the card.
 
 ## Known limits
 
+- **No free voice for Arabic.** Kokoro can't speak it. Use ElevenLabs, a recording, or make the video for music.
+- **The app itself is in English.** Designs, captions and names can be in any language.
 - **Only Claude can ask and listen while it works.** Codex and Gemini answer when they're done ([why](decisions.md)).
 - **Conversations started in a terminal aren't listed in the app.** Their work shows up, the conversation doesn't.
 - **Posting is manual** ([why](decisions.md)).
@@ -24,6 +26,6 @@ What the studio can't do yet, and what's worth doing next. The order is a recomm
 
 ## Technical debt
 
-- Scenes are drawn in three places: the build, the editor and Remotion. The first two share `scripts/lib/layout.mjs`; Remotion still has its own numbers.
+- Scenes are drawn in three places: the build, the editor and Remotion. All three share `scripts/lib/layout.mjs` for direction, grounds and framed photos; Remotion still has its own numbers for the other scenes.
 - Voices, HyperFrames and other tools run through `npx` with a pinned version, so the first run of each needs the internet.
 - Views have no automated tests. If they start breaking, add a few browser tests for the main path rather than unit tests for components.

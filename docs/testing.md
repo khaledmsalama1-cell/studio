@@ -20,6 +20,7 @@ node ../scripts/check-secrets.mjs --all  # no keys or personal emails in tracked
 | `project-folders.test.mjs` | Duplicate, rename, delete and restore on real folders, also while a video plays; saves that would overwrite a newer version |
 | `results.test.mjs` | Which links count, typed and fetched numbers, and the report they make |
 | `agents.test.mjs` | Approvals, questions and messages while an agent works (against a stand-in for Claude), stopping, skills, watching files, the MCP server |
+| `arabic.test.mjs` | Right-to-left designs, framed photos, Arabic names, a website's own colours, and quiet accounts in the report |
 | `editor.test.mjs` | Scenes, coloured words, undo, captions and time, layout on every size, and what a stopped export means |
 | `web-models.test.mjs`, `server-services.test.mjs` | The rules behind each page and service |
 | `commands.test.mjs` | Finding and running command-line tools on Windows and elsewhere |

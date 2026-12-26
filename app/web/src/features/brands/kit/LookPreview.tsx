@@ -10,7 +10,7 @@ const SHAPES = [
 ] as const;
 
 /** The look on real scenes, redrawn as it's edited. All three stand at one height */
-export function LookPreview({ draft, logo, className }: { draft: any; logo?: string; className?: string }) {
+export function LookPreview({ draft, logo, logoOnDark, className }: { draft: any; logo?: string; logoOnDark?: string; className?: string }) {
   const scenes = useMemo(() => sampleScenes(draft), [draft]);
   const colors = { primary: "#222222", secondary: "#ffffff", accent: "#888888", background: "#ffffff", ink: "#111111", muted: "#888888", ...draft.visual?.colors };
   return (
@@ -18,7 +18,7 @@ export function LookPreview({ draft, logo, className }: { draft: any; logo?: str
       {SHAPES.map(({ id, w, h }) => (
         <div key={id} style={{ flex: w / h }} className="min-w-0">
           <Stage width={w} height={h} className="rounded-[6px] ring-1 ring-line-soft">
-            <SceneFrame scene={scenes[id]} colors={colors} fonts={draft.visual?.fonts} width={w} height={h} logo={logo} brandName={draft.name} handle={`@${draft.slug}`} index={0} total={1} isStatic={id !== "reel"} />
+            <SceneFrame scene={scenes[id]} colors={colors} fonts={draft.visual?.fonts} width={w} height={h} logo={logo} logoOnDark={logoOnDark} brandName={draft.name} handle={`@${draft.slug}`} index={0} total={1} isStatic={id !== "reel"} />
           </Stage>
         </div>
       ))}

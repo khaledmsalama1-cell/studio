@@ -31,6 +31,11 @@ export function PostView() {
       <div className="mx-auto grid max-w-[1160px] items-start gap-5 p-4 @3xl:grid-cols-[minmax(0,300px)_minmax(0,1fr)] @3xl:gap-7 @3xl:p-8">
         <Files />
         <div className="min-w-0 space-y-5">
+          {data.handMade && (
+            <Panel title="Made by hand" actions={<Button size="sm" icon={<Disc className="size-3.5" />} onClick={() => ed.ask("Change this in index.html, then export it again: ")}>Ask for a change</Button>}>
+              <p className="text-body text-ink-2">This one has its own code, so there are no scenes to edit. {ed.who} can change it for you.</p>
+            </Panel>
+          )}
           {(posted || !!Object.keys(data.results).length) && <Results data={data} />}
           {!posted && (
             <Panel title={fixes ? "Before you post" : "Ready to post"} actions={<Button size="sm" busy={!!ed.busy("claude")} icon={<Disc className="size-3.5" />} onClick={review}>Ask {ed.who} to review it</Button>}>

@@ -25,7 +25,7 @@ export function Cover({ draft, logo, tall, actions }: { draft: any; logo?: strin
           <h1 className={cx("line-clamp-2 !tracking-[-0.02em] break-words", tall ? "text-[44px] !leading-none @2xl:text-[68px]" : "text-[30px] !leading-[1.1]")} style={{ fontFamily: `"${f.display?.family}", system-ui`, fontWeight: f.display?.weight || 700, fontStretch: "normal" }}>
             {draft.name}
           </h1>
-          {tall && draft.tagline && <p className="mt-3 max-w-[48ch] text-ui opacity-85 @2xl:text-[18px]" style={{ fontFamily: `"${f.body?.family}", system-ui` }}>{draft.tagline}</p>}
+          {tall && draft.tagline && <p className="mt-3 max-w-[48ch] text-ui opacity-85 @2xl:text-[18px]" style={{ fontFamily: `"${f.body?.family}", system-ui` }}><bdi>{draft.tagline}</bdi></p>}
         </div>
       </div>
       <div aria-hidden className="absolute inset-x-0 bottom-0 flex h-4">

@@ -20,7 +20,7 @@ export function safePath(rel) {
   return abs;
 }
 
-export const slugOk = (s) => typeof s === "string" && /^[a-z0-9][a-z0-9-_]*$/i.test(s);
+export const slugOk = (s) => typeof s === "string" && /^[\p{L}\p{N}][\p{L}\p{N}_-]*$/u.test(s);
 
 export function readJSON(p, fallback = null) {
   try {

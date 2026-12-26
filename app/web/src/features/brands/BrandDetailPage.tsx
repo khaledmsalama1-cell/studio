@@ -87,7 +87,9 @@ export default function BrandDetail() {
 
   if (error) return <ErrorNote error={error} />;
   if (!draft || !data) return <Bones />;
-  const logo = data.logos.find((l) => l.path === draft.visual?.logo?.primary)?.url || data.logos[0]?.url;
+  const file = (role: string) => data.logos.find((l) => l.path === draft.visual?.logo?.[role])?.url;
+  const logo = file("primary") || data.logos[0]?.url;
+  const logoOnDark = file("onDark");
   const edit = { draft, set };
 
   return (
@@ -95,7 +97,7 @@ export default function BrandDetail() {
       {unsavedGuard}
       <Cover
         draft={draft}
-        logo={logo}
+        logo={logoOnDark || logo}
         tall={section === "all"}
         actions={
           <>
@@ -122,10 +124,10 @@ export default function BrandDetail() {
       />
       <div className="mt-4 mb-8"><Tabs value={section} onChange={go} tabs={SECTIONS} /></div>
 
-      {section === "all" && <Overview draft={draft} data={data} slug={slug} logo={logo} go={go} />}
+      {section === "all" && <Overview draft={draft} data={data} slug={slug} logo={logo} logoOnDark={logoOnDark} go={go} />}
       {section === "logos" && <LogosSection {...edit} data={data} slug={slug} />}
-      {section === "colors" && <ColorsSection {...edit} data={data} logo={logo} />}
-      {section === "fonts" && <FontsSection {...edit} data={data} logo={logo} />}
+      {section === "colors" && <ColorsSection {...edit} data={data} logo={logo} logoOnDark={logoOnDark} />}
+      {section === "fonts" && <FontsSection {...edit} data={data} logo={logo} logoOnDark={logoOnDark} />}
       {section === "voice" && <VoiceTab {...edit} />}
       {section === "media" && <MediaSection data={data} slug={slug} />}
       {section === "guidelines" && <div className="space-y-12"><NameFields {...edit} /><Audience {...edit} /></div>}

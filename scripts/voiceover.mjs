@@ -73,6 +73,8 @@ if (provider === "elevenlabs") {
   fs.writeFileSync(out, Buffer.from(data.audio_base64, "base64"));
   words = charsToWords(data.alignment || data.normalized_alignment);
 } else if (provider === "kokoro") {
+  const lang = (brand.language || "en").slice(0, 2);
+  if (!["en", "es", "fr", "hi", "it", "ja", "pt", "zh"].includes(lang)) die(`The free local voice can't speak ${new Intl.DisplayNames("en", { type: "language" }).of(lang)}. Use an ElevenLabs voice, or record it yourself: npm run voice -- ${relPath(dir)} --audio take.wav`);
   const wav = path.join(dir, "assets/.voiceover.wav");
   run("npx", ["--yes", "hyperframes@0.9.81", "tts", script, "-o", wav, "-v", args["voice-id"] || voice.voice_id || "af_heart", "-s", String(args.speed || 1)]);
   toMp3(wav);

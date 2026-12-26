@@ -152,7 +152,7 @@ function Overview({ data }: { data: RD }) {
               <span className="text-ink-3 tabular-nums">{i + 1}</span>
               <span className="font-display text-ui tabular-nums">{p.score.toFixed(1)}×</span>
               <a href={p.url} target="_blank" rel="noreferrer" className="truncate hover:text-cobalt">
-                {p.hook}
+                <bdi>{p.hook}</bdi>
               </a>
               <span className="text-caption whitespace-nowrap text-ink-2 tabular-nums">
                 {fmt(p.views)} views{p.duration ? ` · ${Math.round(p.duration)}s` : ""}
@@ -212,7 +212,7 @@ function Posts({ posts, medianViews }: { posts: Post[]; medianViews: number | nu
               <tr key={p.id || p.url} className="hover:bg-hover">
                 <td className="max-w-[360px] px-4 py-2">
                   <a href={p.url} target="_blank" rel="noreferrer" className="line-clamp-2 hover:text-cobalt">
-                    {p.caption.split("\n")[0] || "(no caption)"}
+                    <bdi>{p.caption.split("\n")[0] || "(no caption)"}</bdi>
                   </a>
                   <span className="block text-meta text-ink-3 first-letter:uppercase">{p.type}</span>
                 </td>
@@ -253,9 +253,9 @@ function Hooks({ hooks }: { hooks: NonNullable<RD["hooks"]> }) {
               </a>
             </div>
             <p className="text-caption font-medium text-ink-2">Said in the first seconds</p>
-            <p className="mb-2 text-ui">{h.spoken_hook || <span className="text-ink-3">No speech. The hook is visual or music.</span>}</p>
+            <p className="mb-2 text-ui">{h.spoken_hook ? <bdi>{h.spoken_hook}</bdi> : <span className="text-ink-3">No speech. The hook is visual or music.</span>}</p>
             <p className="text-caption font-medium text-ink-2">Caption</p>
-            <p className="text-body text-ink-2">{h.caption_hook}</p>
+            <p className="text-body text-ink-2"><bdi>{h.caption_hook}</bdi></p>
           </div>
         </div>
       ))}

@@ -7,6 +7,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { parseArgs, die, ok, writeJSON } from "./lib/util.mjs";
 import { brandDir } from "./lib/brand.mjs";
+import { namedColours, stockBootstrap } from "./lib/site-colours.mjs";
 
 const args = parseArgs();
 const start = args._[0];
@@ -38,7 +39,7 @@ const strip = (h) =>
     .replace(/<[^>]+>/g, " ")
     .replace(/&nbsp;/g, " ")
     .replace(/&amp;/g, "&")
-    .replace(/&#39;|&rsquo;/g, "'")
+    .replace(/&#0?39;|&rsquo;/g, "'")
     .replace(/\s+/g, " ")
     .trim();
 const meta = (h, key) =>
@@ -51,6 +52,8 @@ const queue = [start];
 const seen = new Set();
 const pages = [];
 const colorCount = new Map();
+const ownColours = new Map(); // colours the site's own stylesheet names after the brand
+const names = [args.brand, new URL(start).hostname.replace(/^www\./, "").split(".")[0]];
 const fontCount = new Map();
 const googleFonts = new Set();
 const logoCandidates = new Set();
@@ -65,6 +68,8 @@ const addColor = (c, w = 1) => {
 };
 const rgbToHex = (r, g, b) => "#" + [r, g, b].map((n) => Math.max(0, Math.min(255, +n)).toString(16).padStart(2, "0")).join("");
 const scanCSS = (css, w = 1) => {
+  for (const [name, hex] of namedColours(css, names)) ownColours.set(name, hex);
+  if (stockBootstrap(css)) return;
   for (const m of css.matchAll(/#[0-9a-fA-F]{6}\b|#[0-9a-fA-F]{3}\b/g)) addColor(m[0], w);
   for (const m of css.matchAll(/rgba?\(\s*(\d+)[\s,]+(\d+)[\s,]+(\d+)/g)) addColor(rgbToHex(m[1], m[2], m[3]), w);
   for (const m of css.matchAll(/font-family\s*:\s*([^;}]+)/gi)) {
@@ -171,6 +176,7 @@ const result = {
   source: start,
   fetchedAt: new Date().toISOString(),
   colors: {
+    named: Object.fromEntries(ownColours),
     brandCandidates: palette.filter(([c]) => !isNeutral(c)).slice(0, 12).map(([hex, count]) => ({ hex, count })),
     neutrals: palette.filter(([c]) => isNeutral(c)).slice(0, 8).map(([hex, count]) => ({ hex, count })),
   },
@@ -184,5 +190,6 @@ const result = {
 };
 writeJSON(path.join(outDir, "site.json"), result);
 ok(`Scanned ${pages.length} page(s) → brands/${args.brand}/research/site.json (${saved.length} files downloaded)`);
+if (ownColours.size) console.log(`The site's own palette: ${[...ownColours].map(([n, c]) => `${n} ${c}`).join(", ")}`);
 console.log(`Top colours: ${result.colors.brandCandidates.slice(0, 5).map((c) => c.hex).join(" ") || "none found"}`);
 console.log(`Fonts: ${[...result.fonts.google, ...result.fonts.cssFamilies.map((f) => f.family)].slice(0, 4).join(", ") || "none found"}`);

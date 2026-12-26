@@ -11,7 +11,7 @@ const ENERGY = [
   { id: "high", label: "High" },
 ];
 
-export function FontsSection({ draft, set, data, logo }: Edit & { data: BrandResp; logo?: string }) {
+export function FontsSection({ draft, set, data, logo, logoOnDark }: Edit & { data: BrandResp; logo?: string; logoOnDark?: string }) {
   const { data: starters } = useBrandStarters();
   const names = useMemo(() => fontNames(starters?.starters || []), [starters]);
   const f = draft.visual?.fonts || {};
@@ -34,7 +34,7 @@ export function FontsSection({ draft, set, data, logo }: Edit & { data: BrandRes
                   </Select>
                 </Field>
                 <p className={role === "display" ? "col-span-2 line-clamp-2 text-[34px] leading-[1.1]" : "col-span-2 line-clamp-3 text-ui"} style={{ fontFamily: `"${f[role]?.family}", system-ui`, fontWeight: f[role]?.weight }}>
-                  {role === "display" ? draft.tagline || draft.name : draft.voice?.examples?.[0] || "The quick brown fox jumps over the lazy dog"}
+                  <bdi>{role === "display" ? draft.tagline || draft.name : draft.voice?.examples?.[0] || "The quick brown fox jumps over the lazy dog"}</bdi>
                 </p>
               </div>
             ))}
@@ -58,7 +58,7 @@ export function FontsSection({ draft, set, data, logo }: Edit & { data: BrandRes
           </div>
         </section>
       </div>
-      <div className="min-w-0 @4xl:sticky @4xl:top-6 @4xl:self-start"><LookPreview draft={draft} logo={logo} /></div>
+      <div className="min-w-0 @4xl:sticky @4xl:top-6 @4xl:self-start"><LookPreview draft={draft} logo={logo} logoOnDark={logoOnDark} /></div>
     </div>
   );
 }

@@ -126,3 +126,12 @@ test("plan: dates are checked, and clearing one takes the project off the plan",
   setPublishAt(brand, "2026-01-08-dated", "");
   assert.deepEqual([planned().publishAt, planned().fixes], [null, null]);
 });
+test("projects: a design whose index.html was written by hand says so", () => {
+  make("2026-01-04-by-hand");
+  const handMade = () => getProjectDetail(brand, "2026-01-04-by-hand").handMade;
+  assert.equal(handMade(), false); // Remotion projects have no index.html
+  fs.writeFileSync(at("2026-01-04-by-hand", "index.html"), "<!-- @build:scenes:start -->");
+  assert.equal(handMade(), false);
+  fs.writeFileSync(at("2026-01-04-by-hand", "index.html"), "<div id=\"root\"></div>");
+  assert.equal(handMade(), true);
+});

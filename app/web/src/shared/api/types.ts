@@ -31,6 +31,8 @@ export type Scene = {
   author?: string;
   src?: string;
   trim?: number;
+  /** The photo in a frame beside the words; left out, it fills the scene behind them */
+  frame?: "arch" | "card";
   button?: string;
   bg?: "primary" | "secondary" | "accent" | "bg";
   align?: "center";
@@ -96,6 +98,8 @@ export type ProjectDetail = {
     status: string;
     publishAt?: string;
   };
+  /** Its index.html was written by hand, so the scenes don't reach it */
+  handMade: boolean;
   content: Content;
   /** The version of content.json this is */
   rev: string;

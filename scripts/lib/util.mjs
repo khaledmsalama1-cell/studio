@@ -64,12 +64,13 @@ export function writeJSON(p, data) {
 /** Today's date here, not in UTC, as YYYY-MM-DD */
 export const today = (d = new Date()) => [d.getFullYear(), d.getMonth() + 1, d.getDate()].map((n) => String(n).padStart(2, "0")).join("-");
 
+/** A folder name: lower case, without accents. Arabic and other letters stay, so a design keeps the name it was given */
 export function slugify(s) {
   return String(s)
     .toLowerCase()
     .normalize("NFKD")
-    .replace(/[̀-ͯ]/g, "")
-    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/\p{M}/gu, "")
+    .replace(/[^\p{L}\p{N}]+/gu, "-")
     .replace(/^-+|-+$/g, "")
     .slice(0, 60);
 }

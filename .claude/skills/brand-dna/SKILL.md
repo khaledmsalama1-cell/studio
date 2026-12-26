@@ -17,7 +17,7 @@ Goal: a complete, accurate `brands/<slug>/brand.json` that every later asset is 
    - If the brand has social accounts, run `/social-research` on them (e.g. `npm run social -- tiktok @handle --brand <slug>`): bios, top posts and captions are strong evidence for tone of voice, pillars and what the audience responds to.
 3. **Look at the images** in `research/downloads/` (Read them). Pick the real logo; copy it to `assets/logos/logo.<ext>` (SVG preferred). If only a favicon exists, note it and ask the user for a proper logo file later.
 4. **Interpret** (this is the part that needs judgement — delegate to the `brand-strategist` agent for a big site):
-   - **Colours**: from `colors.brandCandidates` + the logo, choose primary / secondary / accent / background / ink / muted. Check ink-on-background and secondary-on-primary contrast are readable (≥ 4.5:1 for body text).
+   - **Colours**: from `colors.named` (colours the site names after itself, the best evidence there is), then `colors.brandCandidates` + the logo, choose primary / secondary / accent / background / ink / muted. Check ink-on-background and secondary-on-primary contrast are readable (≥ 4.5:1 for body text).
    - **Fonts**: use the site's fonts if they're on Google Fonts; otherwise the closest Google Font (set `google: true`) and mention the substitution.
    - **Essence, audience, voice**: infer from headlines, about text, product copy, CTAs. Write `voice.examples` as sentences that sound like the site. Fill `do/dont` and vocabulary from patterns you see.
    - **Products, proof, CTAs**: only facts present on the site. No invented stats.

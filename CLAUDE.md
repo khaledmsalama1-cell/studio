@@ -33,7 +33,7 @@ brand.json  campaign/brief  content.json  captions.json  index.html   hyperframe
 | `square` | 1080×1080 | PNG | Square post / quote card |
 | `story` | 1080×1920 | PNG frames | Stories |
 
-Scene types: `hook`, `point` (with `kicker`), `list` (`items`), `stat` (`value`), `quote` (`author`), `media` (`src`: image or video in the project's `assets/`), `cta` (`button`). Wrap a word in `*asterisks*` to colour it with the brand accent.
+Scene types: `hook`, `point` (with `kicker`), `list` (`items`), `stat` (`value`), `quote` (`author`), `media` (`src`: image or video in the project's `assets/`; `frame`: `arch` or `card` to stand it beside the words on a brand colour), `cta` (`button`). Wrap a word in `*asterisks*` to colour it with the brand accent.
 
 ## Engines
 

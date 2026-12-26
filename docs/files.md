@@ -30,7 +30,7 @@ There is no database. Everything the studio knows is a file in this repo, and th
 
 `format`, `width`, `height`, `static`, `captions { enabled, wordsPerChunk, top }`, `voiceover { file, voice, tail }`, `music { file, volume }` and `scenes`.
 
-Each scene has a `type` (`hook`, `point`, `list`, `stat`, `quote`, `media`, `cta`) and `text`. Depending on the type it can also have `sub`, `kicker`, `items`, `value`, `author`, `src` or `button`. `say` is the spoken line, and `duration` is used only when there's no voiceover. Wrap a word in `*asterisks*` to colour it.
+Each scene has a `type` (`hook`, `point`, `list`, `stat`, `quote`, `media`, `cta`) and `text`. Depending on the type it can also have `sub`, `kicker`, `items`, `value`, `author`, `src` or `button`. `say` is the spoken line, and `duration` is used only when there's no voiceover. Wrap a word in `*asterisks*` to colour it. `bg` is the brand colour behind it (`primary`, `secondary`, `accent`, `bg`). A `media` scene can have `frame`: `"arch"` or `"card"` stands the photo or clip on the bottom edge, with the words above it (beside it on a wide canvas); without it the photo fills the design. Which way a scene reads comes from its words, not from a setting.
 
 ### captions.json
 

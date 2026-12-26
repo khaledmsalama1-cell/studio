@@ -20,6 +20,16 @@ Rebuilt around the design itself instead of forms about it. The logo is the same
 - **Search** anything with Ctrl K. Press `?` in the editor for its shortcuts.
 - Works from 390px wide, in light and dark. New typeface: Mona Sans.
 
+### Arabic, and photos in a frame
+- **Arabic and Hebrew work everywhere.** Designs read from the right, letters stay joined, and a web address or handle inside the line stays the right way round. It follows the words, scene by scene; there's nothing to switch on. Projects can have Arabic names too.
+- **A photo can stand in an arch or a card,** with the words beside it on a brand colour. Pick the shape in the bar above a photo.
+- **Closing slides use your logo for dark** on your main colour. So does the brand's page.
+- **Designs made by hand** open on the finished file, with a button to ask for a change, instead of an editor that couldn't change them.
+- **Website scans** read the colours a site names after its own brand first, and ignore the ones its framework ships with.
+- **Research** ranks a quiet account's best post first, and no longer guesses an hour for posts that only have a date.
+- The free voice says so when it can't speak your language, instead of reading it wrong.
+- Coloured words and buttons show up on the accent colour. They were exported in the same colour as the background.
+
 ### Working with the agent
 - **Claude asks you, and listens, while it works.** Approve a command (once, or always), answer its questions with a click, agree to a plan, or add something halfway. It used to refuse and carry on.
 - **You see what it's doing:** the skills and specialists it uses, each step in plain words, and the projects it made, ready to open.

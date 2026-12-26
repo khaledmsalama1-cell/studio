@@ -178,6 +178,8 @@ export function getProjectDetail(brand, id) {
     captions: readJSON(file("captions.json")),
     timing: readJSON(file("timing.json")),
     script: readText(file("script.txt")),
+    // Without the build's markers index.html is hand-written, and the scenes don't reach it
+    handMade: fs.existsSync(file("index.html")) && !readText(file("index.html")).includes("@build:scenes:start"),
     outputs: outputs(dir),
     assets: filesUnder(path.join(dir, "assets"), dir),
     snapshots: snapshots(dir),

@@ -36,7 +36,7 @@ npm run app:dev        # hot reload: UI on http://127.0.0.1:5173 updates as you 
 - **Files changing on disk** reach open pages within a second or so, whoever changed them (`core/watch.mjs`, sent through `/api/events`).
 - **Other apps** use the studio through `scripts/mcp.mjs`, a small MCP server that passes everything on to the running app. Settings → Outside the app shows how to connect each one.
 - Signing in to an agent happens in a terminal (`claude auth login`, `codex login`, or `gemini` → Sign in with Google); the Agents card shows the command and updates on its own when you're done.
-- `app/web/` — React + Vite + Tailwind. The editor draws scenes itself (`shared/scene/ScenePreview.tsx`), with the same numbers the build uses: `scripts/lib/layout.mjs` for where words go on each size, `scripts/lib/timeline.mjs` for when things are on screen. `@studio/` points at `scripts/lib/`. **••• → Check exact frames** shows what the engine really draws.
+- `app/web/` — React + Vite + Tailwind. The editor draws scenes itself (`shared/scene/ScenePreview.tsx`), with the same numbers the build uses: `scripts/lib/layout.mjs` for where words go on each size, `scripts/lib/timeline.mjs` for when things are on screen. `@studio/` points at `scripts/lib/`. **••• → Check exact frames** shows what the engine really draws. A project whose `index.html` has no `@build` markers was made by hand: the scenes don't reach it, so the editor opens on Post.
 
 ## Code layout (feature-based)
 

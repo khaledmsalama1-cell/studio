@@ -39,16 +39,16 @@ export function analyze(dir) {
   }
   const medViews = median(posts.map((p) => p.views));
   const medInter = median(posts.map((p) => p._inter));
-  const score = (p) => (medViews && p.views != null ? p.views / medViews : medInter ? p._inter / medInter : 0);
+  const score = (p) => (medViews && p.views != null ? p.views / medViews : p._inter / (medInter || 1)); // a median of 0 would rank a small account's best post last
   const ranked = [...posts].sort((a, b) => score(b) - score(a));
 
   const dated = posts.filter((p) => p.posted_at).map((p) => ({ ...p, _d: new Date(p.posted_at) }));
   const span = dated.length > 1 ? (dated[0]._d - dated.at(-1)._d) / 864e5 : null;
   const perWeek = span ? (dated.length / span) * 7 : null;
 
-  const group = (keyFn) => {
+  const group = (keyFn, from = dated) => {
     const m = new Map();
-    for (const p of dated) {
+    for (const p of from) {
       const k = keyFn(p);
       if (!m.has(k)) m.set(k, []);
       m.get(k).push(score(p));
@@ -56,7 +56,8 @@ export function analyze(dir) {
     return [...m].map(([k, v]) => ({ key: k, posts: v.length, median_score: median(v) })).sort((a, b) => b.median_score - a.median_score);
   };
   const byDay = group((p) => DAYS[p._d.getDay()]);
-  const byHour = group((p) => `${String(p._d.getHours()).padStart(2, "0")}:00`);
+  // Posts collected by hand often have a day and no time
+  const byHour = group((p) => `${String(p._d.getHours()).padStart(2, "0")}:00`, dated.filter((p) => !p.posted_at.endsWith("T00:00:00.000Z")));
 
   const buckets = [[0, 15, "≤15s"], [15, 30, "16–30s"], [30, 60, "31–60s"], [60, 180, "1–3 min"], [180, 1e9, ">3 min"]];
   const byLength = buckets

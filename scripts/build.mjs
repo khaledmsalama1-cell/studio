@@ -6,7 +6,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { execFileSync } from "node:child_process";
 import { parseArgs, die, ok, readJSON, writeJSON } from "./lib/util.mjs";
-import { sceneLayout } from "./lib/layout.mjs";
+import { frameLayout, headlineType, sceneDir, sceneGround, sceneLayout, textDir } from "./lib/layout.mjs";
 import { captionChunks, sceneTimes } from "./lib/timeline.mjs";
 
 const args = parseArgs();
@@ -26,6 +26,8 @@ const H = content.height || 1920;
 const isStatic = !!content.static;
 const accent = project.brand?.colors?.accent || "#E4572E";
 const logo = project.logos?.mark || project.logos?.primary;
+// The brand can have a logo made for its primary colour
+const closing = (s) => (sceneGround(s) === "primary" && project.logos?.onDark) || logo;
 const energy = { calm: [0.9, 0.12, 40], medium: [0.6, 0.08, 60], high: [0.35, 0.05, 90] }[
   project.brand?.motion?.energy || "medium"
 ] || [0.6, 0.08, 60];
@@ -34,8 +36,12 @@ const ease = project.brand?.motion?.ease || "power3.out";
 const esc = (s = "") =>
   String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 // *word* -> accent emphasis
-const rich = (s = "") => esc(s).replace(/\*(.+?)\*/g, '<span style="color:var(--brand-accent)">$1</span>');
+const rich = (s = "") => esc(s).replace(/\*(.+?)\*/g, '<span style="color:var(--mark, var(--brand-accent))">$1</span>');
 const r2 = (n) => Math.round(n * 100) / 100;
+const isClip = (s) => s.type === "media" && /\.(mp4|mov|webm)$/i.test(s.src || "");
+const layout = sceneLayout({ width: W, height: H, isStatic, captionTop: content.captions?.top });
+const frameOf = (s) => (s.type === "media" && s.frame ? frameLayout(layout, s.frame, sceneDir(s)) : null);
+const frameBox = (f) => `position:absolute;left:${f.left}px;top:${f.top}px;width:${f.width}px;height:${f.height}px;border-radius:${f.radius}px ${f.radius}px 0 0;overflow:hidden`;
 
 // ---------- timing ----------
 const scenes = content.scenes || [];
@@ -67,11 +73,17 @@ function sceneInner(s, i) {
     case "media": {
       // The words stand above the captions, on a shade that reaches them. Inline, so projects made before this get it too
       const up = capsOn ? [' style="padding-bottom: calc(var(--h) - var(--cap-top, 1000px) + 40px)"', ' style="background: linear-gradient(to top, rgba(0, 0, 0, 0.72), rgba(0, 0, 0, 0.55) 62%, rgba(0, 0, 0, 0) 90%)"'] : ["", ""];
-      const img = s.src && !/\.(mp4|mov|webm)$/i.test(s.src) ? `<img class="media-fill kb" src="${esc(s.src)}" alt="" />` : "";
+      const img = s.src && !isClip(s) ? `<img class="media-fill kb" src="${esc(s.src)}" alt="" />` : "";
+      const f = frameOf(s);
+      if (f) {
+        const box = `position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;gap:24px;padding:${f.pad.map((n) => `${n}px`).join(" ")}${W > H ? "" : ";align-items:center;text-align:center"}`;
+        const text = s.text ? `<h2 class="headline in" style="--headline-size:${f.headline}px">${rich(s.text)}</h2>` : "";
+        return `${bug}<div style="${box}">${text}${sub}</div>${img ? `<div style="${frameBox(f)}">${img}</div>` : ""}${page}`;
+      }
       return `${img}<div class="media-shade"${up[1]}></div>${bug}<div class="media-text"${up[0]}>${s.text ? `<h2 class="headline in" style="--headline-size:96px">${rich(s.text)}</h2>` : ""}${sub}</div>${page}`;
     }
     case "cta":
-      return `${logo ? `<img class="logo in" src="assets/brand/${logo}" alt="" />` : ""}<h2 class="headline in">${rich(s.text)}</h2>${sub}${s.button ? `<div class="button in">${esc(s.button)}</div>` : ""}${project.brand?.handle ? `<div class="handle in">${esc(project.brand.handle)}</div>` : ""}${page}`;
+      return `${closing(s) ? `<img class="logo in" src="assets/brand/${closing(s)}" alt="" />` : ""}<h2 class="headline in">${rich(s.text)}</h2>${sub}${s.button ? `<div class="button in">${esc(s.button)}</div>` : ""}${project.brand?.handle ? `<div class="handle in"><bdi>${esc(project.brand.handle)}</bdi></div>` : ""}${page}`;
     default:
       die(`Unknown scene type "${s.type}" (use hook, point, list, stat, quote, media, cta)`);
   }
@@ -79,17 +91,17 @@ function sceneInner(s, i) {
 
 const sceneHTML = scenes
   .map((s, i) => {
-    const bg = s.type === "media" ? "" : ` bg-${s.bg || (s.type === "hook" || s.type === "cta" ? "primary" : "bg")}`;
+    const bg = s.type === "media" && !s.frame ? "" : ` bg-${sceneGround(s)}`;
     const align = s.type === "cta" || s.type === "quote" || s.align === "center" ? " align-center" : "";
     const capCls = capsOn && s.type !== "media" ? " with-captions" : "";
     const timing = `data-start="${r2(starts[i])}" data-duration="${r2(durs[i])}" data-track-index="1"`;
     const video =
-      s.type === "media" && /\.(mp4|mov|webm)$/i.test(s.src || "")
-        ? `<video id="v${i}" class="clip media-fill" src="${esc(s.src)}" muted playsinline ${timing.replace('"1"', '"0"')}${
+      isClip(s)
+        ? `<video id="v${i}" class="clip media-fill"${s.frame ? ` style="${frameBox(frameOf(s))};z-index:1"` : ""} src="${esc(s.src)}" muted playsinline ${timing.replace('"1"', '"0"')}${
             s.trim ? ` data-media-start="${s.trim}"` : ""
           }></video>\n      `
         : "";
-    return `${video}<div id="s${i}" class="clip scene ${s.type}${bg}${align}${capCls}" ${timing}>${sceneInner(s, i)}</div>`;
+    return `${video}<div id="s${i}" dir="${sceneDir(s)}" class="clip scene ${s.type}${bg}${align}${capCls}" ${timing}>${sceneInner(s, i)}</div>`;
   })
   .join("\n      ");
 
@@ -98,10 +110,11 @@ let capHTML = "";
 let capChunks = [];
 if (capsOn) {
   capChunks = captionChunks(words, content.captions?.wordsPerChunk || 3);
+  const dir = textDir(words.map((w) => w.text).join(" "));
   capHTML = capChunks
     .map(
       (c, k) =>
-        `<div id="c${k}" class="clip cap" data-start="${r2(c.start)}" data-duration="${r2(Math.max(0.1, c.end - c.start))}" data-track-index="2">${c.words
+        `<div id="c${k}" dir="${dir}" class="clip cap" data-start="${r2(c.start)}" data-duration="${r2(Math.max(0.1, c.end - c.start))}" data-track-index="2">${c.words
           .map((w) => `<span id="w${w.i}" class="w">${esc(w.text)}</span>`)
           .join("")}</div>`
     )
@@ -137,7 +150,7 @@ if (!isStatic) {
       tl.push(
         `tl.fromTo("#s${i} .in", { opacity: 0, y: ${y} }, { opacity: 1, y: 0, duration: ${d}, stagger: ${st}, ease: "${ease}" }, ${t});`
       );
-    if (s.type === "media" && !/\.(mp4|mov|webm)$/i.test(s.src || ""))
+    if (s.type === "media" && !isClip(s))
       tl.push(`tl.fromTo("#s${i} .kb", { scale: 1 }, { scale: 1.08, duration: ${r2(durs[i])}, ease: "none" }, ${r2(starts[i])});`);
   });
   capChunks.forEach((c, k) => {
@@ -151,10 +164,18 @@ if (!isStatic) {
 
 // The canvas and the spacing on it. Sizes whose short side isn't 1080 are laid out at 1080 and scaled
 function sizeCSS() {
-  const { scale, w, h, pad, cap, headline } = sceneLayout({ width: W, height: H, isStatic, captionTop: content.captions?.top });
+  const { scale, w, h, pad, cap, headline } = layout;
   const vars = { w: W, h: H, "pad-top": pad[0], "pad-right": pad[1], "pad-bottom": pad[2], "pad-left": pad[3], "cap-top": cap.top, "cap-left": cap.left, "cap-right": cap.right, "cap-size": cap.size, "headline-size": headline };
   const css = (o) => Object.entries(o).map(([k, n]) => `--${k}:${r2(n)}px;`).join("");
-  return `:root{${css(vars)}}${scale === 1 ? "" : `.scene,.cap{zoom:${scale};${css({ w, h })}}`}`;
+  // Not in styles.css, which a project copies once: projects made before this get these too
+  const rtl = headlineType("rtl");
+  const rules = [
+    ".logo{width:440px}", // room for a logo with its name
+    ".bg-accent{--mark:var(--brand-primary)}.bg-accent .button{background:var(--brand-primary);color:var(--brand-accent)}",
+    `[dir=rtl] :is(.headline,.kicker,.stat,.button){letter-spacing:${rtl.letterSpacing}}[dir=rtl] .headline,.cap[dir=rtl]{line-height:${rtl.lineHeight}}`,
+    "[dir=rtl] .bug{left:auto;right:var(--pad-left)}[dir=rtl] .page{right:auto;left:var(--pad-right)}",
+  ].join("");
+  return `:root{${css(vars)}}${rules}${scale === 1 ? "" : `.scene,.cap{zoom:${scale};${css({ w, h })}}`}`;
 }
 
 // ---------- write ----------

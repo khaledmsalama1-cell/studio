@@ -93,10 +93,10 @@ export function Field({ label, hint, children, className }: { label: string; hin
 const size = (c = "", box = "w-full h-10") => box.split(" ").filter((d) => !new RegExp(`(^|\\s)!?${d.slice(0, 2)}`).test(c)).join(" ");
 const control = "rounded-lg border border-line bg-raised px-3 text-body text-ink placeholder:text-ink-3 transition-[border-color,box-shadow] duration-150 hover:border-ink-3 focus:border-cobalt focus:outline-none focus:ring-3 focus:ring-cobalt/20 disabled:opacity-50";
 export const Input = forwardRef<HTMLInputElement, InputHTMLAttributes<HTMLInputElement>>(function Input({ className, ...p }, ref) {
-  return <input ref={ref} data-first={p.autoFocus || undefined} className={cx(control, size(className), className)} {...p} />;
+  return <input ref={ref} dir="auto" data-first={p.autoFocus || undefined} className={cx(control, size(className), className)} {...p} />;
 });
 export const Textarea = forwardRef<HTMLTextAreaElement, TextareaHTMLAttributes<HTMLTextAreaElement>>(function Textarea({ className, ...p }, ref) {
-  return <textarea ref={ref} className={cx(control, size(className, "w-full"), "py-2 leading-relaxed", className)} {...p} />;
+  return <textarea ref={ref} dir="auto" className={cx(control, size(className, "w-full"), "py-2 leading-relaxed", className)} {...p} />;
 });
 export const SearchField = forwardRef<HTMLInputElement, { value: string; onChange: (v: string) => void; placeholder: string; className?: string }>(function SearchField({ value, onChange, placeholder, className }, ref) {
   return (

@@ -23,7 +23,7 @@ const PAIRS: [string, Role, Role, number][] = [
   ["Accent on primary", "accent", "primary", 3],
 ];
 
-export function ColorsSection({ draft, set, data, logo }: Edit & { data: BrandResp; logo?: string }) {
+export function ColorsSection({ draft, set, data, logo, logoOnDark }: Edit & { data: BrandResp; logo?: string; logoOnDark?: string }) {
   const { say } = useShell();
   const c = draft.visual?.colors || {};
   const [role, setRole] = useState<Role>("primary");
@@ -48,7 +48,7 @@ export function ColorsSection({ draft, set, data, logo }: Edit & { data: BrandRe
         )}
       </div>
       <div className="min-w-0 @4xl:sticky @4xl:top-6 @4xl:self-start">
-        <LookPreview draft={draft} logo={logo} />
+        <LookPreview draft={draft} logo={logo} logoOnDark={logoOnDark} />
         <h2 className="mt-8 mb-3 text-ui">Can it be read?</h2>
         <ul className="grid grid-cols-1 gap-x-6 gap-y-1 @xl:grid-cols-2">
           {PAIRS.map(([label, fg, bg, min]) => {
